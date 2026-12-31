@@ -51,3 +51,29 @@ test('Flanders receives broadleaf copses and field hedges along its route and cl
  assert.ok(margins.every(p=>p.biome==='flanders'&&p.edge==='tuesday-flanders-route'&&Math.abs(p.z)>=9+p.radius));
  assert.deepEqual(trees,planRegionalWoodland(input));
 });
+import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
+import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
+import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
+import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';
+
+test('Coast Return appends only four low broken field boundaries to real source graph',()=>{
+ const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),segments=graph.segments,coast=segments.find(s=>s.id==='bay-to-coast-start');
+ assert.equal(coast.lengthMeters,4100);
+ const profiles=new Map(segments.filter(s=>s.elevationProfile).map(s=>[s.elevationProfile,createElevationProfileSampler(s.elevationProfile)]));
+ const samples=makeRoadSamples(segments,(p,m)=>profiles.get(p)?.(m)??0),index=makeRoadIndex(samples);
+ const near=(x,z,r=150)=>index.nearest(x,z,r),ground=(x,z)=>{const n=near(x,z);return n?.y??NaN;};
+ // This is the actual graph road datum, NOT a reconstruction of browser terrain.
+ const input={segments,nearest:near,ground};
+ const old=planRegionalFieldMargins({...input,segments:segments.filter(s=>s.id!==coast.id)}),all=planRegionalFieldMargins(input),newRows=all.slice(old.length);
+ assert.deepEqual(all.slice(0,old.length),old);
+ assert.ok(newRows.length>0&&newRows.length<=40);
+ assert.ok(newRows.every(p=>p.edge===coast.id&&p.kind==='hedge'&&near(p.x,p.z).d>=9+p.radius&&Number.isFinite(p.y)));
+ assert.ok(new Set(newRows.map(p=>p.group)).size<=4);
+ assert.deepEqual(planRegionalWoodland(input),planRegionalWoodland({...input,segments:segments.filter(s=>s.id!==coast.id)}));
+ assert.deepEqual(all,planRegionalFieldMargins(input));
+ const blocker=newRows[0],restricted=planRegionalFieldMargins({...input,protectedLand:(x,z)=>Math.hypot(x-blocker.x,z-blocker.z)<blocker.radius*2});
+ assert.ok(!restricted.some(p=>p.edge===coast.id&&p.x===blocker.x&&p.z===blocker.z));
+ assert.equal(planRegionalFieldMargins({...input,segments:[coast],protectedLand:()=>true}).length,0);
+ assert.equal(planRegionalFieldMargins({...input,segments:[coast],ground:()=>NaN}).length,0);
+ console.log('Coast Return physical graph/datum candidates',newRows.length,'clusters', [...new Set(newRows.map(p=>p.group))], 'previous margins',old.length);
+});
