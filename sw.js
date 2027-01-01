@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v574';
+const CACHE = 'icsa-shell-v575';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -889,7 +889,7 @@ const CORE_SHELL = [
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=40', '/assets/route-library-data.mjs?v=25',
-  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
+  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=23',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
