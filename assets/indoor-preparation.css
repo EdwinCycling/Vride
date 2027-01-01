@@ -3,72 +3,107 @@
 
 .indoor-quick-ride{border:1px solid #d5e0d7;border-radius:12px;background:#fff;margin:0 0 14px;padding:12px 14px;color:#23483b}.indoor-quick-ride summary{cursor:pointer;font-weight:750}.indoor-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.indoor-quick-grid label{display:grid;gap:5px;font-weight:650;font-size:12px}.indoor-quick-grid select{min-width:0;width:100%;height:39px;border:1px solid #bdcfc2;border-radius:7px;background:#f8faf6;color:#214436;padding:5px;font:inherit}.indoor-quick-grid #indoorWindHost{grid-column:span 2}.indoor-quick-grid #indoorWindHost .wind-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0;border:0;background:transparent}.indoor-quick-grid .indoor-quick-check{display:flex;align-items:center;gap:6px;grid-column:1/-1}.indoor-quick-grid p{grid-column:1/-1;margin:0}.indoor-ride-setup #landingWeather[hidden]{display:none!important}@media(max-width:520px){.indoor-quick-grid{grid-template-columns:1fr}.indoor-quick-grid #indoorWindHost{grid-column:1}.indoor-quick-grid #indoorWindHost .wind-settings{grid-template-columns:1fr 1fr}}
 
-/* Keep the final preparation step visible as one compact workspace. */
+
+/* The header and actions stay visible. Only the content can scroll. */
+html[data-indoor-route-loading] #landing { visibility:hidden!important; pointer-events:none!important; }
 #indoorRideSetupDialog {
-  box-sizing:border-box;
-  width:min(1040px,calc(100vw - 24px));
-  max-width:none;
-  max-height:calc(100dvh - 24px);
-  padding:16px 18px;
-  overflow:auto;
-  overscroll-behavior:contain;
+  box-sizing:border-box; width:min(940px,calc(100vw - 24px)); max-width:none;
+  max-height:calc(100dvh - 24px); padding:0; overflow:hidden;
+  border:1px solid #d5e0d7; border-radius:20px;
 }
-#indoorRideSetupDialog[open] {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  align-content:start;
-  align-items:start;
-  gap:12px 16px;
-}
-#indoorRideSetupDialog .indoor-setup-head,
-#indoorRideSetupDialog .indoor-setup-footer { grid-column:1/-1; }
+#indoorRideSetupDialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+#indoorRideSetupDialog * { box-sizing:border-box; }
 #indoorRideSetupDialog .indoor-setup-head {
-  position:static;
-  margin:0;
-  padding:0;
+  position:static; margin:0; padding:18px 22px 15px; gap:12px; border-bottom:1px solid #dce5dc;
 }
-#indoorRideSetupDialog .indoor-setup-head h2 {font-size:23px;margin:2px 0}
-#indoorRideSetupDialog .indoor-setup-head p {font-size:12px;line-height:1.35}
-.indoor-ride-overview {display:grid;gap:8px;min-width:0}
-#indoorRideSetupDialog .indoor-route-summary {padding:12px;margin:0}
-#indoorRideSetupDialog .indoor-route-summary h3 {font-size:18px}
-#indoorRideSetupDialog .indoor-route-summary p {margin:4px 0}
-#indoorRideSetupDialog #indoorSummaryMetrics {gap:5px;margin:7px 0}
-#indoorRideSetupDialog #indoorSummaryMetrics>span {padding:6px 8px;gap:2px}
-#indoorRideSetupDialog #indoorSummaryMetrics b {font-size:15px}
-#indoorRideSetupDialog .companion-inline {padding:8px 10px;gap:8px}
-#indoorRideSetupDialog .companion-inline img {width:112px;height:112px}
-#indoorRideSetupDialog .indoor-quick-ride {margin:0;padding:9px 11px}
-#indoorRideSetupDialog .indoor-device-panel {min-width:0;padding:12px}
-#indoorRideSetupDialog .ride-actions {gap:6px}
-#indoorRideSetupDialog button.wide {min-height:36px;padding:7px 10px}
-#indoorRideSetupDialog .setup-more {padding:8px 10px}
-#indoorRideSetupDialog .device-ready {padding:9px;border-radius:9px}
+#indoorRideSetupDialog .indoor-setup-head h2 { font-size:clamp(22px,3vw,28px); margin:3px 0; }
+#indoorRideSetupDialog .indoor-setup-head p { font-size:13px; }
+#indoorRideSetupDialog .indoor-close { flex:none; width:40px; height:40px; padding:0; font-size:24px; line-height:1; }
+#indoorRideSetupDialog .indoor-setup-body {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start;
+  align-items:start; gap:16px; padding:18px 22px; overflow:auto; overscroll-behavior:contain; min-height:0;
+}
+.indoor-ride-overview,.indoor-setup-devices { display:grid; align-content:start; gap:12px; min-width:0; }
+#indoorRideSetupDialog .indoor-route-summary { padding:15px; margin:0; overflow-wrap:anywhere; }
+#indoorRideSetupDialog .indoor-route-summary h3 { font-size:19px; }
+#indoorRideSetupDialog #indoorSummaryMetrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:10px 0; }
+#indoorRideSetupDialog #indoorSummaryMetrics>span { padding:8px; gap:3px; }
+#indoorRideSetupDialog #indoorSummaryMetrics b { font-size:16px; }
+#indoorRideSetupDialog .indoor-quick-ride,#indoorRideSetupDialog .indoor-phone-options {
+  margin:0; padding:12px; border:1px solid #d5e0d7; border-radius:12px; background:#fff;
+}
+#indoorRideSetupDialog summary { cursor:pointer; font-weight:700; color:#23483b; }
+#indoorRideSetupDialog summary span { color:#597468; font-size:11px; font-weight:500; }
+#indoorRideSetupDialog .indoor-quick-grid { grid-template-columns:minmax(0,1fr); }
+#indoorRideSetupDialog #indoorWindHost { grid-column:auto; min-width:0; }
+#indoorRideSetupDialog .wind-settings { grid-template-columns:repeat(2,minmax(0,1fr)); min-width:0; }
+#indoorRideSetupDialog .quick-pacer-row {
+  display:grid; grid-template-columns:auto minmax(0,1fr) minmax(55px,.65fr) auto;
+  align-items:end; gap:5px; margin:6px 0; padding:6px; border:1px solid #dce5dc; border-radius:8px;
+}
+#indoorRideSetupDialog .quick-pacer-row input { min-width:0; max-width:100%; }
+#indoorRideSetupDialog .quick-pacer-editor fieldset { min-width:0; padding:6px; margin:6px 0 0; border:0; }
+#indoorRideSetupDialog .indoor-device-panel { min-width:0; padding:15px; }
+#indoorRideSetupDialog .panel-title { flex-wrap:wrap; justify-content:space-between; margin-bottom:12px; }
+#indoorRideSetupDialog .panel-title h3 { margin:0; font-size:18px; }
+#indoorRideSetupDialog .ride-actions { gap:9px; min-width:0; }
+#indoorRideSetupDialog .indoor-heart-row { display:grid; gap:4px; }
+#indoorRideSetupDialog .device-ready { padding:9px; border-radius:9px; }
+#indoorRideSetupDialog [hidden] { display:none!important; }
+#indoorRideSetupDialog #routeContinuityNote { margin:0; font-size:13px; line-height:1.45; }
+#indoorRideSetupDialog .indoor-phone-options .companion-inline { margin-top:10px; }
 #indoorRideSetupDialog .indoor-setup-footer {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  border-top:1px solid #d5e0d7;
-  padding-top:10px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 22px;
+  border-top:1px solid #d5e0d7; background:#f8faf6;
 }
-#indoorRideSetupDialog .indoor-setup-footer p {flex:1;margin:0}
-#indoorRideSetupDialog .indoor-setup-footer .wide {
-  width:auto;
-  min-width:150px;
-  background:#e65b35;
-  color:#fff;
-  border:0;
+#indoorRideSetupDialog .indoor-start-action { display:flex; align-items:center; gap:12px; }
+#indoorRideSetupDialog .indoor-start-action p { margin:0; max-width:240px; }
+#indoorRideSetupDialog .indoor-start-action .wide { width:auto; min-width:145px; padding:9px 14px; }
+#indoorRouteLoadingDialog {
+  box-sizing:border-box; width:min(440px,calc(100vw - 28px)); max-height:calc(100dvh - 28px);
+  padding:24px; border:1px solid #cad9ce; border-radius:18px; background:#f8faf6;
+  color:#213e35; font:14px/1.45 system-ui,sans-serif; box-shadow:0 20px 70px #0005;
 }
-@media(max-width:760px) {
-  #indoorRideSetupDialog[open] {grid-template-columns:minmax(0,1fr);gap:10px}
-  #indoorRideSetupDialog {padding:12px}
-  #indoorRideSetupDialog .indoor-setup-footer {
-    position:sticky;
-    bottom:-12px;
-    background:#f8faf6;
-    flex-wrap:wrap;
-    z-index:2;
-    padding-bottom:8px;
-  }
-  #indoorRideSetupDialog .indoor-setup-footer p {flex-basis:100%;order:-1}
+#indoorRouteLoadingDialog::backdrop { background:#121c18bb; }
+.indoor-loading-kicker { font-size:10px; letter-spacing:.1em; color:#23836d; font-weight:800; }
+#indoorRouteLoadingDialog h2 { margin:5px 0; font-size:24px; color:#173c31; }
+.indoor-loading-route { margin:4px 0 16px; font-weight:700; overflow-wrap:anywhere; }
+.indoor-loading-steps { display:grid; gap:8px; list-style:none; padding:0; margin:0 0 16px; }
+.indoor-loading-steps li { display:flex; align-items:center; gap:9px; color:#63766d; }
+.indoor-loading-steps li::before {
+  content:""; width:13px; height:13px; flex:none; border:2px solid #b5c8bb; border-radius:50%; box-sizing:border-box;
 }
+.indoor-loading-steps li[data-state="done"]::before {
+  content:"✓"; display:grid; place-items:center; width:16px; height:16px; border:0; background:#267a5b; color:white; font-size:11px;
+}
+.indoor-loading-steps li[data-state="current"] { color:#173c31; font-weight:750; }
+.indoor-loading-steps li[data-state="current"]::before {
+  border-color:#c3d9cb; border-top-color:#267a5b; animation:indoor-spin .8s linear infinite;
+}
+@keyframes indoor-spin { to { transform:rotate(360deg); } }
+#indoorRouteLoadingDialog [data-loading-message] { margin:0 0 8px; min-height:1.5em; color:#37594a; }
+#indoorRouteLoadingDialog progress { width:100%; height:7px; accent-color:#267a5b; }
+#indoorRouteLoadingDialog progress[hidden] { display:none; }
+.indoor-loading-actions { display:flex; justify-content:flex-end; margin-top:16px; }
+@media(prefers-reduced-motion:reduce) {
+  .indoor-loading-steps li[data-state="current"]::before { animation:none; }
+}
+@media(max-width:720px) {
+  #indoorRideSetupDialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); border-radius:14px; }
+  #indoorRideSetupDialog .indoor-setup-head,#indoorRideSetupDialog .indoor-setup-footer { padding:12px; }
+  #indoorRideSetupDialog .indoor-setup-body { grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; }
+  #indoorRideSetupDialog .indoor-setup-footer { flex-wrap:wrap; gap:8px; }
+  #indoorRideSetupDialog .indoor-start-action { flex:1; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+  #indoorRideSetupDialog .indoor-start-action p { max-width:none; }
+}
+@media(max-width:420px) {
+  #indoorRideSetupDialog .indoor-setup-footer { display:grid; grid-template-columns:1fr; }
+  #indoorRideSetupDialog .indoor-start-action { display:grid; }
+  #indoorRideSetupDialog .indoor-start-action .wide { width:100%; }
+  #indoorRideSetupDialog .quick-pacer-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+#indoorRideSetupDialog .indoor-route-profile { margin:0;padding:12px 15px;border:1px solid #d5e0d7;border-radius:12px;background:#fff; }
+#indoorRideSetupDialog .indoor-route-profile[hidden] { display:none!important; }
+#indoorRideSetupDialog .indoor-route-profile figcaption { font-size:14px;font-weight:700;color:#23483b; }
+#indoorRideSetupDialog .indoor-route-profile svg { display:block;width:100%;height:auto;max-height:125px; }

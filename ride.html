@@ -1,6 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+// Mark a route reload before the launcher can be painted.
+try {
+  const next=JSON.parse(sessionStorage.getItem("vride-indoor-preparation-resume")||"null");
+  if(next?.search===location.search && next.expiresAt>Date.now()) {
+    window.__vrideIndoorReload=next;
+    document.documentElement.dataset.indoorRouteLoading="true";
+  }
+} catch {}
+</script>
 <script src="/account-bootstrap.js"></script>
 <script defer src="/version.js"></script>
 <meta charset="utf-8">
@@ -1393,7 +1403,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 @media(max-width:600px){#rideTimeClock{padding:3px 8px;font-size:12px}}
 </style>
 <link rel="stylesheet" href="/assets/landing-primary.css?v=10">
-<link rel="stylesheet" href="/assets/indoor-preparation.css?v=3">
+<link rel="stylesheet" href="/assets/indoor-preparation.css?v=4">
 <style>
 #landing .indoor-launch-group{grid-column:1/-1;display:grid;min-width:0;border:1px solid #64816a;border-radius:20px;background:linear-gradient(125deg,#18372d,#214838);overflow:hidden}
 #landing .indoor-launch-group .launcher-entry--ride{border:0;border-radius:0;background:transparent;box-shadow:none}
@@ -1426,6 +1436,28 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 </style>
 </head>
 <body>
+<dialog id="indoorRouteLoadingDialog" aria-labelledby="indoorLoadingTitle" aria-describedby="indoorLoadingMessage">
+  <div class="indoor-loading-kicker">INDOOR RIDE</div>
+  <h2 id="indoorLoadingTitle">Route voorbereiden</h2>
+  <p class="indoor-loading-route" data-loading-route>Gekozen route</p>
+  <ol class="indoor-loading-steps" aria-label="Laadstappen">
+    <li data-loading-step>Routekeuze verwerken</li>
+    <li data-loading-step>Landschap laden</li>
+    <li data-loading-step>Apparaten klaarzetten</li>
+  </ol>
+  <p id="indoorLoadingMessage" data-loading-message role="status" aria-live="polite">Je routekeuze verwerken…</p>
+  <progress aria-label="Routevoorbereiding"></progress>
+  <div class="indoor-loading-actions"><button type="button" class="indoor-secondary" data-loading-cancel>Annuleren</button></div>
+</dialog>
+<script>
+// Open before the rest of the page is parsed on a resumed navigation.
+if(window.__vrideIndoorReload) {
+  const modal=document.getElementById("indoorRouteLoadingDialog");
+  modal.querySelector("[data-loading-route]").textContent=window.__vrideIndoorReload.route?.name||"Gekozen route";
+  modal.showModal();
+}
+</script>
+<script src="/assets/indoor-route-loading.js?v=1"></script>
 <canvas id="c"></canvas>
 <div id="rideDraftBadge" role="status" hidden></div>
 <div id="cornerBrakeHud" aria-live="off" hidden><span class="corner-brake-title"></span><span class="corner-brake-time"></span><span class="corner-brake-track" aria-hidden="true"><i></i></span></div>
@@ -1653,19 +1685,26 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
         </dialog>
       </section>
       <dialog id="indoorRideSetupDialog" class="indoor-ride-setup" aria-labelledby="indoorSetupTitle">
-        <header class="indoor-setup-head"><div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en eventueel je hartslagsensor. Start pas wanneer jij klaar bent.</p></div><div class="vrh-actions"><button type="button" class="indoor-secondary" data-vride-open-history>vRide historie</button><button type="button" class="indoor-secondary" id="closeIndoorSetup">Sluiten</button></div></header>
-        <div class="indoor-ride-overview">
-        <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
-        <div data-companion-pair-host></div>
-        <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><div id="indoorQuickPacers"></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
-        <section class="panel indoor-device-panel">
-        <div class="panel-title"><span>Trainer &amp; sensoren</span><span class="device-note" id="trainerConnectionStatus">Trainer not connected</span></div>
-        <div class="ride-actions">
-          <button class="secondary wide" id="landingTrainer">Connect trainer</button>
-          <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label>
+        <header class="indoor-setup-head">
+          <div><small>INDOOR RIDE · STAP 3 VAN 3</small><h2 id="indoorSetupTitle">Apparaten en starten</h2><p>Koppel je trainer en kies je laatste instellingen.</p></div>
+          <button type="button" class="indoor-secondary indoor-close" id="closeIndoorSetup" aria-label="Voorbereiding sluiten" title="Sluiten">×</button>
+        </header>
+        <div class="indoor-setup-body">
+          <div class="indoor-ride-overview">
+            <section class="indoor-route-summary" aria-live="polite"><h3 id="indoorSummaryName">Gekozen route</h3><p id="indoorSummaryMode"></p><div id="indoorSummaryMetrics"></div><p id="indoorSummarySettings"></p></section>
+            <figure class="indoor-route-profile" id="indoorRouteProfile" hidden><figcaption>Hoogteprofiel</figcaption><div data-indoor-profile></div></figure>
+            <details id="indoorQuickRideOptions" class="indoor-quick-ride"><summary>Ritinstellingen aanpassen</summary><div class="indoor-quick-grid"><label>Weer<select id="indoorWeather"><option value="golden">Gouden uur</option><option value="overcast">Bewolkt</option><option value="rain">Regen</option><option value="mist">Mist</option><option value="random">Willekeurig</option><option value="cycling">Afwisselend</option></select></label><div id="indoorWindHost"></div><label class="indoor-quick-check"><input type="checkbox" id="indoorPacers"> Pacers</label><p id="indoorPacersNote" class="device-note" hidden></p></div><div id="indoorQuickPacers"></div><p class="device-note">De Windkloof behoudt zijn vaste wind; windrichting volgt op andere routes de werkelijk gereden richting.</p></details>
+          </div>
+          <div class="indoor-setup-devices">
+            <section class="panel indoor-device-panel" aria-labelledby="indoorDeviceTitle">
+              <div class="panel-title"><h3 id="indoorDeviceTitle">Trainer &amp; sensoren</h3><span class="device-note" id="trainerConnectionStatus">Trainer niet verbonden</span></div>
+              <div class="ride-actions">
+                <button type="button" class="secondary wide" id="landingTrainer">Connect trainer</button>
+                <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label>
           <small class="device-note" id="trainerAutoReconnectNote">Uses Bluetooth access already approved in this browser. Vride checks for your saved trainer while this tab is open.</small>
-          <button class="secondary wide" id="landingHeartRate">Connect heart-rate sensor</button><button class="secondary wide" id="landingOpenSettings">Instellingen</button>
-          <details class="setup-more"><summary>Meer apparaatopties</summary>
+                <div class="indoor-heart-row"><button type="button" class="secondary wide" id="landingHeartRate">Connect heart-rate sensor</button><div class="device-status" id="heartRateConnectionStatus">Heart-rate sensor not connected</div></div>
+                <button type="button" class="secondary wide" id="landingOpenSettings">Instellingen</button>
+                <details class="setup-more"><summary>Meer apparaatopties</summary>
           <button class="secondary wide" id="landingRoadFeel" title="Experimental Tacx NEO proprietary Road Feel protocol">Tacx Road Feel: off</button>
           <div class="wind-settings"><label>Wind strength <select id="landingWindLevel"><option value="0">Off</option><option value="1" selected>Beaufort 1 · 3.6 km/h</option><option value="2">Beaufort 2 · 10.8 km/h</option><option value="3">Beaufort 3 · 18 km/h</option><option value="4">Beaufort 4 · 25.2 km/h</option><option value="5">Beaufort 5 · 36 km/h</option><option value="6">Beaufort 6 · 43.2 km/h</option><option value="7">Beaufort 7 · 54 km/h</option></select></label><label class="world-wind-compass">Wind from compass <select id="landingWindCompass"><option value="north">North</option><option value="east">East</option><option value="south">South</option><option value="west">West</option><option value="random">Random compass direction</option></select></label><small>Wind direction uses the compass and each route’s heading. The canyon keeps its fixed headwind.</small></div>
           <button class="secondary wide" id="landingSound">Sound: off</button>
@@ -1674,15 +1713,18 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
           <button class="secondary wide" id="landingWeather" hidden>Weather: Golden</button>
           <p class="device-note">Connect a smart trainer before starting. At 100%, its resistance follows the route gradient fully.</p>
           </details>
-          <div class="device-status" id="heartRateConnectionStatus">Heart-rate sensor not connected</div>
-          <div class="device-ready" id="trainerReady" hidden><span class="device-ready-icon" aria-hidden="true">✓</span><strong>Trainer ready — let's ride</strong><span id="trainerReadyDetail">Connected and sending live data.</span></div>
-          <p id="routeContinuityNote" role="status" hidden style="margin:0 0 8px;line-height:1.45;font-size:13px;font-weight:650"></p>
-          <div class="lap-goal-picker" id="launcherLapGoalPicker" hidden><label><span data-i18n="Lap goal">Lap goal</span><input type="number" min="1" max="99" step="1" value="2" inputmode="numeric" data-lap-goal></label><small data-i18n="Keep riding after your lap goal.">Keep riding after your lap goal.</small></div>
-          <button class="primary wide" id="startRide">Start ride</button>
-          <p id="indoorStartGuard" class="device-note" role="status">Koppel je trainer om verder te gaan.</p>
-          <button type="button" class="secondary wide" id="indoorBackToRoutes">Vorige stap · route wijzigen</button>
+                <div class="device-ready" id="trainerReady" hidden><span class="device-ready-icon" aria-hidden="true">✓</span><strong>Trainer verbonden</strong><span id="trainerReadyDetail"></span></div>
+                <p id="routeContinuityNote" role="status" hidden></p>
+                <div class="lap-goal-picker" id="launcherLapGoalPicker" hidden><label><span data-i18n="Lap goal">Lap goal</span><input type="number" min="1" max="99" step="1" value="2" inputmode="numeric" data-lap-goal></label><small data-i18n="Keep riding after your lap goal.">Keep riding after your lap goal.</small></div>
+              </div>
+            </section>
+            <details class="indoor-phone-options"><summary>Telefoon verbinden <span>optioneel</span></summary><div data-companion-pair-host></div></details>
+          </div>
         </div>
-        </section>
+        <footer class="indoor-setup-footer">
+          <button type="button" class="indoor-secondary" id="indoorBackToRoutes">← Terug naar routegegevens</button>
+          <div class="indoor-start-action"><p id="indoorStartGuard" class="device-note" role="status">Koppel je trainer om verder te gaan.</p><button type="button" class="primary wide" id="startRide">Koppel eerst je trainer</button></div>
+        </footer>
       </dialog>
     </div>
     </details>
@@ -2162,6 +2204,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
     progressBar.style.width = `${state.progress}%`;
     messageNode.textContent = message(label);
     stageNode.textContent = message('The landscape is being prepared for your ride');
+    window.vrideIndoorLoad?.boot(stage, percent);
   };
   let isRouteTransition = false;
   try {
@@ -2174,6 +2217,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
     const detail = String(error?.message || error || 'Unknown startup error').slice(0, 240);
     state.failure = { stage: state.stage, detail, at: performance.now() };
     state.errors.push(state.failure);
+    window.vrideIndoorLoad?.fail('De route kon niet worden geladen. Ga terug naar start en probeer het opnieuw.');
     box.dataset.bootError = 'true';
     box.dataset.bootStage = state.stage;
     box.title = `${state.stage}: ${detail}`;
@@ -2388,7 +2432,7 @@ import { roadChunkDistance, roadChunkAction } from './assets/world-road-streamin
 import { roadsideCandidates, allowModernRoadsideReflector } from './assets/world-roadside.js?v=3';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=21';
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
-import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState } from './assets/indoor-preparation.mjs?v=2';
+import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState, indoorProfilePoints, indoorProfileSvg } from './assets/indoor-preparation.mjs?v=3';
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=2';
 import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=1';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=8';
@@ -13468,11 +13512,14 @@ function applyLibraryQuickRideSettings(values) {
 }
 function worldMapRaceSelectionFromLibrary(route,requested,previous){worldRaceEnabled=route.rideOptions?.canUsePeloton===true&&(typeof requested==='boolean'?requested:previous===route.id?worldRaceEnabled:/^scenic(?:loop|pair)-/.test(route.id));}
 async function applyRouteLibrarySelection(route,purpose,options={}){
+  const isCurrent=()=>options.loadingTicket==null||options.loadingTicket===indoorLoadTicket;
+  if(!isCurrent())return;
   if(!route || route.startable===false || route.originKey==='climb')return;
   let effectiveSim=null;
   if(route.originKey==='simulated-route'){
     const {resolveSimulatedContinuation}=await import('./assets/simulated-continuations.mjs?v=1');
-    const selection=resolveSimulatedContinuation(await getLibraryRoutes(),route.id,options.combineRouteId??null);
+    const rows=await getLibraryRoutes();if(!isCurrent())return;
+    const selection=resolveSimulatedContinuation(rows,route.id,options.combineRouteId??null);
     if(!selection){showAppToast('Combinatie niet meer beschikbaar; kies opnieuw.');await openRouteLibrary(route.id);return;}
     effectiveSim=selection.selectedSimulation;
     if(!selection.canSetRoundGoal)options={...options,roundGoal:null,afterGoal:'continue'};
@@ -13491,7 +13538,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(c=>c.classList.remove('selected'));$('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails(selectedRoute);
   } else if (route.originKey==='world-mountain' || (route.originKey==='time-trial' && route.type==='time-trial')){
-    const catalog=await import('./assets/world-time-trials.js?v=46');
+    const catalog=await import('./assets/world-time-trials.js?v=46');if(!isCurrent())return;
     const trial=catalog.findWorldTimeTrial(route.id)??(generatedPersonalTrial?.id===route.id?generatedPersonalTrial:null);if(!trial)return;
     selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedTimeTrialTimed=options.timeTrial===true&&route.type!=='time-trial';selectedRoute='time-trial';selectedSimulation=null;
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));
@@ -13500,13 +13547,13 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     const routeId=options.combineRouteId || route.id;
     if(hillGateCatalogueActive){
       if(routeId!==route.id&&!route.rideOptions?.connectionIds?.includes(routeId))return;
-      const target=routeId===route.id?route:(await getLibraryRoutes()).find(r=>r.id===routeId);if(!target?.startNodeId||!target.rideOptions)return;
+      const target=routeId===route.id?route:(await getLibraryRoutes()).find(r=>r.id===routeId);if(!isCurrent()||!target?.startNodeId||!target.rideOptions)return;
       const requestedPeloton=options.quickSettings?.peloton,previous=worldMapCircuitId;worldMapRaceSelectionFromLibrary(target,requestedPeloton,previous);
       worldMapCircuitId=target.id;worldMapStartId=target.startNodeId;worldMapDirection='forward';
       try{localStorage.setItem('vride-world-map-setup',JSON.stringify({startId:target.startNodeId,direction:'forward',routeId:target.id,race:{enabled:worldRaceEnabled,difficulty:worldRaceDifficulty}}));}catch{return;}
       selectedAtlasStandalone=null;selectedRoute='world';selectedSimulation=null;routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='world-map'));$('startRide').textContent=startRideLabel(!!bike.dev);$('worldMapSelectionMeta').textContent=`${target.name} · ${routeDistanceLabel(target.distanceMeters)} · ${Math.round(target.ascentMeters)} hm`;
     }else{
-    await openWorldMapDialog({renderOnly:true});
+    await openWorldMapDialog({renderOnly:true});if(!isCurrent())return;
     if(routeId!==route.id && !circuitContinuationIds(worldMapUi.WORLD_MAP_GRAPH,WORLD_CIRCUITS,compileWorldCircuit,route.id).includes(routeId))return;
     if(!worldRouteSummaryById.has(routeId))return;
     chooseWorldCircuit(routeId);
@@ -13533,6 +13580,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   const routeId = effectiveSim?.id || options.combineRouteId || route.id;
   setLapEndSelection(routeId,roundRoute.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue',roundRoute.rideOptions?.canSetRoundGoal===true&&options.roundGoal!=null);
   const found=effectiveSim||(routeId===route.id?route:(await getLibraryRoutes()).find(r=>r.id===routeId))||route;
+  if(!isCurrent())return;
   const active=found.originKey==='world-mountain'?{...found,timeTrial:options.timeTrial===true}:found;
   await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
 }
@@ -13561,7 +13609,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   onCreateTimeTrial:createPersonalLibraryTrial,
   getTimeTrialRecords:()=>window.vrideGetWorldTimeTrialRecords?.()??new Map(),
   getTimeTrialAttempts:route=>window.vrideGetWorldTimeTrialAttempts?.(route)??[],
-  onSelect:(r,options)=>applyRouteLibrarySelection(r,'select',options),onSettings:(r,options)=>applyRouteLibrarySelection(r,'settings',options),onStart:(r,options)=>applyRouteLibrarySelection(r,'start',options)});
+  onSelect:(r,options)=>applyRouteLibrarySelection(r,'select',options),onSettings:(r,options)=>applyRouteLibrarySelection(r,'settings',options),onStart:(r,options)=>prepareLibraryRide(r,options)});
  const restored=restore?{...restore,combineRouteId:canonicalWorldCatalogueId(restore.combineRouteId)}:null;
  return routeLibrary.open(canonicalWorldCatalogueId(preferred),{restore:restored,view});
  } catch(error) {
@@ -13597,32 +13645,70 @@ $('indoorPacers').onchange=event=>{if(!indoorPacerState().disabled)applyLibraryQ
 $('landingWindLevel').addEventListener('change',()=>updateIndoorSummarySettings());$('landingWindCompass').addEventListener('change',()=>updateIndoorSummarySettings());
 
 let indoorPreparationGeneration=0,indoorPreparationReturn=null;
+let indoorLoadTicket=0,indoorLoadReturn=null,indoorLoadNavigating=false;
+async function prepareLibraryRide(route,options={}){
+ const ticket=++indoorLoadTicket;indoorLoadNavigating=false;
+ indoorLoadReturn={...options,kind:'library',routeId:route.id};
+ window.vrideIndoorLoad.begin(route.name);
+ // Let the modal paint before synchronous route selection work.
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(ticket!==indoorLoadTicket)return;
+ try{await applyRouteLibrarySelection(route,'start',{...options,loadingTicket:ticket});
+   if(ticket===indoorLoadTicket&&!indoorLoadNavigating&&window.vrideIndoorLoad.open&&!$('indoorRideSetupDialog').open)window.vrideIndoorLoad.fail();
+ }catch(error){if(ticket===indoorLoadTicket){console.warn('Route preparation failed',error);window.vrideIndoorLoad.fail();}}
+}
 const INDOOR_PREPARATION_RESUME_KEY='vride-indoor-preparation-resume';
 function resumeIndoorPreparationPending(){
  try{const item=JSON.parse(sessionStorage.getItem(INDOOR_PREPARATION_RESUME_KEY)||'null');return item?.expiresAt>Date.now()?item:null;}catch{return null;}
 }
 function saveIndoorPreparationForRoute(search,route,options){
  const summary={id:route.id,name:route.name,type:route.type,distanceMeters:route.distanceMeters,ascentMeters:route.ascentMeters,
-   estimatedSeconds:route.estimatedSeconds,rideOptions:route.rideOptions,timeTrial:route.timeTrial===true};
+   estimatedSeconds:route.estimatedSeconds,rideOptions:route.rideOptions,timeTrial:route.timeTrial===true,profile:indoorProfilePoints(route)};
  sessionStorage.setItem(INDOOR_PREPARATION_RESUME_KEY,JSON.stringify({search,route:summary,
    options:{roundGoal:options.roundGoal,afterGoal:options.afterGoal,combineRouteId:options.combineRouteId,timeTrial:options.timeTrial===true,origin:options.origin},expiresAt:Date.now()+300000}));
 }
 async function openIndoorPreparation(route,options={}){
+ if(options.loadingTicket!=null&&options.loadingTicket!==indoorLoadTicket)return;
+ if(!window.vrideIndoorLoad.open&&!options.resumeLoaded){
+   ++indoorLoadTicket;indoorLoadNavigating=false;
+   indoorLoadReturn={...options,kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id};
+   window.vrideIndoorLoad.begin(route.name);
+ }
  const generation=++indoorPreparationGeneration;clearPendingRideStart();if(generation!==indoorPreparationGeneration||(!options.resumeLoaded&&landing.classList.contains('hidden')))return;
  // Load the selected scene before Bluetooth pairing. A document navigation drops the GATT connection.
  const target=selectedRideSearch();
  if(!options.resumeLoaded&&!sameRideSelection(location.search,target)){
-   saveIndoorPreparationForRoute(target,route,options);loadRideSelection(target,{prepareOnly:true});return;
+   saveIndoorPreparationForRoute(target,route,options);indoorLoadNavigating=true;
+   loadRideSelection(target,{prepareOnly:true,isCurrent:()=>indoorLoadNavigating&&(options.loadingTicket==null||options.loadingTicket===indoorLoadTicket)});return;
  }
  indoorPreparationReturn={kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id||null,roundGoal:options.roundGoal??null,afterGoal:options.afterGoal||'continue',combineRouteId:options.combineRouteId||null,timeTrial:options.timeTrial===true};
  const summary=indoorPreparationSummary(route,options);$('indoorSummaryName').textContent=summary.name;const mode=summary.type==='free'?'Vrij rijden · geen vast eindpunt':summary.type==='time-trial'?'Tijdrit · start tot finish':summary.perLap?(summary.roundGoal?`${summary.roundGoal} ${summary.roundGoal===1?'ronde':'rondes'} · ${summary.afterGoal==='stop'?'stop na rondedoel':'doorrijden na rondedoel'}`:'Vrij doorrijden · geen einddoel'):'Route · start tot finish';$('indoorSummaryMode').textContent=mode;
  const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?routeDistanceLabel(x):'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
- $('indoorQuickRideOptions').open=!options.quickSettings;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
+ const profile=$('indoorRouteProfile'),profileSvg=indoorProfileSvg(route);profile.hidden=!profileSvg;profile.querySelector('[data-indoor-profile]').innerHTML=profileSvg;
+ $('indoorQuickRideOptions').open=false;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
+ window.vrideIndoorLoad.devices();window.vrideIndoorLoad.finish();indoorLoadNavigating=false;indoorLoadReturn=null;
  if(!$('indoorRideSetupDialog').open)$('indoorRideSetupDialog').showModal();refreshIndoorPreparationDevices();
 }
 async function openIndoorPreparationFromWorld(){const routeId=worldMapCircuitId;if(routeId){const route=(await getLibraryRoutes()).find(r=>r.id===routeId);if(route){const afterGoal=$('worldLapAfterGoal').value;setLapEndSelection(routeId,afterGoal);return openIndoorPreparation(route,{roundGoal:readCircuitGoal(),afterGoal,origin:{kind:'world'}});}}const point=worldMapUi?.WORLD_MAP_START_OPTIONS.find(r=>r.id===worldMapStartId);return openIndoorPreparation({name:`${point?.label||'Wereldkaart'} · ${worldMapDirection==='reverse'?'terug':'vooruit'}`,type:'free'},{origin:{kind:'world'}});}
-$('closeIndoorSetup').onclick=()=>{indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();};
-$('indoorBackToRoutes').onclick=()=>{const previous=indoorPreparationReturn;indoorPreparationReturn=null;indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();if(previous?.kind==='world'){void openWorldMapDialog();return;}if(previous?.kind==='trial'){void openTimeTrialDialog();return;}if(previous?.kind==='gpx'){openGpxImportDialog({fromLibrary:true});return;}if(previous?.routeId){void openRouteLibrary(previous.routeId,previous,previous.timeTrial?'time-trial':null);return;}void openRouteLibrary();};
+function restoreIndoorLauncher(){
+ landing.classList.remove('hidden');setClean(false);updatePersonalizedGreetings();
+}
+function returnToIndoorOrigin(previous){
+ restoreIndoorLauncher();
+ if(previous?.kind==='world'){void openWorldMapDialog();return;}
+ if(previous?.kind==='trial'){void openTimeTrialDialog();return;}
+ if(previous?.kind==='gpx'){openGpxImportDialog({fromLibrary:true});return;}
+ if(previous?.routeId){void openRouteLibrary(previous.routeId,previous,previous.timeTrial?'time-trial':null);return;}
+ void openRouteLibrary();
+}
+$('closeIndoorSetup').onclick=()=>{indoorPreparationReturn=null;indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();restoreIndoorLauncher();};
+$('indoorBackToRoutes').onclick=()=>{const previous=indoorPreparationReturn;indoorPreparationReturn=null;indoorPreparationGeneration++;clearPendingRideStart();$('indoorRideSetupDialog').close();returnToIndoorOrigin(previous);};
+$('indoorRideSetupDialog').addEventListener('cancel',event=>{event.preventDefault();$('closeIndoorSetup').click();});
+window.addEventListener('vride:indoor-load-cancel',()=>{
+ const previous=indoorLoadReturn;indoorLoadReturn=null;++indoorLoadTicket;++indoorPreparationGeneration;indoorLoadNavigating=false;
+ try{sessionStorage.removeItem(INDOOR_PREPARATION_RESUME_KEY);}catch{}
+ window.vrideIndoorLoad.finish();returnToIndoorOrigin(previous);
+});
 $('indoorRideSetupDialog').addEventListener('close',()=>{$('startRide').disabled=false;});
 $('openRouteLibrary').addEventListener('click',()=>openRouteLibrary());
 $('atlasOpenRouteLibrary').addEventListener('click',()=>{const preferred=worldMapCircuitId||currentLibrarySelection();$('worldMapDialog').close();openRouteLibrary(preferred);});
@@ -13871,12 +13957,15 @@ function loadedRideSearch() {
   p.set('raceDifficulty', worldRouteChoice.race?.difficulty || 'around');
   return `?${p}`;
 }
-function loadRideSelection(nextSearch,{prepareOnly=false}={}) {
+function loadRideSelection(nextSearch,{prepareOnly=false,isCurrent=null}={}) {
   if (location.search === nextSearch) return;
   traceRide('route-loading',{route:traceRoute(nextSearch)});
   if(prepareOnly){clearPendingRideStart();sessionStorage.removeItem('vride-launcher-used');}
   else{rememberPendingRideStart(nextSearch);sessionStorage.setItem('vride-launcher-used', '1');}
   sessionStorage.setItem('vride-sidebar-used', settings.metricsSidebar ? '1' : '0');
+  if(prepareOnly&&window.vrideIndoorLoad?.open){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!isCurrent||isCurrent())location.search=nextSearch;}));return;
+  }
   const cover = $('routeTransition');
   cover.textContent = rideUiText('Loading selected route…');
   cover.style.display = 'grid';
@@ -15643,6 +15732,7 @@ const rideStravaUploads=createRideStravaUploads({
 {
   const resume=resumeIndoorPreparationPending();
   sessionStorage.removeItem(INDOOR_PREPARATION_RESUME_KEY);
+  if(window.__vrideIndoorReload&&!resume)window.vrideIndoorLoad.fail('De voorbereiding is verlopen. Ga terug naar start en kies de route opnieuw.');
   if(resume&&sameRideSelection(location.search,resume.search)){
     void openIndoorPreparation(resume.route,{...resume.options,resumeLoaded:true});
   }
@@ -16689,7 +16779,7 @@ addEventListener('pagehide',e=>{if(!e.persisted){herriotRareRuntime?.dispose();h
 function tick() {
   // The landing page and route picker cover the scene. Rendering underneath
   // them can block input while the GPU compiles and uploads scene resources.
-  if ((!landing.classList.contains('hidden') || routePickerOpening || $('routeLibraryDialog')?.open) && !window.icsaActivity) {
+  if ((!landing.classList.contains('hidden') || routePickerOpening || $('routeLibraryDialog')?.open || $('indoorRideSetupDialog')?.open || window.vrideIndoorLoad?.open) && !window.icsaActivity) {
     clock.getDelta();
     if(first&&!interfaceReady){
       interfaceReady=true;
