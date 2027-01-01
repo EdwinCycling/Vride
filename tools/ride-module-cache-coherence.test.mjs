@@ -66,7 +66,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'village-entry-signs.mjs?v=1':['ride.html'],
     'ride-road-puddles.mjs?v=2':['ride.html'],
     'ride-time-scene.js?v=14':['ride.html'],
-    'ride-cloud-layers.js?v=6':['ride.html'],
+    'ride-cloud-layers.js?v=7':['ride.html'],
     'ride-shooting-stars.js?v=2':['assets/ride-time-scene.js'],
     'ride-weather-effects.mjs?v=2':['ride.html'],
     'shared-scene-weather.mjs?v=3':['ride.html'],

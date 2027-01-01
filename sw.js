@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v593';
+const CACHE = 'icsa-shell-v594';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -156,7 +156,7 @@ const SHELL = [
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=7', '/assets/world-directional-haze.mjs?v=5',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
-  '/assets/ride-cloud-layers.js?v=6', '/assets/ride-shooting-stars.js?v=2', '/assets/shared-scene-weather.mjs?v=3', '/assets/shared-scene-surface-weather.mjs?v=1',
+  '/assets/ride-cloud-layers.js?v=7', '/assets/ride-shooting-stars.js?v=2', '/assets/shared-scene-weather.mjs?v=3', '/assets/shared-scene-surface-weather.mjs?v=1',
   '/assets/ride-time-scene.js?v=14', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',

@@ -4,6 +4,11 @@
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const CLOUD_TYPE_ID=Object.freeze({none:0,cumulus:1,stratocumulus:2,stratus:3,altocumulus:4,altostratus:5,cirrus:6,nimbostratus:7,cumulonimbus:8,anvil:9,stormBase:10});
+// High cirrus is sparse ice, not a solid liquid-water cumulus underside.
+// WMO Cloud Atlas reference: https://cloudatlas.wmo.int/en/cirrus-ci.html
+// Keep the same world-space cell and sample budget, but thin, shear and
+// feather its filaments so very shallow rays do not form dark solid lenses.
+export const CIRRUS_OPTICS=Object.freeze({noiseScale:Object.freeze([1.45,3.8,7.2]),shear:Object.freeze([.58,.32,.24]),strand:Object.freeze([.24,.78]),feather:Object.freeze([.24,.99]),densityFloor:.085,densityGain:.63,fineWeight:.12,extinction:.00155,spanLimit:2600});
 
 export function cloudWind(from='north',beaufort=1){
  const angle=({north:0,east:Math.PI/2,south:Math.PI,west:Math.PI*1.5})[from]??0;
@@ -281,12 +286,20 @@ export function createRideCloudLayers(T,scene,sunDir,random=Math.random,{worldOf
    ${noiseGLSL}
    float density(vec3 p,float seed,float kind){
     float r=length(p);if(r>=1.)return 0.;
+    bool cirrus=kind>5.5&&kind<6.5;
     bool layered=(kind>2.5&&kind<3.5)||(kind>4.5&&kind<7.5)||kind>8.5;
     bool stormBase=kind>9.5;
-    vec3 q=p*(stormBase?vec3(4.1,2.2,4.0):layered?vec3(2.2,1.5,2.4):vec3(3.1,3.8,3.3))+vec3(seed,seed*.67,seed*.38);
+    vec3 q=p*(cirrus?vec3(${CIRRUS_OPTICS.noiseScale.join(',')}):stormBase?vec3(4.1,2.2,4.0):layered?vec3(2.2,1.5,2.4):vec3(3.1,3.8,3.3))+vec3(seed,seed*.67,seed*.38);
+    // Long smooth variation along the ice filaments, narrower striations
+    // across them; fixed cell-local shear (no extra noise lookups or motion).
+    if(cirrus){q.z+=${CIRRUS_OPTICS.shear[0]}*p.x+${CIRRUS_OPTICS.shear[1]}*p.x*p.x;q.y+=${CIRRUS_OPTICS.shear[2]}*p.x*p.x;}
     q.x+=sin(uTime*.005+seed)*.045;
     float broad=noise3(q),fineBlend=smoothstep(.72,.94,uQuality),fine=.5;
     if(fineBlend>.001)fine=noise3(q*2.7+7.13);
+    if(cirrus){
+     float strand=smoothstep(${CIRRUS_OPTICS.strand.join(',')},broad+(fine-.5)*fineBlend*${CIRRUS_OPTICS.fineWeight});
+     return (1.-smoothstep(${CIRRUS_OPTICS.feather.join(',')},r))*(${CIRRUS_OPTICS.densityFloor}+${CIRRUS_OPTICS.densityGain}*strand*strand);
+    }
     // Erode the finite proxy deeply, rather than fading a near-perfect oval.
     // Coarse billows determine the outline at every detail level; fine detail
     // perturbs only its edge and volume interior at high detail.
@@ -303,17 +316,29 @@ export function createRideCloudLayers(T,scene,sunDir,random=Math.random,{worldOf
     float span=exit-entry,metricLength=length(ray*vCellRadii),physicalSpan=span*metricLength,trans=1.;vec3 radiance=vec3(0.);float distanceHaze=smoothstep(6500.,45000.,entry*metricLength)*.34;
     vec3 sun=normalize(uSun),worldRay=normalize(ray*vCellRadii);
     float sunEdge=pow(max(0.,dot(worldRay,sun)),3.)*.14;
+    bool cirrus=vCellMeta.z>5.5&&vCellMeta.z<6.5;
+    // Thin sunlit ice has no dark water-cloud underside. Use the existing
+    // weather lighting, neutralising excessive warm saturation at high sun;
+    // the common night blend below still governs twilight/night radiance.
+    vec3 iceTint=uCloudLit;
+    if(cirrus){
+     iceTint=max(uCloudLit,uCloudHaze*1.12);
+     float iceLum=dot(iceTint,vec3(.2126,.7152,.0722));
+     iceTint=mix(iceTint,vec3(iceLum)*vec3(.98,1.,1.02),.86*smoothstep(.04,.40,sun.y));
+    }
+    float extinction=cirrus?${CIRRUS_OPTICS.extinction}:.0030;
+    float opticalSpan=cirrus?min(physicalSpan,${CIRRUS_OPTICS.spanLimit.toFixed(1)}):physicalSpan;
     for(int i=0;i<10;i++){
      float weight=uSampleWeights[i];if(weight<.0005)continue;
      vec3 p=vCellEye+ray*(entry+(float(i)+.5)*span/10.);
      float mass=density(p,vCellMeta.y,vCellMeta.z);
-     float alpha=1.-exp(-mass*physicalSpan*weight*.0030*vCellMeta.x);
+     float alpha=1.-exp(-mass*opticalSpan*weight*extinction*vCellMeta.x);
      vec3 radial=normalize(p/vCellRadii+vec3(.00001));
      float top=smoothstep(-.82,.8,p.y),sunward=max(0.,dot(radial,sun));
      float light=clamp(.065+.62*top+.45*sunward+sunEdge+(.30-mass)*.19,0.,1.);
      if(vCellMeta.z>9.5)light*=mix(.48,.83,top);
      vec3 colour=mix(uCloudDark,uCloudLit,light);
-     colour=mix(colour,uCloudHaze,distanceHaze);colour=mix(colour,mix(vec3(.021,.033,.059),vec3(.12,.16,.23),light),uNight);
+     colour=cirrus?mix(iceTint,uCloudHaze,distanceHaze*.48):mix(colour,uCloudHaze,distanceHaze);colour=mix(colour,mix(vec3(.021,.033,.059),vec3(.12,.16,.23),light),uNight);
      radiance+=trans*alpha*colour;trans*=1.-alpha;
      if(trans<.008)break;
     }

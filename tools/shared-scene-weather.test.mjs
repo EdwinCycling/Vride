@@ -93,7 +93,7 @@ test('host owns the complete atmosphere and native disables its own sky only aft
  assert.match(native,/if\(sharedWeather&&!sharedWeather\.present\(scene,camera,hostCamera\)\)\{sky\.setVisible\(true\);return false;\}/);
  assert.match(native,/sky\.setVisible\(!sharedWeather\)/);assert.match(native,/surfaceWeather\.apply\(lighting\.surfaceWeather\)/);
  assert.match(world,/finally\{if\(!presented\)scene\?\.releaseWeatherPresentation\(lighting\?\.weatherPresentation\);\}/);assert.match(native,/releaseWeatherPresentation\(presentation\)\{return presentation\?\.release\?\.\(scene\)\?\?false;\}/);
- assert.match(sw,/shared-scene-weather\.mjs\?v=3/);assert.match(sw,/ride-cloud-layers\.js\?v=6/);
+ assert.match(sw,/shared-scene-weather\.mjs\?v=3/);assert.match(sw,/ride-cloud-layers\.js\?v=7/);
 });
 
 test('shared weather dome uses the same display conversion as the cloud volumes, not raw linear output',async()=>{
