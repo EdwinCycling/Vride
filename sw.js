@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v580';
+const CACHE = 'icsa-shell-v581';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -704,7 +704,7 @@ const SHELL = [
   '/assets/ride-roadside-life.js?v=14',
   '/assets/ride-roadside-life.js?v=16', '/assets/ride-roadside-models.js?v=8',
   '/assets/expedition-surface.mjs?v=1', '/assets/expedition-apron-texture.mjs?v=1', '/assets/expedition-floor.mjs?v=2',
-  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2',  '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1',  '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=2', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=12', '/assets/coral-berm.mjs?v=1',
+  '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2',  '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1',  '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=4', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=12', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=4', '/assets/jungle-scene.mjs?v=5', '/assets/fjord-scene.mjs?v=9', '/assets/fjord-crest-rounding.mjs', '/assets/fjord-tree-contact.mjs', '/assets/expedition-ground-sampling.mjs',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
   '/assets/feed-edge.mjs?v=4', '/assets/wildlife-studio.mjs?v=2',
