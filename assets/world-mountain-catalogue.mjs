@@ -73,6 +73,11 @@ function detectedClimbs(edge){
  save();return result;
 }
 export const FLANDERS_DERIVED_ROUTE_LIMIT=25;
+// Fail closed during catalogue generation rather than publish an unbounded graph search.
+// A deliberate catalogue expansion requires review of both budgets; legacy ID lookup
+// remains independent so saved rides do not become unavailable.
+export const WORLD_GENERATED_ROUTE_LIMIT=256;
+export const WORLD_ROUTE_SEARCH_LIMIT=200000;
 export function worldMountainTrials(graph,existing=[]){return buildWorldMountainTrials(graph,existing,null);}
 export function findLegacyWorldMountainCombination(graph,existing,id){
  if(typeof id!=='string'||!/^tt-mountain-combo-[a-z0-9]+$/.test(id))return null;
@@ -80,7 +85,15 @@ export function findLegacyWorldMountainCombination(graph,existing,id){
 }
 function buildWorldMountainTrials(graph,existing,legacyId){
  const trials=[],flandersCandidates=[],signatures=new Set(existing.map(r=>r.edges?.join('|')));
- let flandersCount=0,legacyFound=null;
+ let flandersCount=0,legacyFound=null,expansions=0;
+ function guardRows(){
+  if(!legacyId&&trials.length>WORLD_GENERATED_ROUTE_LIMIT)
+   throw Error('World mountain catalogue exceeded generated route budget');
+ }
+ function guardSearch(){
+  if(!legacyId&&++expansions>WORLD_ROUTE_SEARCH_LIMIT)
+   throw Error('World mountain catalogue exceeded search budget');
+ }
  const isFlanders=e=>!!e&&(e.id===FLANDERS_EDGE||e.flandersNetwork===true||e.id.startsWith('flanders-net-')); 
  const edges=new Map(graph.segments.map(e=>[e.id,e]));
  function add(edge,record,key){
@@ -99,6 +112,7 @@ function buildWorldMountainTrials(graph,existing,legacyId){
     catalogueKind:down?'descent':'climb',...(edge.flandersNetwork||edge.id===FLANDERS_EDGE?{region:'Vlaanderen',countryCodes:['BE'],geographicSource:edge.geographicSource??'recorded-gpx'}:{}),start:travelReverse?b:a,
     startLabel:down?'Boveneinde':'Begin klimdeel',finishLabel:down?'Einde afdaling':'Einde klimdeel',
     edges:[(travelReverse?'-':'')+sliceId],mountainSlice:{edgeId:edge.id,from:lo,to:hi}});
+   guardRows();
   };
   // Timed courses may use the same road. Keep an untimed route available too.
   for(const down of [false,true])emit(from,to,'','',down);
@@ -153,12 +167,14 @@ function buildWorldMountainTrials(graph,existing,legacyId){
    terrainType:'alpine-climb',catalogueKind:'combination',...((direction.every(t=>{const e=edges.get(t.replace(/^-/ ,''));return e?.flandersNetwork||e?.id===FLANDERS_EDGE||e?.id==='tuesday-flanders-close';}))?{region:'Vlaanderen',countryCodes:['BE'],geographicSource:'designed'}:{}),start,startLabel:graph.nodes.find(n=>n.id===start)?.name??start,
    finishLabel:graph.nodes.find(n=>n.id===finish)?.name??finish,description:links.length?'Via '+links.join(' · '):'',edges:direction};
   if(legacyId){legacyFound=trial;return;}
-  if(flanders)flandersCandidates.push(trial);else trials.push(trial);
+  if(flanders){guardSearch();flandersCandidates.push(trial);}else trials.push(trial);
+  guardRows();
  }
  for(const route of existing){
   const tokens=route.edges??[];
   const hits=tokens.map((t,i)=>edges.get(t.replace(/^-/ ,''))?.climb?i:-1).filter(i=>i>=0);
   for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
+   guardSearch();
    const part=tokens.slice(hits[i],hits[j]+1);
    if(new Set(part.map(t=>t.replace(/^-/ ,''))).size!==part.length)continue;
    for(const direction of [part,[...part].reverse().map(t=>t.startsWith('-')?t.slice(1):'-'+t)])addCombination(direction,true);
@@ -182,6 +198,7 @@ function buildWorldMountainTrials(graph,existing,legacyId){
   const visit=(node,path,seen,count)=>{
    if(legacyFound)return;
    for(const {edge,to,token} of adjacent.get(node)??[]){
+    guardSearch();
     if(legacyFound)return;
     if(seen.has(to))continue;
     const next=[...path,token],mountains=count+(edge.climb?1:0);
@@ -200,7 +217,7 @@ function buildWorldMountainTrials(graph,existing,legacyId){
  const overlap=t=>climbsFor(t).filter(token=>selectedClimbs.has(token)).length;
  while(flandersCount<FLANDERS_DERIVED_ROUTE_LIMIT&&choices.length){
   choices.sort((a,b)=>overlap(a)-overlap(b)||climbsFor(a).length-climbsFor(b).length||a.edges.length-b.edges.length||a.id.localeCompare(b.id));
-  const next=choices.shift();trials.push(next);flandersCount++;
+  const next=choices.shift();trials.push(next);flandersCount++;guardRows();
   for(const token of climbsFor(next))selectedClimbs.add(token);
  }
  const variants=new Map();

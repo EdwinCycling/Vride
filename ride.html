@@ -3060,7 +3060,7 @@ if (WORLD_ROUTE) {
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=36');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=45');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=46');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -11854,7 +11854,7 @@ async function openTimeTrialDialog() {
   try {
     const [map, geometry, catalog] = await Promise.all([
       import('./assets/world-map-graph.js?v=65'), import('./assets/world-route-geometry.js?v=36'),
-      import('./assets/world-time-trials.js?v=45')
+      import('./assets/world-time-trials.js?v=46')
     ]);
     worldTimeTrialModule = catalog;
     let graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -13269,12 +13269,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=22');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=23');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=6');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=22');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=23');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -13293,7 +13293,7 @@ function decorateWorldLibraryRow(route,graph,trial=false){
 function getLibraryCore(){
  if(libraryCorePromise)return libraryCorePromise;
  libraryCorePromise=withLibraryDeadline(Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=65'),importLibraryAsset('./assets/route-library-data.mjs?v=25'),importLibraryAsset('./assets/world-time-trials.js?v=45')
+  importLibraryAsset('./assets/world-map-graph.js?v=65'),importLibraryAsset('./assets/route-library-data.mjs?v=25'),importLibraryAsset('./assets/world-time-trials.js?v=46')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
@@ -13433,7 +13433,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=65'),
-    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=45'),import('./assets/route-library-data.mjs?v=25')]);
+    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=46'),import('./assets/route-library-data.mjs?v=25')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -13491,7 +13491,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(c=>c.classList.remove('selected'));$('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails(selectedRoute);
   } else if (route.originKey==='world-mountain' || (route.originKey==='time-trial' && route.type==='time-trial')){
-    const catalog=await import('./assets/world-time-trials.js?v=45');
+    const catalog=await import('./assets/world-time-trials.js?v=46');
     const trial=catalog.findWorldTimeTrial(route.id)??(generatedPersonalTrial?.id===route.id?generatedPersonalTrial:null);if(!trial)return;
     selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedTimeTrialTimed=options.timeTrial===true&&route.type!=='time-trial';selectedRoute='time-trial';selectedSimulation=null;
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));

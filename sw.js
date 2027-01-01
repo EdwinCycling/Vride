@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v571';
+const CACHE = 'icsa-shell-v572';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -27,8 +27,8 @@ const SHELL = [
   '/assets/prepared-route-catalogue.mjs?v=6',
   '/assets/ride-climb-records.js?v=19',
   '/assets/ride-surface.js?v=34',
-  '/assets/route-catalogue-loader.mjs?v=22',
-  '/assets/route-catalogue-worker.mjs?v=21',
+  '/assets/route-catalogue-loader.mjs?v=23',
+  '/assets/route-catalogue-worker.mjs?v=22',
   '/assets/route-library.mjs?v=40',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=16',
@@ -72,7 +72,7 @@ const SHELL = [
   '/assets/world-roadbed.js?v=11',
   '/assets/world-route-geometry.js?v=36',
   '/assets/world-route-runtime.js?v=44',
-  '/assets/world-time-trials.js?v=45',
+  '/assets/world-time-trials.js?v=46',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 
 
@@ -849,7 +849,7 @@ const SHELL = [
   '/assets/outdoor-routing-panel.mjs',
   '/assets/route-library.css?v=12',
   '/assets/route-countries.mjs?v=6', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=3',
-  '/assets/world-mountain-catalogue.mjs?v=6',
+  '/assets/world-mountain-catalogue.mjs?v=7',
   '/assets/ventoux-route-stages.mjs', '/assets/world-mountain-window.mjs', '/assets/landscape-cafe-furniture.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=17',
@@ -889,7 +889,7 @@ const CORE_SHELL = [
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=40', '/assets/route-library-data.mjs?v=25',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=22',
+  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=23',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -923,7 +923,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=21', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=40'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=22', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=40'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

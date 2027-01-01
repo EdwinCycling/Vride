@@ -63,6 +63,8 @@ Houd drie uitkomsten uit elkaar. Een bibliotheekmodel kan beschikbaar zijn, een 
 
 ### 5. Maak de route vindbaar en speelbaar
 
+Selecteer afgeleide tijdritten bewust: maximaal 25 Vlaamse afgeleiden, geen onbegrensde combinaties over alle paden. De gedeelde generatie stopt bij 256 gegenereerde records of 200.000 zoekstappen; de publieke build stopt vóór publicatie bij meer dan 300 trial-records. Een geplande uitbreiding vereist een expliciete review van de catalogus, niet stilzwijgend afkappen. Bestaande opgeslagen combinatie-ID’s blijven apart opvraagbaar.
+
 Koppel de route via stabiele ID's aan de bestaande wereldgraaf, routecollectie, landenfilter en routekiezer. Controleer namen, afstanden, profiel, klimcategorie en deeltrajecten. Markeer gemeten en ontworpen aansluitingen. Test losse klimmen, afdalingen, dalwegen, rondes, combinaties en wereldverbindingen in beide toegestane richtingen.
 
 Controleer de echte rij-engine met een testtrainer. Meet aansluiting in positie, hoogte en raaklijn, contact van beide wielen, bochtgedrag, snelheid en weerstand op stijgen en dalen. Test pauze, hervatten, uitrijden en afsluiten. Een gesimuleerde trainer bewijst geen fysieke Bluetooth-koppeling.

@@ -17,6 +17,8 @@ try {
  const send=(section,rows)=>{if(!Object.hasOwn(sections,section))throw Error('Unknown catalogue section');sections[section].push(...rows);};
  await buildWorldCatalogue(send);
  await buildExtraCatalogue(send);
+ // A new area may expand the selection deliberately, never by uncontrolled generation.
+ if(sections.trials.length>300)throw Error('Public trial catalogue exceeded 300-record review budget');
  const dir=path.join(root,'assets','route-catalogue');
  await fs.mkdir(dir,{recursive:true});
  const {WORLD_CATALOGUE_PUBLIC_REVISION}=await import(pathToFileURL(path.join(root,'assets/world-course-revisions.mjs')));
