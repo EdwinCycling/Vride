@@ -896,7 +896,7 @@ const CORE_SHELL = [
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=41', '/assets/route-library-data.mjs?v=25',
-  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.js?v=9',
+  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.css?v=16', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=24',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];

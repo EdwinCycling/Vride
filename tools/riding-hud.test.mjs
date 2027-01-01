@@ -5,6 +5,31 @@ import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {orderPacerHudEntries, renderPacerHudRows} from '../assets/pacer-hud.mjs';
 import {createRideTimeScene, makeOpponentBeamTexture, formatDeviceRideClock} from '../assets/ride-time-scene.js';
 
+test('pacer panel shares the metrics transparency without dimming its text',()=>{
+ const css=readFileSync(new URL('../assets/ride-hud-layout.css',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ const rule=(selector,property='')=>{
+  let start=-1;
+  while((start=css.indexOf(selector+' {',start+1))!==-1){
+   const block=css.slice(start,css.indexOf('}',start)+1);
+   if(block.includes(property))return block;
+  }
+  assert.fail('Missing '+selector+' '+property);
+ };
+ const dock=rule('#rideHudDock','--ride-hud-surface'),metric=rule('#rideHudDock #metrics .metric','background:'),panel=rule('#rideHudDock #pacerPanel','background:');
+ assert.match(dock,/--ride-hud-surface:\s*rgba\([^)]*,\s*\.34\)/);
+ for(const surface of [metric,panel]){
+  assert.match(surface,/background:\s*var\(--ride-hud-surface\)/);
+  assert.match(surface,/backdrop-filter:\s*blur\(var\(--ride-hud-blur\)\)/);
+  assert.doesNotMatch(surface,/(?:^|[;{\s])opacity\s*:/);
+ }
+ assert.match(rule('#rideHudDock .pacer-row'),/background:\s*transparent/);
+ assert.match(rule('#rideHudDock .pacer-row.you'),/background:\s*rgba/);
+ assert.match(html,/ride-hud-layout\.css\?v=16/);
+ assert.match(sw,/ride-hud-layout\.css\?v=16/);
+});
+
 test('pacer positions use cumulative distance across laps and stable ties',()=>{
  const input=[{id:'behind',distance:999},{id:'you',distance:1002,you:true},{id:'front',distance:1010},{id:'tie',distance:1002}];
  assert.deepEqual(orderPacerHudEntries(input).map(x=>[x.id,x.position]),[['front',1],['you',2],['tie',3],['behind',4]]);
