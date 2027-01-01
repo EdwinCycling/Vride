@@ -2286,7 +2286,7 @@ import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } fro
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=2';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection } from './assets/world-lap-plan.mjs?v=4';
-import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit } from './assets/ride-cornering.js?v=5';
+import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit, createCornerBrakePlanner, limitingCornerPlan } from './assets/ride-cornering.js?v=6';
 import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
@@ -2311,7 +2311,7 @@ import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=12';
 import { renderPacerHudRows } from './assets/pacer-hud.mjs?v=1';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
-import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
+import { createCornerBrakeCue, forecastCornerPlanBraking } from './assets/corner-brake-cue.mjs?v=2';
 import { routeClimate,weatherPool,localWeather,warmRoute,regionalSnowCover } from './assets/route-climate.mjs?v=4';
 import {alpineNaturalScope,alpineFairFog} from './assets/alpine-natural-visibility.mjs?v=1';
 import {reefExposure,expeditionLightWeather} from './assets/expedition-surface.mjs?v=1';
@@ -2413,7 +2413,7 @@ import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGro
 import { mountRaceHud } from './assets/race-hud.js?v=3';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
-import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=7';
+import { createRaceSimulation, getRaceStandings, stepRaceSimulation } from './assets/race-simulation.js?v=8';
 import {buildPineStream,pineBridgeAbutments,createPineBridgeDeck,pineBridgeDeckTexture} from './assets/pine-stream.js?v=4';
 import {applyOwnedBrookRipples} from './assets/landscape-objects/route-life.mjs?v=owned-brook-1';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
@@ -11747,6 +11747,7 @@ function startActivityNow(trigger = 'button') {
   renderPedalStartPrompt();
   st.dist = 0;
   st.v = 0;
+  cornerBrakePlanner.reset();sharedCornerLimit.reset();cornerBrakeCue.step({active:false});
   if (worldSelectedCircuit && worldRouteRuntime.getState().progressMeters > 0) {
     worldRouteRuntime = (windyBayPlan?.createRuntime??worldRouteRuntimeModule.createWorldRouteRuntime)({
       graph:worldRouteRuntimeGraph, startNodeId:worldSelectedCircuit.start, direction:'forward', itinerary:worldSelectedCircuit.legs, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanCircuitId:worldSelectedCircuit.id,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',borderClosureCircuitId:worldSelectedCircuit.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:worldSelectedCircuit.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:worldSelectedCircuit.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off',leuvenFlandersCircuitId:worldSelectedCircuit.id,leuvenFlandersOptical:!testTrainerEnabled||localTestParams?.get('qaLeuvenFlandersOptical')!=='off',greenfellSummitCircuitId:worldSelectedCircuit.id,greenfellSummitOptical:!testTrainerEnabled||localTestParams?.get('qaGreenfellSummitOptical')!=='off',pineHillGateCircuitId:worldSelectedCircuit.id,pineHillGateOptical:!testTrainerEnabled||localTestParams?.get('qaPineHillGateOptical')!=='off',stelvioGateCircuitId:worldSelectedCircuit.id,stelvioGateOptical:!testTrainerEnabled||localTestParams?.get('qaStelvioGateOptical')!=='off',valleyJunctionCircuitId:worldSelectedCircuit.id,valleyJunctionOptical:!testTrainerEnabled||localTestParams?.get('qaValleyJunctionOptical')!=='off'
@@ -15084,6 +15085,7 @@ const rideStravaUploads=createRideStravaUploads({
     turnButton.onclick = () => {
       const result = worldRouteRuntime.turnAround();
       if(hillGateQA&&result.type==='turnaround-unavailable')return;
+      if(result.type==='turnaround'){cornerBrakePlanner.reset();sharedCornerLimit.reset();cornerBrakeCue.step({active:false});}
       if(hillGateQA){hillGateClimbTracker?.reset();hillGateClimbLast=null;}
       worldRouteChoice.direction = result.direction;
       for (const texture of worldTourMarkTextures) { texture.rotation = result.direction === 'reverse' ? Math.PI : 0; texture.needsUpdate = true; }
@@ -15400,6 +15402,7 @@ const rideStravaUploads=createRideStravaUploads({
     if (!window.icsaActivity || window.icsaActivity.paused || !WORLD_ROUTE || !worldRouteRuntime) return false;
     const selection = worldRouteRuntime.selectNextBranch(direction, junctionId);
     if (!selection) return false;
+    cornerBrakePlanner.reset();sharedCornerLimit.reset();cornerBrakeCue.step({active:false});
     updateWorldRouteDisplay();
     return true;
   };
@@ -15852,6 +15855,7 @@ function updateRideDraftBadge(active,draft,factor){
   if(badge.textContent!==text)badge.textContent=text;
 }
 const cornerBrakeCue = createCornerBrakeCue();
+const cornerBrakePlanner = createCornerBrakePlanner(rideCornerPoint);
 const sharedCornerLimit = createSharedCornerLimit(rideCornerPoint);
 function rideCornerPoint(meters) {
   if (WORLD_ROUTE) return worldRouteRuntime.sampleAt(Math.max(0, meters));
@@ -16903,11 +16907,14 @@ function tick() {
     mass:Math.max(40, Number(settings.weight)||75)+8,rollingResistance:rollingCrr,windAlong:wind.along,
     windAcross:wind.across,draft:playerDraftFactor,dt,moving:bikeAdvancing});
   const speedBeforeCornerTrim=st.v;
+  const cornerStation=st.s;
+  const cornerDecision=bikeAdvancing&&!TRACK_ROUTE
+    ?limitingCornerPlan(cornerBrakePlanner.plansAt(cornerStation,st.v),cornerStation):{plan:null,limit:Infinity};
   if (bikeAdvancing && !TRACK_ROUTE) {
     if (!rideCornerPreview || Math.abs(st.s - rideCornerPreview.station) >= 1.5 || Math.abs(st.v - rideCornerPreview.speed) >= 1.2) {
       rideCornerPreview = { station: st.s, speed: st.v, ...previewRideCorner(rideCornerPoint, st.s, st.v) };
     }
-    st.v = trimRideCornerSpeed(st.v, rideCornerPreview.maxSpeed, dt, dt>0?(st.v-v)/dt:0);
+    st.v = trimRideCornerSpeed(st.v, cornerDecision.limit, dt, dt>0?(st.v-v)/dt:0);
   } else rideCornerPreview = null;
   const speedAfterCornerTrim=st.v;
   const actualCornerTrimDecel=(bikeAdvancing&&!TRACK_ROUTE&&SCENERY===null&&!(testTrainerEnabled&&localTestSpeedMps!==null)&&dt>0)?Math.max(0,(speedBeforeCornerTrim-speedAfterCornerTrim)/dt):0;
@@ -17052,9 +17059,9 @@ function tick() {
   rig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
   for(const lever of cockpitBrakeLevers)lever.rotation.x=-.26*cockpitMotion.brakeLever;
   const brakeHud=$('cornerBrakeHud');
-  const brakeForecast=forecastCornerBraking(rideCornerPreview?.brakeConstraints,st.s,st.v);
+  const brakeForecast=forecastCornerPlanBraking(cornerDecision.plan,cornerStation,st.v);
   const brakeCue=cornerBrakeCue.step({active:bikeAdvancing&&SCENERY===null&&!(testTrainerEnabled&&localTestSpeedMps!==null),
-    deceleration:actualCornerTrimDecel,forecast:brakeForecast,dt:rawDt});
+    deceleration:actualCornerTrimDecel,forecast:brakeForecast,dt:rawDt,plan:cornerDecision.plan,station:cornerStation,speed:st.v});
   if(brakeHud){
     brakeHud.hidden=!brakeCue;
     if(brakeCue){
