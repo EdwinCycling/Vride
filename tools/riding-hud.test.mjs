@@ -40,9 +40,10 @@ test('pacer positions use cumulative distance across laps and stable ties',()=>{
 test('compact rows move with the riders and keep signed gaps',()=>{
  class Element {
   constructor(){this.children=[];this.dataset={};this.style={};this.classList={toggle(){}};this.fields={};}
-  set innerHTML(value){for(const key of ['.pacer-rank','[data-role="name"]','.pacer-dot','.pacer-gap','.pacer-watts'])this.fields[key]=new Element();}
+  set innerHTML(value){for(const key of ['.pacer-rank','[data-role="name"]','.pacer-dot','.pacer-gap','.pacer-watts','[data-role="trend"]'])this.fields[key]=new Element();}
   querySelector(key){return this.fields[key];}
   setAttribute(key,value){this[key]=value;}
+  removeAttribute(key){delete this[key];}
   remove(){if(this.parent){const a=this.parent.children;a.splice(a.indexOf(this),1);this.parent=null;}}
   insertBefore(node,ref){node.remove();const i=ref?this.children.indexOf(ref):this.children.length;this.children.splice(i,0,node);node.parent=this;}
  }
