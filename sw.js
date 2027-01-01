@@ -80,6 +80,7 @@ const SHELL = [
   '/assets/indoor-preparation.css?v=4', '/assets/indoor-route-loading.js?v=1',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs?v=2',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
+  '/assets/ride-road-puddles.mjs?v=2',
   '/assets/fjord-circuit-view.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic-source.mjs?v=1',

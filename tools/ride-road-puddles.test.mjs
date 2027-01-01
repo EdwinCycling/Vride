@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {createRoadPuddles} from '../assets/ride-road-puddles.mjs';
+import {readFile} from 'node:fs/promises';
+
+test('ride and service worker use the new puddle module cache key',async()=>{
+ const [ride,sw]=await Promise.all(['../ride.html','../sw.js'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
+ assert.ok(ride.includes("./assets/ride-road-puddles.mjs?v=2'"));
+ assert.ok(sw.includes("'/assets/ride-road-puddles.mjs?v=2'"));
+});
 import {createWorldRoadLayout, createWorldRideSurface, WORLD_ROAD_LIFT} from '../assets/ride-surface.js';
 
 const road = (s, lane, out) => Object.assign(out, {
