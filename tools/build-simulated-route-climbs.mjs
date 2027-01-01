@@ -9,7 +9,8 @@ export async function buildSimulatedClimbCatalogue(){
  const index=await read(new URL('index.json',root)),routes={};
  for(const {id} of [...index.routes,...SIMULATED_EXTRA_ROUTES,...simulatedClimbParts(index)]){
   const real=await loadSimulatedRoute(id,{fetcher});
-  routes[id]={distanceMeters:real.simulation.distanceMeters,climbs:real.climbs.map(c=>({id:c.id,name:c.name,direction:c.direction,start:c.startMeters,end:c.summitMeters,lengthMeters:c.lengthMeters,ascentMeters:c.ascentMeters,category:c.category,categoryStatus:c.categoryStatus,sourceKind:c.sourceKind,profileKey:c.profileKey}))};
+  const climbs=[...real.climbs,...real.profileClimbs].sort((a,b)=>a.startMeters-b.startMeters);
+  routes[id]={distanceMeters:real.simulation.distanceMeters,climbs:climbs.map(c=>({id:c.id,name:c.name,direction:c.direction,start:c.startMeters,end:c.summitMeters,lengthMeters:c.lengthMeters,ascentMeters:c.ascentMeters,category:c.category,categoryStatus:c.categoryStatus,sourceKind:c.sourceKind,profileKey:c.profileKey}))};
  }
  return {schema:'vride.simulated-climb-catalogue.v1',routes};
 }

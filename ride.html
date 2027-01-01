@@ -2412,6 +2412,9 @@ import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCade
 import { warmupTacxBikeSvg,WARMUP_BIKE_CRANK_CENTER } from './assets/warmup-tacx-bike.mjs';
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=19';
 import { getFlandersClimbs, FLANDERS_EDGE } from './assets/flanders-climbs.mjs';
+import {worldClimbCoverage,createProfileClimbTracker,profileClimbGain} from './assets/terrain-climb-detection.mjs?v=1';
+import {profileClimbsFromStations,rowElevationSampler,profileHash} from './assets/profile-climb-rises.mjs?v=1';
+import {harmonizeWorldRouteElevations} from './assets/world-elevation-harmonize.mjs?v=1';
 import { mountClimbEventHud } from './assets/climb-event-ui.js?v=5';
 import { summarizeClimbTelemetry, resolveClimbResultMetrics, routeMapZoom, routeMapScale, climbHeightGained } from './assets/climb-telemetry.mjs?v=3';
 import { riderHeading, approachHeading, createMapProjection, buildRideMapModel, mapOverviewRadius, drawRideMap, drawMapPacers } from './assets/ride-map-renderer.mjs?v=1';
@@ -3067,40 +3070,6 @@ function recordVirtualPose(sample) {
   const position=WORLD_ROUTE?worldRouteRuntime?.getState().position:at(st.s,mkPose()).p;
   virtualSaharaRecorder.add(sample,position);
 }
-function harmonizeWorldRouteElevations(graph) {
-  const profiles = new Map(), nodeHeights = new Map(graph.nodes.map(node => [node.id, { sum: 0, count: 0, node }]));
-  for (const segment of graph.segments) {
-    const length = Math.max(1, Number(segment.lengthMeters) || 1);
-    const profile = (Array.isArray(segment.elevationProfile) ? segment.elevationProfile : [])
-      .filter(point => Array.isArray(point) && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])))
-      .map(point => [Math.max(0, Math.min(length, Number(point[0]))), Number(point[1])])
-      .sort((a, b) => a[0] - b[0]);
-    if (!profile.length) {
-      const base = Number.isFinite(Number(segment.profileBaseMeters)) ? Number(segment.profileBaseMeters) : 0;
-      profile.push([0, base], [length, base]);
-    }
-    if (profile[0][0] > 0) profile.unshift([0, profile[0][1]]); else profile[0][0] = 0;
-    if (profile.at(-1)[0] < length) profile.push([length, profile.at(-1)[1]]); else profile.at(-1)[0] = length;
-    profiles.set(segment.id, profile);
-    for (const [nodeId, height] of [[segment.from, profile[0][1]], [segment.to, profile.at(-1)[1]]]) {
-      const entry = nodeHeights.get(nodeId);
-      if (entry) { entry.sum += height; entry.count++; }
-    }
-  }
-  const heightAtNode = new Map([...nodeHeights].map(([id, entry]) => {
-    const explicit = Number(entry.node.elevationMeters);
-    return [id, Number.isFinite(explicit) ? explicit : entry.sum / Math.max(1, entry.count)];
-  }));
-  for (const segment of graph.segments) {
-    const profile = profiles.get(segment.id), startOffset = heightAtNode.get(segment.from) - profile[0][1], endOffset = heightAtNode.get(segment.to) - profile.at(-1)[1];
-    for (const point of profile) {
-      const ratio = point[0] / Math.max(1, Number(segment.lengthMeters) || 1);
-      point[1] += startOffset + (endOffset - startOffset) * ratio;
-    }
-    // Road mesh, terrain fitting, scenery and runtime sampling share this exact profile.
-    segment.elevationProfile = profile;
-  }
-}
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
   WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=65');
@@ -3190,7 +3159,8 @@ if (WORLD_ROUTE) {
   worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
-const climbEventHud = WORLD_TUESDAY || WORLD_ROUTE || FRANCE_QA || (courseParams.get('course')==='custom'&&courseParams.has('simRoute')) ? mountClimbEventHud(displayFormat) : null;
+const standaloneClimbRoute=GARDENA||WORLD_TUESDAY||COURSE==='leckhampton'||COURSE==='valley'||(COURSE==='custom'&&!courseParams.has('simRoute'));
+const climbEventHud = standaloneClimbRoute || WORLD_ROUTE || FRANCE_QA || (courseParams.get('course')==='custom'&&courseParams.has('simRoute')) ? mountClimbEventHud(displayFormat) : null;
 const raceHud = WORLD_ROUTE && window.vrideWorldRaceConfig?.enabled ? mountRaceHud() : null;
 let trackLapState = null, trackLapDistanceOrigin = 0, trackLapUpdatedAt = 0, trackLapRenderedAt = 0;
 const LIVE_PROFILES = {
@@ -3339,7 +3309,7 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=17');
+    const simulation = await import('./assets/simulated-routes.mjs?v=18');
 
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     if((/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')){
@@ -3599,6 +3569,13 @@ function applyLivePointProfile() {
 applyLivePointProfile();
 
 const simulatedStations=SIM_ROUTE ? (d1091Profile?.stations??real.stations) : null;
+if(SIM_ROUTE){
+ // Source-owned elevation corrections take precedence over catalogue profiles.
+ const profileClimbs=(gardenaCandidate||lowerPordoiCandidate||d1091Profile)
+   ?profileClimbsFromStations({routeId:SIM_ROUTE_ID,stations:simulatedStations,named:real.climbs,direction:(SIM_ROUTE_ID.endsWith('-reverse')||SIM_ROUTE_ID.endsWith('-return')||SIM_ROUTE_ID.startsWith('sim-reverse-'))?'reverse':'forward'})
+   :real.profileClimbs;
+ real.climbs=[...real.climbs,...profileClimbs].sort((a,b)=>a.startMeters-b.startMeters);
+}
 const simulatedRenderStations=d1091Splice?franceFilletModule.makeFranceRenderStations(simFilletPlan,simulatedStations):coastFilletPlan?coastFilletModule.makeCoastRenderStations(coastFilletPlan,simulatedStations):sellaFilletPlan?sellaFilletModule.makeSellaRenderStations(sellaFilletPlan,simulatedStations):franceFilletPlan?franceFilletModule.makeFranceRenderStations(croixRoundaboutOwner??franceFilletPlan,simulatedStations):simulatedStations;
 const standaloneGradeAt = !WORLD_ROUTE && (SIM_ROUTE ? simulatedStations.gradeAt : createStandaloneGradeSampler(P, LEN, { loop: LOOP_ROUTE }));
 const gardenaOldGrade = (COURSE === 'gardena') ? createStandaloneGradeSampler(P.slice(0,joined.baseRows),joined.baseLen,{loop:false}) : null;
@@ -3608,6 +3585,14 @@ const gradeAtCourseStation= WORLD_ROUTE?rawGradeAtCourseStation:smoothStationGra
 const rawSourceRowAt=s=>QA_SELLA?sellaQa.rowAt(s):FRANCE_QA?franceRoute.rowAt(s):HOEK_F1?hoekSurvey.stations.rowAt(s):null;
 const sourceElevationAt=s=>{if(SIM_ROUTE)return simulatedStations.elevationAt(s);const raw=rawSourceRowAt(s);if(raw===null)return null;const a=Math.floor(raw),b=QA_SELLA?(a+1)%ctrl.length:Math.min(ctrl.length-1,a+1),t=raw-a;if(QA_SELLA)return sellaQa.route.sourceProfileY[a]+(sellaQa.route.sourceProfileY[b]-sellaQa.route.sourceProfileY[a])*t;return ctrl[a].y+(ctrl[b].y-ctrl[a].y)*t;};
 const renderRowAtStation=s=>{if(SIM_ROUTE)return simulatedRenderStations.rowAtStation(s);const source=smoothSourceRibbon?(FRANCE_QA&&franceRoute.visualRowAt?franceRoute.visualRowAt(s):rawSourceRowAt(s)):null;if(source!==null)return smoothSourceRibbon.renderRowAt(source);if(QA_SELLA)return sellaQa.rowAt(s);return LOOP_ROUTE?((s%LEN)+LEN)%LEN/LEN*N:Math.max(0,Math.min(N-1,FRANCE_QA?franceRoute.rowAt(s):CROIX?croixRoute.rowAt(s):HOEK_F1?hoekSurvey.stations.rowAt(s):BOURG?bourgRoute.rowAt(s):joined?joined.atRow(s):s/LEN*(N-1)));};
+const standaloneClimbPlan=(()=>{
+ if(!standaloneClimbRoute||!real||(COURSE==='custom'&&(real.gpxElevationAvailable!==true||!Array.isArray(real.gpxMapTrackPoints))))return null;
+ const routeId='standalone-'+COURSE+(COURSE==='custom'?'-'+profileHash(JSON.stringify(real.gpxMapTrackPoints.map(p=>[p.lat,p.lon,p.ele]))):'');
+ const named=WORLD_TUESDAY?WORLD_TUESDAY_DATA.climbs:[];
+ const elevationAt=rowElevationSampler(P,renderRowAtStation,{loop:LOOP_ROUTE});
+ const generated=profileClimbsFromStations({routeId,stations:{lengthM:LEN,elevationAt},named,kind:'standalone',includeProfile:true});
+ return {distanceMeters:LEN,loop:LOOP_ROUTE,generated};
+})();
 // On unribboned dunes the rendered sand is the riding surface. Keep terrain-derived
 // wheel/camera height separate from the recorded grade used by physics and FTMS.
 const isWorldSand = pose => pose?.surfaceKind === 'sand';
@@ -11733,9 +11718,15 @@ warmupReducedMotion.addEventListener('change',()=>{warmupMotionOptIn=false;syncW
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWarmupCrank();else if(waitingForPedalStart)startWarmupCrank();});
 syncWarmupMotionPreference();
 function warmupSelectedClimbs(){
- if(SIM_ROUTE)return real.climbs;
- if(WORLD_ROUTE){const itinerary=selectedWorldItinerary();if(!itinerary)return [];const groups=itinerary.groupedClimbs??[],consumed=new Set(groups.flatMap(g=>g.consumedLegIndices));return [...groups,...itinerary.legs.flatMap((leg,i)=>{if(consumed.has(i))return [];const edge=worldRouteRuntimeGraph.segments.find(s=>s.id===leg.edgeId);if(!edge)return [];const direction=leg.reverse?'reverse':'forward';return [...(!leg.reverse&&edge.climb?[edge.climb]:[]),...getPienzaClimbs(edge,direction),...getConnectorClimbs(edge,direction),...getFlandersClimbs(edge,direction)];})];}
- return WORLD_TUESDAY?WORLD_TUESDAY_DATA.climbs:[];
+ if(SIM_ROUTE)return real.climbs.map(c=>c.sourceKind==='terrain-profile'?{...c,category:'profile'}:c);
+ if(WORLD_ROUTE){const itinerary=selectedWorldItinerary();if(!itinerary)return [];const groups=itinerary.groupedClimbs??[],consumed=new Set(groups.flatMap(g=>g.consumedLegIndices));
+   const named=[...groups,...itinerary.legs.flatMap((leg,i)=>{if(consumed.has(i))return [];const edge=worldRouteRuntimeGraph.segments.find(s=>s.id===leg.edgeId);if(!edge)return [];const direction=leg.reverse?'reverse':'forward';return [...(!leg.reverse&&edge.climb?[edge.climb]:[]),...getPienzaClimbs(edge,direction),...getConnectorClimbs(edge,direction),...getFlandersClimbs(edge,direction)];})];
+   return [...named,...(selectedProfileClimbCoverage()?.generated??[]).map(c=>({...c,category:'profile',categoryStatus:'profile'}))];}
+ if(standaloneClimbPlan){
+   const named=WORLD_TUESDAY?WORLD_TUESDAY_DATA.climbs.map(c=>({...c,lengthMeters:c.summitMeters-c.startMeters})):[];
+   return [...named,...standaloneClimbPlan.generated.map(c=>({...c,category:'profile'}))].sort((a,b)=>a.startMeters-b.startMeters);
+ }
+ return [];
 }
 function renderWarmupCockpit(){
  const lang=window.ICSA_I18N?.language||'en',tr=k=>warmupLabel(k,lang),now=performance.now(),connected=!!bike.dev?.gatt?.connected;
@@ -11749,9 +11740,9 @@ function renderWarmupCockpit(){
 
  if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,unbounded,laps,mode,eta:free||incomplete||unbounded?null:etaHudPlan({lapGoal:laps||1,lapGoalEnabled:!unbounded}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
  const data=warmupPlanData,displayKey=lang+'|'+key;
- if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
+ if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);pedalStartPrompt.querySelector('[data-warmup-label="Categorized climbs"]').textContent=lang==='nl'?'Klimmen':lang==='de'?'Anstiege':'Climbs';$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
  $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
- $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
+ $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=c.status==='profile'?(lang==='nl'?'(routeprofiel)':'(route profile)'):`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
  $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',noon:'Always daylight (12:00)',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
 
  }
@@ -13386,12 +13377,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=23');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=24');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=6');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=23');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=24');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -15994,6 +15985,41 @@ const personalWorldClimbIds=new Set(['pienza-route','pienza-close','border-pienz
 let pienzaTracker=null,pienzaAttemptRide=null,pienzaLastClimb=null,pienzaClimbRenderAt=0;
 let worldGraphClimbActive = null, worldGraphClimbLastCompleted = null, worldGraphClimbCount = 0;
 let hillGateClimbTracker=null,hillGateClimbActivity=null,hillGateClimbLast=null;
+let profileClimbTracker=null,profileClimbActivity=null,profileClimbPlanKey=null,profileClimbLast=null;
+let coverageItinerary=null,coverageGraph=null,coveragePlan=null;
+function selectedProfileClimbCoverage(){
+  const itinerary=selectedWorldItinerary();
+  if(!itinerary)return null;
+  if(coverageItinerary!==itinerary||coverageGraph!==worldRouteRuntimeGraph){
+    coverageItinerary=itinerary;coverageGraph=worldRouteRuntimeGraph;
+    coveragePlan=worldClimbCoverage(coverageGraph,itinerary.legs,{loop:!!worldSelectedCircuit});
+  }
+  return coveragePlan;
+}
+function advanceWorldProfileClimbs(state,currentSegment,activity){
+  if(!currentSegment)return null;
+      const itinerary=selectedWorldItinerary(),reverse=currentSegment.from===currentSegment.to
+        ?state.direction==='reverse':state.fromNodeId===currentSegment.to&&state.toNodeId===currentSegment.from;
+      const key=itinerary??(currentSegment.id+':'+reverse);
+      if(profileClimbActivity!==activity||profileClimbPlanKey!==key){
+        const plan=itinerary?selectedProfileClimbCoverage():worldClimbCoverage(worldRouteRuntimeGraph,[{edgeId:currentSegment.id,reverse}]);
+        profileClimbTracker=createProfileClimbTracker(plan);profileClimbActivity=activity;profileClimbPlanKey=key;profileClimbLast=null;
+      }
+      const elapsed=window.icsaElapsed?.()??Number(activity.durationSeconds);
+      const result=profileClimbTracker.tick(itinerary?state.progressMeters:state.segmentProgressMeters,Number.isFinite(elapsed)?elapsed:0);
+      const now=performance.now(),nl=window.ICSA_I18N?.language==='nl';
+      if(result.finished&&result.finished.elapsedSeconds>0){
+        const f=result.finished,c=f.climb,stats=summarizeClimbTelemetry(telemetry.samples,f.startedElapsed,f.endedElapsed);
+        const prior=window.vrideRankClimbs?.(c.profileKey,activity)?.[0];
+        const rec={...c,...stats,complete:true,category:nl?'Routeprofiel':'Route profile',categoryLabel:'CLIMB',
+          totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,
+          gainMeters:c.ascentMeters,progress:1,lap:f.lap,elapsedSeconds:f.elapsedSeconds,
+          startedElapsed:f.startedElapsed,endedElapsed:f.endedElapsed,sampleClock:'moving',
+          personalBest:!prior||f.elapsedSeconds<prior.elapsedSeconds};
+        (activity.climbResults ||= []).push(rec);profileClimbLast={data:rec,until:now+8500};
+      }
+      return {result,now,nl,elapsed};
+}
 function climbMetricWindow(active, activity, complete = false) {
   const clock = window.icsaElapsed?.() ?? activity.durationSeconds;
   const endedElapsed = Number.isFinite(clock) ? Math.max(active.startedElapsed,clock) : active.startedElapsed;
@@ -16067,10 +16093,10 @@ function updateSimulatedClimbDisplay(force=false){
   const elapsed=window.icsaElapsed?.()??Number(activity.durationSeconds)??0;
   const result=simulatedClimbTracker.tick({progressMeters:st.s,elapsedSeconds:elapsed,sampleElapsedSeconds:elapsed,direction:real.climbs[0].direction,lap:SIM_LOOP?simulatedCompletedLaps+1:1,segmentId:SIM_ROUTE_ID});
   const now=performance.now(),label=window.ICSA_I18N?.language==='nl'?'VIRTUELE KLIM':'VIRTUAL CLIMB';
-  const category=c=>`Cat. ${c.category}`;
+  const category=c=>c.sourceKind==='terrain-profile'?(window.ICSA_I18N?.language==='nl'?'Routeprofiel':'Route profile'):`Cat. ${c.category}`;
   if(result.finished){
     const c=result.finished,prior=window.vrideRankClimbs?.(c.profileKey,activity)?.[0];
-    const recorded={...c,...summarizeClimbTelemetry(telemetry.samples,c.sampleStartedElapsed,c.sampleEndedElapsed),sampleClock:'moving',category:category(c)+' (virtual)',categoryLabel:label,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,personalBest:!prior||c.elapsedSeconds<prior.elapsedSeconds};
+    const recorded={...c,...summarizeClimbTelemetry(telemetry.samples,c.sampleStartedElapsed,c.sampleEndedElapsed),sampleClock:'moving',category:category(c)+(c.sourceKind==='terrain-profile'?'':' (virtual)'),categoryLabel:label,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,personalBest:!prior||c.elapsedSeconds<prior.elapsedSeconds};
     (activity.climbResults ||= []).push(recorded);
     simulatedLastClimb={data:recorded,until:now+8500};
   }
@@ -16082,6 +16108,35 @@ function updateSimulatedClimbDisplay(force=false){
     const gain=Math.max(0,Math.min(climb.ascentMeters,simulatedStations.elevationAt(climb.startMeters+distance)-simulatedStations.elevationAt(climb.startMeters)));
     climbEventHud.render({name:climb.name,category:category(climb),categoryLabel:label,totalDistanceMeters:climb.lengthMeters,expectedAscentMeters:climb.ascentMeters,elapsedSeconds:attempt?.elapsedSeconds??0,progress:distance/climb.lengthMeters,gainMeters:gain,distanceMeters:distance,...(attempt?summarizeClimbTelemetry(telemetry.samples,attempt.sampleStartedElapsed,elapsed):{}),upcomingMeters:ahead?.distanceMeters});
   }else climbEventHud.render(simulatedLastClimb?.until>now?simulatedLastClimb.data:null);
+}
+let standaloneClimbTracker=null,standaloneClimbActivity=null,standaloneClimbLast=null,standaloneClimbRenderAt=0;
+function updateStandaloneClimbs(force=false){
+  if(!standaloneClimbPlan)return false;
+  const activity=window.icsaActivity;
+  if(!activity){standaloneClimbTracker?.reset();standaloneClimbActivity=standaloneClimbLast=null;return false;}
+  if(standaloneClimbActivity!==activity){standaloneClimbTracker=createProfileClimbTracker(standaloneClimbPlan);standaloneClimbActivity=activity;standaloneClimbLast=null;}
+  const elapsed=window.icsaElapsed?.()??Number(activity.durationSeconds)??0;
+  const progress=LOOP_ROUTE?st.dist+START:st.s,result=standaloneClimbTracker.tick(progress,elapsed);
+  const now=performance.now(),nl=window.ICSA_I18N?.language==='nl',category=nl?'Routeprofiel':'Route profile';
+  if(result.finished){
+    const f=result.finished,c=f.climb,prior=window.vrideRankClimbs?.(c.profileKey,activity)?.[0];
+    const rec={...c,...summarizeClimbTelemetry(telemetry.samples,f.startedElapsed,f.endedElapsed),complete:true,
+      category,categoryLabel:'CLIMB',totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,
+      expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,lap:f.lap,
+      elapsedSeconds:f.elapsedSeconds,startedElapsed:f.startedElapsed,endedElapsed:f.endedElapsed,
+      sampleClock:'moving',personalBest:!prior||f.elapsedSeconds<prior.elapsedSeconds};
+    (activity.climbResults ||= []).push(rec);standaloneClimbLast={data:rec,until:now+8500};
+  }
+  const a=result.active,up=result.upcoming,c=a?.climb??up?.climb;
+  if(!c&&!(standaloneClimbLast?.until>now))return false;
+  if(!force&&!result.finished&&now-standaloneClimbRenderAt<200)return true;
+  standaloneClimbRenderAt=now;
+  if(c){const d=a?.distanceMeters??0;climbEventHud.render({name:c.name+(a&&!a.eligible?(nl?' · gedeeltelijk':' · partial'):''),
+    category,categoryLabel:'CLIMB',totalDistanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,
+    distanceMeters:d,elapsedSeconds:a?.elapsedSeconds??0,progress:d/c.lengthMeters,gainMeters:profileClimbGain(c,d),
+    upcomingMeters:up?.distanceMeters,...(a?summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,elapsed):{})});
+  }else climbEventHud.render(standaloneClimbLast.data);
+  return true;
 }
 function updateWorldClimbDisplay(force = false) {
   if(SIM_ROUTE){
@@ -16118,14 +16173,33 @@ function updateWorldClimbDisplay(force = false) {
   if (WORLD_ROUTE) {
     if (!climbEventHud) return;
     const activity = window.icsaActivity;
-    if (!activity) { hillGateClimbTracker?.reset();hillGateClimbActivity=null;hillGateClimbLast=null;pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
+    if (!activity) { hillGateClimbTracker?.reset();hillGateClimbActivity=null;hillGateClimbLast=null;profileClimbTracker?.reset();profileClimbActivity=profileClimbPlanKey=profileClimbLast=null;pienzaTracker?.reset();pienzaAttemptRide=null;pienzaLastClimb=null;worldGraphClimbActive = null; worldGraphClimbLastCompleted = null; climbEventHud.render(null); return; }
     const state = worldRouteRuntime.getState();
-    const currentSegment = worldRouteGraph.segments.find(item => item.id === state.segmentId);
+    const currentSegment = worldRouteRuntimeGraph.segments.find(item => item.id === state.segmentId)
+      ?? worldRouteGraph.segments.find(item => item.id === state.segmentId);
+    const profileTick=advanceWorldProfileClimbs(state,currentSegment,activity);
     if(hillGateClimbModule){
       if(hillGateClimbActivity!==activity){hillGateClimbTracker=hillGateClimbModule.createHillGateClimbTracker(worldRouteGraph);hillGateClimbActivity=activity;hillGateClimbLast=null;}
       const elapsed=window.icsaElapsed?.()??0,result=hillGateClimbTracker.tick(state,elapsed),now=performance.now();
       if(result.finished){const a=result.finished,c=a.group.climb,stats=summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,a.endedElapsed),rec={name:a.eligible?c.name:c.name+' · partial',id:c.id,direction:c.direction,category:`Cat. ${c.category}${c.categoryStatus==='provisional'?' · provisional':''}`,categoryLabel:'TOUR-STYLE',complete:true,partialCompletion:!a.eligible,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,elapsedSeconds:Math.max(0,a.endedElapsed-a.startedElapsed),progress:1,expectedAscentMeters:c.ascentMeters,gainMeters:Math.max(0,a.group.sample(c.lengthMeters)-a.group.sample(a.startDistance)),lap:a.eligible?++worldGraphClimbCount:worldGraphClimbCount,...stats,sampleClock:'moving',startedElapsed:a.startedElapsed,endedElapsed:a.endedElapsed,...(a.eligible?{profileKey:c.profileKey,courseRevision:c.courseRevision}:{} )};if(a.eligible)(activity.climbResults ||= []).push(rec);hillGateClimbLast={data:rec,until:now+8500};}
       if(result.handled||result.active||hillGateClimbLast?.until>now&&!currentSegment?.climb){worldGraphClimbActive=null;worldGraphClimbLastCompleted=null;if(!force&&!result.finished&&now-worldClimbRenderedAt<200)return;worldClimbRenderedAt=now;const a=result.active;if(a){const c=a.group.climb,stats=summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,elapsed);climbEventHud.render({name:a.eligible?c.name:c.name+' · partial',category:`Cat. ${c.category} · provisional`,categoryLabel:'TOUR-STYLE',complete:false,totalDistanceMeters:c.lengthMeters,distanceMeters:a.distance,elapsedSeconds:Math.max(0,elapsed-a.startedElapsed),progress:a.distance/c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:Math.max(0,a.group.sample(a.distance)-a.group.sample(a.startDistance)),...stats},worldClimbKilometerMarker(c,a.group.segment,a.distance));}else climbEventHud.render(hillGateClimbLast?.until>now?hillGateClimbLast.data:null);return;}
+    }
+    if(profileTick){
+      const {result,now,nl,elapsed}=profileTick;
+      const a=result.active,up=result.upcoming,c=a?.climb??up?.climb;
+      const namedHere=(!!currentSegment.climb&&state.fromNodeId===currentSegment.from)||personalWorldClimbIds.has(state.segmentId);
+      if(c&&(a||!namedHere)){
+        if(!force&&!result.finished&&now-worldClimbRenderedAt<200)return;
+        worldClimbRenderedAt=now;
+        const d=a?.distanceMeters??0,partial=a&&!a.eligible;
+        climbEventHud.render({name:c.name+(partial?(nl?' · gedeeltelijk':' · partial'):''),
+          category:nl?'Routeprofiel':'Route profile',categoryLabel:'CLIMB',totalDistanceMeters:c.lengthMeters,
+          expectedAscentMeters:c.ascentMeters,distanceMeters:d,elapsedSeconds:a?.elapsedSeconds??0,
+          progress:d/c.lengthMeters,gainMeters:profileClimbGain(c,d),upcomingMeters:up?.distanceMeters,
+          ...(a?summarizeClimbTelemetry(telemetry.samples,a.startedElapsed,elapsed):{})});
+        return;
+      }
+      if(!namedHere&&profileClimbLast?.until>now){climbEventHud.render(profileClimbLast.data);return;}
     }
     if(personalWorldClimbIds.has(state.segmentId)){
       if(!pienzaTracker||pienzaAttemptRide!==activity){
@@ -16211,6 +16285,10 @@ function updateWorldClimbDisplay(force = false) {
       ...stats },
       worldClimbKilometerMarker(climb, worldGraphClimbActive.segment, stateProgress));
     return;
+  }
+  if(standaloneClimbPlan&&climbEventHud){
+    if(updateStandaloneClimbs(force))return;
+    if(!WORLD_TUESDAY){climbEventHud.render(null);return;}
   }
   if (!WORLD_TUESDAY || !climbEventHud) return;
   const activity = window.icsaActivity;

@@ -34,12 +34,20 @@ test('existing rendered strips and junction fan support rounded optical trajecto
  const surface=createWorldRideSurface(layouts,{aprons:hubs});
  for(const [r,join] of [[forward,10000],[reverse,4100]])for(let m=-11;m<=11;m+=.5){const ref=r.sampleSurfaceAt(join+m);for(const lane of [-1,0,1]){const p=surface.sample(ref,lane,{});assert.ok(p&&p.windTurn,join+m);assert.ok(Number.isFinite(surface.heightAt(p,p.x,p.z,p.y)));const bike={};const fitted=surface.fitBicycle(ref,lane,1,bike);assert.ok(fitted,JSON.stringify({m,lane,bike}));}}
 });
-import {previewRideCorner} from '../assets/ride-cornering.js';
+import {previewRideCorner,trimRideCornerSpeed,CORNER_LATERAL_ACCEL,CORNER_PLANNING_DECEL} from '../assets/ride-cornering.js';
 test('rounded approach uses existing speed envelope before the tight turn, not an instant steering snap',()=>{
  const frame=m=>forward.sampleAt(Math.max(0,m));
- const curve=previewRideCorner(frame,9995,25/3.6),approach=previewRideCorner(frame,9970,25/3.6);
- assert.ok(curve.maxSpeed*3.6>=11&&curve.maxSpeed*3.6<=14,curve);
- assert.ok(approach.maxSpeed*3.6<25 && approach.maxSpeed>curve.maxSpeed,approach);
+ const curve=previewRideCorner(frame,9995,25/3.6),approach=previewRideCorner(frame,9988,25/3.6),early=previewRideCorner(frame,9970,25/3.6);
+ // At this measured radius the apex limit follows v²κ <= lateral acceleration.
+ assert.ok(Math.abs(curve.curvature)>.25,curve.curvature);
+ assert.ok(curve.maxSpeed**2*Math.abs(curve.curvature)<=CORNER_LATERAL_ACCEL+1e-8,curve);
+ // The approach is constrained by the distance available for deceleration.
+ const envelope=Math.min(...approach.brakeConstraints.map(p=>Math.sqrt(p.targetSpeed**2+2*CORNER_PLANNING_DECEL*(p.station-9988))));
+ assert.ok(Math.abs(approach.maxSpeed-envelope)<1e-8);
+ assert.ok(early.maxSpeed>25/3.6&&approach.maxSpeed<25/3.6&&approach.maxSpeed>curve.maxSpeed);
+ const slowed=trimRideCornerSpeed(25/3.6,approach.maxSpeed,.1);
+ assert.ok(slowed<25/3.6&&slowed>approach.maxSpeed,'braking is gradual');
+ assert.equal(trimRideCornerSpeed(25/3.6,early.maxSpeed,.1),25/3.6,'no premature braking');
  const points=Array.from({length:89},(_,i)=>forward.sampleSurfaceAt(9989+i*.25).windTurn);
  let minRadius=Infinity,maxAngle=0;
  for(let i=1;i<points.length-1;i++){const a=points[i-1],p=points[i],b=points[i+1];

@@ -3,7 +3,7 @@ const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export const CORNER_PLANNING_DECEL=1.1;
 export const CORNER_LATERAL_ACCEL=6.5;
 export const CORNER_MAX_NET_DECEL=1.6;
-const cornerTargetSpeed=curve=>Math.max(4.5,Math.sqrt(CORNER_LATERAL_ACCEL/Math.abs(curve)));
+const cornerTargetSpeed=curve=>Math.sqrt(CORNER_LATERAL_ACCEL/Math.abs(curve));
 const STRIDE=4;
 function curvature(a,b,c){
   if(!a||!b||!c)return 0;

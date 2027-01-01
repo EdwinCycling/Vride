@@ -27,8 +27,8 @@ const SHELL = [
   '/assets/prepared-route-catalogue.mjs?v=6',
   '/assets/ride-climb-records.js?v=19',
   '/assets/ride-surface.js?v=34',
-  '/assets/route-catalogue-loader.mjs?v=23',
-  '/assets/route-catalogue-worker.mjs?v=22',
+  '/assets/route-catalogue-loader.mjs?v=24',
+  '/assets/route-catalogue-worker.mjs?v=23',
   '/assets/route-library.mjs?v=41',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=17',
@@ -167,10 +167,10 @@ const SHELL = [
   '/assets/scenic-world-itineraries.mjs?v=2',
   '/assets/simulated-route-catalogue.mjs',
   '/assets/simulated-continuations.mjs?v=1',
-  '/assets/simulated-routes.mjs?v=17',
-  '/assets/simulated-routes.mjs?v=17',
-  '/assets/simulated-routes.mjs?v=17',
-  '/assets/simulated-routes.mjs?v=17',
+  '/assets/simulated-routes.mjs?v=18',
+  '/assets/simulated-routes.mjs?v=18',
+  '/assets/simulated-routes.mjs?v=18',
+  '/assets/simulated-routes.mjs?v=18',
   '/assets/d1091-route-metadata.mjs?v=1',
    '/assets/d1091-corridor-review.mjs',
   '/assets/d1091-corridor-review-source.json', '/assets/d1091-stage2-terrain-source.json', '/assets/d1091-forest-source.json',
@@ -180,6 +180,10 @@ const SHELL = [
   '/assets/simulated-sella-lower-pordoi-catalogue.mjs?v=1',
   '/assets/simulated-sella-gardena-catalogue.mjs?v=2', '/assets/simulated-sella-gardena-owner.mjs?v=3','/assets/simulated-sella-gardena-owner.mjs?v=4','/assets/landscape-objects/masonry-material.mjs?v=1','/assets/ventoux-runtime/textures/old_stone_wall_03-diffuse.jpg','/assets/ventoux-runtime/textures/old_stone_wall_03-normal.jpg', '/assets/simulated-sella-gardena-source.mjs?v=1',
   '/assets/simulated-routes/climbs.json',
+  '/assets/simulated-routes/climbs.json?v=2',
+  '/assets/profile-climb-rises.mjs?v=1', '/assets/terrain-climb-detection.mjs?v=1',
+  '/assets/world-elevation-harmonize.mjs?v=1',
+  '/assets/ride-cornering.js?v=7', '/assets/race-simulation.js?v=9',
   '/assets/simulated-loop.mjs?v=1',
   '/assets/simulated-climb-gates.mjs?v=1',
   '/assets/simulated-road-structures.mjs?v=6',
@@ -300,7 +304,7 @@ const SHELL = [
 
 
   '/assets/route-library-data.mjs?v=25',
-  '/assets/simulated-routes.mjs?v=17',
+  '/assets/simulated-routes.mjs?v=18',
   '/i18n.js?v=29',
   '/locales.json?v=36',
 
@@ -855,7 +859,7 @@ const SHELL = [
   '/assets/world-mountain-catalogue.mjs?v=7',
   '/assets/ventoux-route-stages.mjs', '/assets/world-mountain-window.mjs', '/assets/landscape-cafe-furniture.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
-  '/assets/simulated-routes.mjs?v=17',
+  '/assets/simulated-routes.mjs?v=18',
 
 
   '/assets/time-trial-support.mjs?v=2',
@@ -868,9 +872,9 @@ const SHELL = [
   '/assets/analysis-workspace.mjs?v=38',
   '/assets/explore-hub.mjs?v=9',
   '/assets/route-library-data.mjs?v=25',
-  '/assets/simulated-routes.mjs?v=17',
+  '/assets/simulated-routes.mjs?v=18',
   '/assets/simulated-route-catalogue.mjs?v=1',
-  '/assets/simulated-routes.mjs?v=17',
+  '/assets/simulated-routes.mjs?v=18',
   '/assets/strava-map-geometry.mjs?v=2',
   '/assets/strava-ride-map.mjs?v=2',
   '/assets/strava-world-map.mjs',
@@ -892,7 +896,7 @@ const CORE_SHELL = [
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=41', '/assets/route-library-data.mjs?v=25',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.js?v=9',
-  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=23',
+  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=24',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -926,7 +930,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=22', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=41'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=23', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=41'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

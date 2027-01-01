@@ -52,9 +52,9 @@ test('Windkloof keeps its preset even with wind off; ordinary sections stay calm
  const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
  const block=ride.slice(ride.indexOf('function windComponentsMps('),ride.indexOf('function updateWindVisual()'));
  const settings={windBeaufort:0};
- let segmentId='windy-canyon';
+ let segmentId='windy-canyon',windyBaySourceId;
  const wind=runInNewContext(block+'\nwindComponentsMps',{settings,WORLD_ROUTE:true,st:{s:1000},
-   worldRouteRuntime:{sampleAt:()=>({segmentId,segmentProgressMeters:1000})},updateWindDirection(){},windyCanyonWind,
+   worldRouteRuntime:{sampleAt:()=>({segmentId,windyBaySourceId,segmentProgressMeters:1000})},updateWindDirection(){},windyCanyonWind,
    WIND_MPS:[0,1,3,5,7],windGustFactor:()=>1,WIND_SOURCE:{north:[0,-1]},windState:{direction:'north'},
    mkPose:()=>({t:{x:0,z:-1}}),at(){}});
  const forced=windyCanyonWind(1000);
@@ -63,13 +63,24 @@ test('Windkloof keeps its preset even with wind off; ordinary sections stay calm
  assert.equal(wind().across,forced.across);
  settings.windBeaufort=4;
  assert.equal(wind().along,forced.along);
+ // The rendered Wind Bay slice has its own ID and retains the canyon source.
+ segmentId='windy-bay-slice';windyBaySourceId='windy-canyon';
+ assert.equal(wind().along,forced.along);assert.equal(wind().across,forced.across);
+ const visualBlock=ride.slice(ride.indexOf('function updateWindVisual()'),ride.indexOf('function syncWindControls()'));
+ const windApi=await import('../assets/world-windy.js'),elements=new Map();
+ const element=id=>{if(!elements.has(id))elements.set(id,{style:{setProperty(){}},classList:{toggle(){},remove(){}}});return elements.get(id);};
+ const visual=runInNewContext(visualBlock+'\nupdateWindVisual',{WORLD_ROUTE:true,st:{s:1000},settings,windyCanyonWind,...windApi,
+   worldRouteRuntime:{sampleAt:()=>({segmentId,windyBaySourceId,segmentProgressMeters:1000})},landing:{classList:{contains:()=>true}},
+   window:{},$:element,updateWindDirection(){},mkPose:()=>({t:{x:0,z:-1}}),at(){},WIND_BEARING:{north:0},windState:{direction:'north'},
+   WIND_MPS:[0,1,3,5,7,10,12,15],windGustFactor:()=>1,performance:{now:()=>0},windVisualAngles:{cardinalAngle:0,sourceAngle:0}});
+ visual();assert.equal(element('windRoseDirection').textContent,'CANYON HEADWIND');assert.equal(element('windRose').hidden,false);
+ windyBaySourceId=undefined;
  segmentId='bay-to-coast-start';
  assert.equal(wind().along,7);
  settings.windBeaufort=0;
  assert.equal(wind().along,0);
  assert.equal(wind().across,0);
- const visual=ride.slice(ride.indexOf('function updateWindVisual()'),ride.indexOf('function updateWindVisual()')+650);
- assert.match(visual,/const canyonWind = canyonSample/);
+ visual();assert.equal(element('windRose').hidden,true);
  assert.match(ride,/windMarkerPose\(retracing&&marker.canyon/);
 });
 

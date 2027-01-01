@@ -17,10 +17,15 @@ test('worker batches preserve world routes and time trials',async()=>{
   ['base',WORLD_CIRCUITS,compileWorldCircuit],['trials',WORLD_TIME_TRIALS,compileWorldTimeTrial]
  ]){
   const expected=worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions,compile,summarize:summarizeWorldCircuit});
-  assert.equal(digest(sections[section]),digest(expected));
+  // Existing catalogue data is unchanged after removing the new profile gates.
+  const withoutProfiles=sections[section].map(r=>({...r,climbs:r.climbs.filter(c=>!c.id?.startsWith('terrain-climb-v1:'))}));
+  assert.equal(digest(withoutProfiles),digest(expected));
+  assert.ok(sections[section].some(r=>r.climbs.some(c=>c.categoryStatus==='profile'&&c.end>c.start)));
   assert.equal(structuredClone(sections[section]).length,expected.length);
  }
  assert.ok(sections.base.some(route=>route.id==='fjord-frost'));
+ const herriot=sections.base.find(route=>route.id==='herriot-short-dales-buttertubs');
+ assert.ok(herriot.climbs.some(c=>c.categoryStatus==='profile'&&c.start>4600&&c.end>6400));
  assert.ok(sizes.every(size=>size<=12));
 });
 

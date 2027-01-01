@@ -11,7 +11,7 @@ export function loadCatalogueInWorker(task,{WorkerClass=globalThis.Worker,timeou
    if(error)reject(error);else resolve(result);
   };
   try{
-   worker=new WorkerClass(new URL('./route-catalogue-worker.mjs?v=22',import.meta.url),{type:'module'});
+   worker=new WorkerClass(new URL('./route-catalogue-worker.mjs?v=23',import.meta.url),{type:'module'});
    const sections={},counts={};let loaded=0;
    worker.onmessage=({data})=>{
     if(data?.type==='batch'&&Array.isArray(data.rows)){
