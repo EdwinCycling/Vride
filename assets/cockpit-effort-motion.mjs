@@ -7,6 +7,20 @@ const ease = (value, target, dt, tau) => value + (target - value) * -Math.expm1(
 const validZones = zones => Array.isArray(zones) && zones.length === 6 &&
   zones.every((value, index) => Number.isFinite(value) && value > 0 && (!index || value > zones[index - 1]));
 
+// Limit both speed and acceleration so a change of power can reverse a
+// partially extended cockpit without snapping its position or direction.
+function advanceReach(position, velocity, extend, dt) {
+  const rate = .1, acceleration = .25, desired = extend ? rate : -rate;
+  const difference = desired - velocity;
+  const ramp = Math.min(dt, Math.abs(difference) / acceleration);
+  const change = Math.sign(difference) * acceleration;
+  const next = position + velocity * ramp + .5 * change * ramp * ramp + desired * (dt - ramp);
+  const speed = velocity + change * ramp;
+  if (next <= 0) return [0, 0];
+  if (next >= 1) return [1, 0];
+  return [next, speed];
+}
+
 // A slow frame can delay sensor callbacks on the main thread. Allow one
 // bounded frame of delay, while still rejecting stale readings after a pause.
 export function isCockpitTelemetryFresh(now, sampleAt, frameSeconds, freshnessMs = 2600) {
@@ -16,8 +30,8 @@ export function isCockpitTelemetryFresh(now, sampleAt, frameSeconds, freshnessMs
 }
 
 export function createCockpitEffortMotion() {
-  let short = null, long = null, highFor = 0, lowFor = 0, standing = false;
-  let amount = 0, yaw = 0, brake = 0, phase = 0, swayAmount = 0;
+  let short = null, long = null, standing = false;
+  let reach = 0, reachSpeed = 0, yaw = 0, brake = 0, phase = 0, swayAmount = 0;
   let brakeEntry = null, brakeHold = 0, brakeHud = null;
 
   function step({
@@ -36,40 +50,18 @@ export function createCockpitEffortMotion() {
       powerWatts >= 0 && powerWatts <= 2500 && validZones(powerZoneBounds);
     const cadenceKnown = typeof cadence === 'number' && Number.isFinite(cadence) && cadence >= 0 && cadence <= 180;
 
-    if (!valid) {
-      short = long = null;
-      highFor = lowFor = 0;
-      standing = false;
-    } else {
+    if (!valid) short = long = null;
+    else {
       if (short === null) short = long = powerWatts;
       short = ease(short, powerWatts, dt, .65);
       long = ease(long, powerWatts, dt, 14);
-      // Enter only above the highest configured zone boundary. A lower
-      // exit threshold prevents flicker around the boundary.
-      const enterWatts = powerZoneBounds[5];
-      const exitWatts = enterWatts - Math.max(5, enterWatts * .04);
-      const pedaling = !cadenceKnown || cadence > 0;
-      if (!standing) {
-        highFor = short > enterWatts && pedaling ? highFor + dt : 0;
-        if (highFor >= .45) {
-          standing = true;
-          lowFor = 0;
-        }
-      } else {
-        lowFor = short < exitWatts || !pedaling ? lowFor + dt : 0;
-        if (lowFor >= .65) {
-          standing = false;
-          highFor = lowFor = 0;
-        }
-      }
     }
-
-    let targetAmount = 0;
-    if (valid && standing) {
-      const lower = powerZoneBounds[5];
-      targetAmount = .82 + .18 * clamp((short - lower) / Math.max(1, lower * .25), 0, 1);
-    }
-    amount = animateCue ? ease(amount, targetAmount, dt, targetAmount > amount ? .65 : .7) : targetAmount;
+    // The configured highest zone drives the movement even on a steady plateau.
+    standing = valid && powerWatts >= powerZoneBounds[5];
+    if (!cueEnabled) { reach = reachSpeed = 0; }
+    else if (!animateCue) { reach = standing ? 1 : 0; reachSpeed = 0; }
+    else [reach, reachSpeed] = advanceReach(reach, reachSpeed, standing, dt);
+    const amount = reach * reach * (3 - 2 * reach);
 
     const c = enabled && Number.isFinite(curvature) ? curvature : 0;
     const a = enabled && Number.isFinite(aheadCurvature) ? aheadCurvature : 0;
@@ -108,13 +100,13 @@ export function createCockpitEffortMotion() {
     }
     // One full left/right cycle per crank revolution. Use an illustrative
     // cadence when the trainer supplies no fresh cadence.
-    const rpm = cadenceKnown ? cadence : 80;
+    const rpm = cadenceKnown && cadence > 0 ? cadence : 80;
     if (animateCue) phase = (phase + dt * rpm * 2 * Math.PI / 60) % (2 * Math.PI);
-    swayAmount = ease(swayAmount, animateCue && standing && amount >= .94 ? amount : 0, dt, .35);
+    swayAmount = !animateCue ? 0 : ease(swayAmount, standing && reach >= 1 ? 1 : 0, dt, .35);
     const sway = animateCue ? Math.sin(phase) * swayAmount : 0;
     return {
       standing: valid && standing, amount, shortPower: short, longPower: long,
-      positionX: sway * .055, lift: .12 * amount, closer: .085 * amount,
+      positionX: sway * .035, lift: .06 * amount, extension: .14 * amount,
       yaw: clamp(yaw, -.145, .145), roll: sway * .09,
       brakeLever: clamp(brake, 0, 1), brakeHud
     };

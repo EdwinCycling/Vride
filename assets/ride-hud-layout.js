@@ -1,3 +1,5 @@
+import {fitHudPanel, isCompactHudDock, compactHudPanelBudget} from './ride-hud-pagination.mjs?v=1';
+
 /** Dock existing HUD widgets without changing ride state or registering per-frame handlers. */
 export function mountRideHudLayout() {
   const landing = document.getElementById('landing');
@@ -16,6 +18,7 @@ export function mountRideHudLayout() {
   document.body.append(dock);
   const placed = new Map();
   const slots = Object.fromEntries(['controls', 'info', 'center', 'route', 'footer'].map(slot => [slot, dock.querySelector('.ride-dock-' + slot)]));
+  const compact = () => isCompactHudDock(window.innerWidth, window.innerHeight);
   const groups = {
     controls: ['.icsa-home', '#ctl', '#rideTimeClock', '#rideActionRow'],
     info: ['#metrics', '#zoneHud', '.race-hud', '#timeTrialHud', '#trackLapHud', '#windRose', '#climbKmMarker'],
@@ -25,8 +28,33 @@ export function mountRideHudLayout() {
   };
   const metrics=document.getElementById('metrics');
   let fitQueued=false;
+  const panelStates=new WeakMap(), observedPanels=new WeakSet();
+  function fitPanels(){
+    const body=dock.querySelector('.ride-dock-body');
+    const bottom=body.getBoundingClientRect().bottom;
+    for(const panel of dock.querySelectorAll('.race-hud, #pacerPanel')){
+      if(panel.hidden||getComputedStyle(panel).display==='none')continue;
+      const lane=panel.parentElement;
+      const gap=parseFloat(getComputedStyle(lane).rowGap)||5;
+      const others=[...lane.children].filter(n=>n!==panel&&!n.hidden&&getComputedStyle(n).display!=='none');
+      const reserved=others.reduce((sum,n)=>sum+(n===metrics?48:n.getBoundingClientRect().height)+gap,0);
+      const available=panel.id==='pacerPanel' && compact() && lane===slots.footer
+        ? compactHudPanelBudget(window.innerHeight)
+        : Math.max(0,bottom-lane.getBoundingClientRect().top-reserved-4);
+      let state=panelStates.get(panel);
+      if(!state){state={index:0,count:1};panelStates.set(panel,state);}
+      fitHudPanel(panel,available,state,scheduleFit);
+    }
+  }
+  function observePanel(panel){
+    if(observedPanels.has(panel))return;
+    observedPanels.add(panel);
+    sizes.observe(panel);
+    const observer=new MutationObserver(scheduleFit);
+    observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
+    for(const list of panel.querySelectorAll('[data-list], #pacerRows'))observer.observe(list,{childList:true});
+  }
   function fitMetrics(){
-    fitQueued=false;
     if(dock.hidden||!metrics||!slots.info.contains(metrics))return;
     const body=dock.querySelector('.ride-dock-body'),info=slots.info;
     const bottom=body.getBoundingClientRect().bottom,top=info.getBoundingClientRect().top;
@@ -53,7 +81,13 @@ export function mountRideHudLayout() {
       }
     }
   }
-  function scheduleFit(){if(!fitQueued){fitQueued=true;requestAnimationFrame(fitMetrics);}}
+  function fitLayout(){
+    fitQueued=false;
+    if(dock.hidden)return;
+    fitPanels();
+    fitMetrics();
+  }
+  function scheduleFit(){if(!fitQueued){fitQueued=true;requestAnimationFrame(fitLayout);}}
   function update() {
     const riding = landing.classList.contains('hidden');
     dock.hidden = !riding;
@@ -68,7 +102,12 @@ export function mountRideHudLayout() {
       placed.clear();
       return;
     }
-    for (const [group, selectors] of Object.entries(groups)) {
+    const layout = compact() ? {
+      ...groups,
+      route: groups.route.filter(selector => selector !== '#pacerPanel'),
+      footer: ['#pacerPanel', ...groups.footer]
+    } : groups;
+    for (const [group, selectors] of Object.entries(layout)) {
       const expected = selectors.map(selector => document.querySelector(selector)).filter(Boolean);
       expected.forEach((node, index) => {
         if(node.closest('[data-ride-menu-map-host]'))return;
@@ -79,6 +118,7 @@ export function mountRideHudLayout() {
         }
         // Insert in order without moving an already correctly placed element (focus stays put).
         if (slots[group].children[index] !== node) slots[group].insertBefore(node, slots[group].children[index] ?? null);
+        if(node.matches('.race-hud, #pacerPanel'))observePanel(node);
       });
     }
     scheduleFit();
@@ -103,7 +143,7 @@ export function mountRideHudLayout() {
   for(const id of ['windRose','zoneHud','timeTrialHud','trackLapHud']){
     const node=document.getElementById(id);if(node)sizes.observe(node);
   }
-  window.addEventListener('resize',scheduleFit);
+  window.addEventListener('resize',() => { schedule(); scheduleFit(); });
   update();
 }
 mountRideHudLayout();

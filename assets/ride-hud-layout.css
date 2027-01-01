@@ -334,6 +334,31 @@ body.climb-card-occupies:not(.world-race-active) #rideHudDock #onlineRidersPanel
 }
 #rideHudDock #ctl #rideTimeClock {position:static;min-height:40px;width:auto;flex:none;}
 
+/* Short landscape windows share the footer between the pacer list and route
+   profile. The map stays in the body, leaving room for reachable page controls. */
+@media (min-width: 540px) and (max-width: 900px) and (max-height: 520px) {
+  #rideHudDock .ride-dock-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(390px, 48%));
+    align-items: end;
+    gap: var(--ride-gap);
+  }
+  #rideHudDock .ride-dock-footer > #pacerPanel {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    align-self: end;
+    width: min(100%, 330px) !important;
+    pointer-events: auto;
+  }
+  #rideHudDock .ride-dock-footer > #rideProfilePanel {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    width: 100% !important;
+  }
+}
+
 /* A missing live roster takes no dock space; account controls use their own dialog. */
 #onlineRidersPanel[hidden] { display: none !important; }
 
@@ -468,3 +493,25 @@ body.clean #rideHudDock .ride-dock-info #metrics {
   backdrop-filter: blur(6px); text-shadow: 0 1px 5px #000a;
 }
 #rideHudDock #climbEventHud .climb-event-value { background: rgba(12,11,10,.34); }
+
+/* The pacer and race panels page their rows when the dock is short. */
+#rideHudDock .ride-dock-lane { scrollbar-width: none; }
+#rideHudDock .ride-dock-lane::-webkit-scrollbar { display: none; }
+#rideHudDock :is(#pacerPanel, .race-hud) {
+  max-height: none !important;
+  overflow: visible !important;
+}
+#rideHudDock .hud-page-hidden { display: none !important; }
+#rideHudDock .hud-pager {
+  display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+  order: 10; margin-top: 4px; color: #d7dcd1; font-size: 10px;
+}
+#rideHudDock .hud-pager[hidden] { display: none !important; }
+#rideHudDock .hud-pager button {
+  width: 23px; height: 22px; min-height: 0; padding: 0;
+  border: 1px solid #ffffff44; border-radius: 5px; background: #171a18b8;
+  color: #f7f5ee; font: 16px/1 system-ui; cursor: pointer;
+}
+#rideHudDock .hud-pager button:focus-visible { outline: 2px solid #d4f268; }
+#rideHudDock .race-hud.hud-panel-condensed .race-hud__leader { display: none; }
+#rideHudDock .race-hud.hud-panel-condensed .race-hud__rank { font-size: 21px; }

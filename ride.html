@@ -1394,11 +1394,11 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 <link rel="stylesheet" href="/assets/geo-basemap.css?v=1">
 <link rel="stylesheet" href="/assets/outdoor-route-creator-panel.css?v=2">
 <link rel="stylesheet" href="/assets/training-ui.css?v=7">
-<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=16">
+<link rel="stylesheet" href="/assets/ride-hud-layout.css?v=17">
 <link rel="stylesheet" href="/assets/ride-bike-settings.css?v=1">
 <link rel="stylesheet" href="/assets/ride-race-steer-ui.css?v=1">
 <link rel="stylesheet" href="/assets/ride-control-center.css?v=1">
-<script type="module" src="/assets/ride-hud-layout.js?v=9"></script>
+<script type="module" src="/assets/ride-hud-layout.js?v=10"></script>
 
 <style>
 #rideTimeClock{display:inline-flex;align-items:center;gap:6px;min-height:32px;box-sizing:border-box;background:rgba(18,30,31,.86);color:#fff7e2;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums;font-weight:650;font-size:13px;pointer-events:none}
@@ -2292,7 +2292,7 @@ import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=3';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection,readRouteLapGoal,writeRouteLapGoal } from './assets/world-lap-plan.mjs?v=5';
 import { previewRideCorner, trimRideCornerSpeed, stepRideCornerOffset, createSharedCornerLimit, createCornerBrakePlanner, limitingCornerPlan, cornerBrakeDeceleration } from './assets/ride-cornering.js?v=7';
-import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=2';
+import { createCockpitEffortMotion, isCockpitTelemetryFresh } from './assets/cockpit-effort-motion.mjs?v=3';
 import { makeClimbDetail, climbGradeBand, routePolylineElevation, climbForecastEnd, paintClimbDetail } from './assets/ride-climb-detail.js?v=6';
 import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets/rider-studio.js?v=6';
 import { makeOpenSky } from './assets/landscape-sky.js?v=7';
@@ -9445,7 +9445,12 @@ addEventListener('keydown', e => { const n = ['golden', 'overcast', 'rain', 'mis
 /* ---------- cockpit ---------- */
 reportBootProgress('cockpit', 94, 'Preparing the handlebar display');
 const rig = new THREE.Group();
-rig.position.set(0, -0.33, -0.5);
+const cockpitBarsRig = new THREE.Group();
+cockpitBarsRig.position.set(0, -0.33, -0.5);
+rig.add(cockpitBarsRig);
+const cockpitWheelRig = new THREE.Group();
+cockpitWheelRig.position.set(0, -0.33, -0.5);
+rig.add(cockpitWheelRig);
 const cockpitEffortMotion=createCockpitEffortMotion(), cockpitReduceMotion=matchMedia('(prefers-reduced-motion: reduce)'), cockpitBrakeLevers=[];
 camera.add(rig);
 const [huC, huG] = canvas2d(256, 448);
@@ -9460,21 +9465,21 @@ huTex.anisotropy = MAX_ANISO;
   const pts = [...half, ...half.slice(0, -1).reverse().map(p => [-p[0], p[1], p[2]])].map(p => new V3(...p));
   const tape = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.82 });
   const gloss = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.35, metalness: 0.3 });
-  rig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 0.0135, 12), tape));
+  cockpitBarsRig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 0.0135, 12), tape));
   for (const sx of [-1, 1]) {
     const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.075, 6, 14), gloss);
-    hood.position.set(sx * 0.207, 0.022, -0.115); hood.rotation.x = -1.0; rig.add(hood);
+    hood.position.set(sx * 0.207, 0.022, -0.115); hood.rotation.x = -1.0; cockpitBarsRig.add(hood);
     const leverPivot=new THREE.Group();leverPivot.position.set(sx*.207,.015,-.15);
     const leverCurve=new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(0,-.045,.012),new V3(0,-.095,.035),new V3(0,-.105,.06)]);
     const lever=new THREE.Mesh(new THREE.TubeGeometry(leverCurve,12,.006,6,false),new THREE.MeshStandardMaterial({color:0x34363a,roughness:.36,metalness:.45}));
-    leverPivot.add(lever);rig.add(leverPivot);cockpitBrakeLevers.push(leverPivot);
+    leverPivot.add(lever);cockpitBarsRig.add(leverPivot);cockpitBrakeLevers.push(leverPivot);
   }
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.12), gloss); stem.position.set(0, -0.004, 0.06); rig.add(stem);
-  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.073, 0.014, 0.124), gloss); unit.position.set(0, 0.03, -0.075); unit.rotation.x = 0.4; rig.add(unit);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.12), gloss); stem.position.set(0, -0.004, 0.06); cockpitBarsRig.add(stem);
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.073, 0.014, 0.124), gloss); unit.position.set(0, 0.03, -0.075); unit.rotation.x = 0.4; cockpitBarsRig.add(unit);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.112).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: huTex }));
   screen.position.y = 0.0075; unit.add(screen);
-  const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.014, 10, 72), tape); tyre.rotation.y = Math.PI / 2; tyre.position.set(0, -0.66, -0.12); rig.add(tyre);
-  rig.traverse(o => { if (o.isMesh && o !== screen) o.receiveShadow = true; });
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.014, 10, 72), tape); tyre.rotation.y = Math.PI / 2; tyre.position.set(0, -0.66, -0.12); tyre.receiveShadow=true; cockpitWheelRig.add(tyre);
+  cockpitBarsRig.traverse(o => { if (o.isMesh && o !== screen) o.receiveShadow = true; });
 }
 function drawHeadUnit(kmh, w) {
     huG.fillStyle = '#fbfcf4'; huG.fillRect(0, 0, 128, 224);
@@ -16048,7 +16053,7 @@ function updateVisiblePlayerBike() {
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let scene_t = 0, scene_i = 0;
-if (SCENERY !== null) { setClean(true); if (SCENERY === 'nobars') rig.visible = false; }
+if (SCENERY !== null) setClean(true);
 reportBootProgress('first-frame', 96, 'Getting the ride screen ready');
 
 let worldClimbActive = null, worldClimbLastCompleted = null, worldClimbCompletedLap = -1, worldClimbRenderedAt = 0;
@@ -17255,8 +17260,10 @@ function tick() {
   const cockpitPowerFresh=telemetry.trainerPowerSeen&&Number.isFinite(telemetry.live.power)&&isCockpitTelemetryFresh(cockpitNow,telemetry.wattsAt,rawDt);
   const cockpitCadenceFresh=isCockpitTelemetryFresh(cockpitNow,telemetry.warmupCadenceAt,rawDt,warmupCadenceFreshnessMs(telemetry.warmupCadenceSample,telemetry.sources.cadence));
   const cockpitMotion=cockpitEffortMotion.step({powerWatts:cockpitPowerFresh?telemetry.live.power:null,powerZoneBounds:zoneThresholds('power'),active:bikeAdvancing,cockpit:cameraViewIndex===0,reducedMotion:cockpitReduceMotion.matches,standingMode:settings.standingMode,curvature:kappa,aheadCurvature:rideCornerPreview?.aheadCurvature??0,cornerTrimDecel:actualCornerTrimDecel,speedBeforeTrim:speedBeforeCornerTrim,speedAfterTrim:speedAfterCornerTrim,cadence:cockpitCadenceFresh?telemetry.warmupCadenceSample:null,dt:rawDt});
-  rig.position.set(cockpitMotion.positionX,-.33+cockpitMotion.lift,-.5+cockpitMotion.closer);
-  rig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
+  cockpitBarsRig.position.set(cockpitMotion.positionX,-.33+cockpitMotion.lift,-.5-cockpitMotion.extension);
+  cockpitBarsRig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
+  cockpitWheelRig.position.x=cockpitMotion.positionX;
+  cockpitWheelRig.rotation.set(0,cockpitMotion.yaw,cockpitMotion.roll);
   for(const lever of cockpitBrakeLevers)lever.rotation.x=-.26*cockpitMotion.brakeLever;
   const brakeHud=$('cornerBrakeHud');
   const brakeForecast=forecastCornerPlanBraking(cornerDecision.plan,cornerStation,st.v,cornerNaturalAcceleration);
@@ -17292,19 +17299,18 @@ function tick() {
     }
     camera.lookAt(look); camera.rotateZ(-lean);
     if(qaCameraTrack){const track=window.vrideCameraQaTrack??(window.vrideCameraQaTrack=[]);track.push({s:st.s,dtMs:dt*1000,q:camera.quaternion.toArray(),r:[rider.x,rider.y,rider.z],t:[rider.tx,rider.tz],look:look.toArray()});if(track.length>12000)track.splice(0,2000);}
-    rig.visible=true;
   } else if (cameraViewIndex === 1) {
     camera.position.set(rider.x,rider.y+1.52,rider.z);
     look.set(rider.x-rider.tx*9,rider.y+1.45,rider.z-rider.tz*9);
     camera.lookAt(look); camera.rotateZ(lean);
-    camera.up.set(0,1,0); rig.visible=false; fov=72;
+    camera.up.set(0,1,0); fov=72;
   } else if (cameraViewIndex >= 4) {
     const pose = extraCameraPose(CAMERA_VIEWS[cameraViewIndex].id, rider, st.s,
       station => sampleRoadContact(station, playerLane, cameraRoadBehind));
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
     look.set(pose.target.x, pose.target.y, pose.target.z);
     camera.up.set(0, 1, 0); camera.lookAt(look);
-    rig.visible = false; fov = pose.fov;
+    fov = pose.fov;
   } else {
     const helicopter=cameraViewIndex===3;
     const from=st.s-(helicopter?14:10);
@@ -17312,8 +17318,10 @@ function tick() {
     const offset=helicopter?6:0;
     camera.position.set(behind.x-behind.tz*offset,behind.y+(helicopter?16:10),behind.z+behind.tx*offset);
     if(helicopter)look.set(rider.x+rider.tx*3,rider.y+1,rider.z+rider.tz*3);else look.y+=.5;
-    camera.lookAt(look); camera.up.set(0,1,0); rig.visible=false; fov=helicopter?66:68;
+    camera.lookAt(look); camera.up.set(0,1,0); fov=helicopter?66:68;
   }
+  // Both cockpit assemblies share this visibility, including scenery-only rides.
+  rig.visible=cameraViewIndex===0 && SCENERY!=='nobars';
   updateVisiblePlayerBike();
   if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
