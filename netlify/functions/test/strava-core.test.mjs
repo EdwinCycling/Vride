@@ -6,7 +6,7 @@ import { createStravaHandler, STATE_TTL_MS, validTcx } from '../strava/core.mjs'
 
 const config = { clientId: '12345', clientSecret: 'test-secret',
   callbackUrl: 'https://ride.example/api/strava/callback', appOrigin: 'https://ride.example' };
-const tcx = '<?xml version="1.0"?><TrainingCenterDatabase></TrainingCenterDatabase>';
+const tcx = '<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>2027-01-01T10:00:00Z</Id><Lap StartTime="2027-01-01T10:00:00Z"><TotalTimeSeconds>60</TotalTimeSeconds><DistanceMeters>250</DistanceMeters><Track><Trackpoint><Time>2027-01-01T10:00:00Z</Time><DistanceMeters>0</DistanceMeters></Trackpoint><Trackpoint><Time>2027-01-01T10:01:00Z</Time><DistanceMeters>250</DistanceMeters><Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>210</Watts></TPX></Extensions></Trackpoint></Track></Lap></Activity></Activities></TrainingCenterDatabase>';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const createStore = () => {
   const states = new Map(), connections = new Map(), uploads = new Map();

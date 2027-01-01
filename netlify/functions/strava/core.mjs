@@ -10,9 +10,10 @@ import { fetchStravaLocationStreams } from './location-streams.mjs';
 import { selectedStravaMetadata } from './selected-metadata.mjs';
 import { DETAIL_CONSENT, validDetailConsent } from './detail-consent.mjs';
 import { normalizeEnrichmentEntry, ENRICHMENT_MAX_SAVE, ENRICHMENT_RIDE_ID, ENRICHMENT_PAGE_SIZE } from './enrichment.mjs';
+import { validTcx } from './tcx-validation.mjs';
+export { validTcx } from './tcx-validation.mjs';
 
 export const STATE_TTL_MS = 10 * 60 * 1000;
-export const MAX_TCX_CHARS = 900_000;
 const STATE_PATTERN = /^[a-f0-9]{64}$/;
 const RIDE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
 export function uploadPreviewActivityId(doc,uid,rideId){
@@ -31,11 +32,6 @@ const json = (body, status = 200, headers = {}) => Response.json(body, {
   status,
   headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
 });
-
-export function validTcx(value) {
-  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TCX_CHARS &&
-    /^\s*<\?xml\b/i.test(value) && /<TrainingCenterDatabase\b/i.test(value);
-}
 
 async function readJson(request, maximum = 1_000_000) {
   const reader = request.body?.getReader();
