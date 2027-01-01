@@ -70,6 +70,7 @@
   import('./firebase/vride-firebase.js').then(({ auth, onAuthStateChanged, syncUserStorage, watchUserStorage }) => {
     let stopCloudWatch = null;
     onAuthStateChanged(auth, async user => {
+      if (user && activeUid === user.uid) return; // same owner is not a storage transition
       window.dispatchEvent(new CustomEvent('vride-auth-state-changing'));
       if (stopCloudWatch) await stopCloudWatch().catch(() => {});
       stopCloudWatch = null;
@@ -86,7 +87,6 @@
         return;
       }
       window.vrideAccountUid = user.uid;
-      if (activeUid === user.uid) return;
       activeUid = user.uid;
       if (uid !== user.uid) {
         uid = user.uid;

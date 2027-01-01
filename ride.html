@@ -2270,7 +2270,7 @@ if(window.__vrideIndoorReload) {
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import {routeDistanceLabel,routeDistanceValue,routeProfileStationLabel} from './assets/route-distance-format.mjs?v=1';
-import { estimateRideEta, createRideEtaTracker, sampleRideEtaProfile, rideEtaDrivenSpan, createRideEtaSource, etaBasisLabel } from './assets/route-eta.mjs?v=3';
+import { estimateRideEta, createRideEtaTracker, sampleRideEtaProfile, rideEtaDrivenSpan, createRideEtaSource, etaBasisLabel, worldCircuitEtaIdentity } from './assets/route-eta.mjs?v=4';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=2';
 import { createRideEnergy, updateRideEnergy, estimateRideKcal, rideHourRate, rideDisplayFormat } from './assets/ride-metric-preferences.js?v=1';
 import { mountRideHistory } from './assets/ride-history-ui.js?v=7';
@@ -11052,7 +11052,7 @@ function etaHudPlan(activity) {
   const comparable=worldSelectedCircuit&&!worldTrialTimed&&window.vrideWorldRaceConfig?.enabled!==true?worldSelectedCircuit:null;
   return estimateRideEta({profile, distanceMeters:length, laps,
     surface: itinerary?.surface || 'road',routeType:itinerary?.catalogueKind==='descent'?'descent':undefined,
-    routeId:comparable?.id,courseRevision:comparable?.courseRevision,recordKey:comparable?.recordKey,routeAscentMeters:comparable?.ascentMeters,
+    routeId:comparable?.id,courseRevision:activity.worldCircuit?.courseRevision??comparable?.courseRevision,recordKey:activity.worldCircuit?.recordKey??comparable?.recordKey,routeAscentMeters:comparable?.ascentMeters,
     ...etaRiderSnapshot().rider});
 }
 function etaHudValue(key) {
@@ -13404,12 +13404,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=24');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=25');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=6');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=24');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=25');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -13552,7 +13552,7 @@ async function estimatedLibraryRows(rows){
  const cache=libraryEstimateCache.byRoute;
  const missing=[...new Set(rows.filter(route=>!cache.has(route)))];
  if(missing.length){
-  const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=2');
+  const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=3');
   const estimates=await estimateCatalogueRows(missing,rider);
   if(etaRiderSnapshot().scopeKey!==key)return estimatedLibraryRows(rows);
   missing.forEach((route,index)=>cache.set(route,estimates[index]));
@@ -13689,7 +13689,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=42');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=43');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -15044,6 +15044,8 @@ const rideStravaUploads=createRideStravaUploads({
     companionRideEnded = false;
     chooseWindDirection();
     activityOwner=window.vrideAccountUid??null;
+    const raceMode=window.vrideWorldRaceConfig?.enabled===true;
+    const worldCircuit=worldTrialTimed||raceMode?null:worldCircuitEtaIdentity(worldRouteRuntimeGraph,worldSelectedCircuit);
     activity = {
       id: `ride-${Date.now()}`, startedAt: new Date().toISOString(),
       routeName: (FINITE_COURSE || QA_SELLA || SIM_ROUTE) ? real.name : COURSE === 'custom' ? (customSaved?.name || 'GPX route') : WORLD_TUESDAY ? 'Mountain of Death' : WORLD_ROUTE ? (selectedWorldItinerary()?.name || 'Tidefold Coast · World Map') : COURSE === 'leckhampton' ? 'Leckhampton Hill' : COURSE === 'live' ? `Terrain Profile Route · ${LIVE_PROFILES[liveProfileKey].name}` : TRACK_ROUTE ? '1 km Athletics Track' : 'Alpine Valley',
@@ -15056,7 +15058,8 @@ const rideStravaUploads=createRideStravaUploads({
       gpxRouteDistanceMeters: COURSE === 'custom' && !SIM_ROUTE ? Number(customSaved?.distanceKm || 0) * 1000 : 0,
       gpxLoop: COURSE === 'custom' && !SIM_ROUTE && !!LOOP_ROUTE,
       ...(SIM_ROUTE ? {simulatedRouteId:SIM_ROUTE_ID,...(real.simulation.geometryRevision?{simulatedRouteRevision:real.simulation.geometryRevision}:{})} : {}),
-      ...(windyBayPlan||worldSelectedCircuit?.courseRevision?.includes('pine-trailhead-roundabout-r1')||worldSelectedCircuit?.courseRevision?.includes('herriot-dales-r2')?{worldCircuit:{routeId:worldSelectedCircuit.id,courseRevision:worldSelectedCircuit.courseRevision,recordKey:worldSelectedCircuit.recordKey,distanceMeters:worldSelectedCircuit.distanceMeters}}:{})
+      ...(worldCircuit?{worldCircuit}:{}),
+      ...(testTrainerEnabled?{testTrainer:true}:{}),...(raceMode?{raceMode:true}:{})
     };
     virtualSaharaRecorder=null;
     const mapOwner=window.vrideAccountUid;

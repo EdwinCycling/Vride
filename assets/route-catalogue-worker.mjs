@@ -3,6 +3,7 @@ import {PINE_TRAILHEAD_PUBLIC_REVISION} from './pine-trailhead-roundabout.mjs?v=
 import {circuitContinuationIds} from './world-lap-plan.mjs?v=4';
 import {harmonizeWorldRouteElevations} from './world-elevation-harmonize.mjs?v=1';
 import {worldClimbCoverage} from './terrain-climb-detection.mjs?v=1';
+import {worldCircuitEtaIdentity} from './route-eta.mjs?v=4';
 import {isWindyBayNamed} from './windy-bay-mode.mjs?v=1';
 // Catalogue geometry is calculated off the UI thread. Send small batches so
 // transferring large profiles and maps also leaves time for input and painting.
@@ -29,6 +30,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
     const special=section==='base'&&hillGateQA&&isWindyBayNamed(row.id)?windy.preparePublicWindyBay({graph:rendered,circuit:definition}):null;
     const course=special?.compiled??compile(rendered,definition);
     const source=special?.graph??(section==='trials'?(await import('./world-time-trials.js?v=46')).withWorldMountainSlice({...rendered,nodes:[...rendered.nodes],segments:[...rendered.segments]},course):rendered);
+    if(section==='base'){const eta=worldCircuitEtaIdentity(source,course);if(eta){row.etaCourseRevision=eta.courseRevision;row.etaRecordKey=eta.recordKey;}}
     const profiles=worldClimbCoverage(source,course.legs,{loop:section==='base'}).generated
       .filter(c=>!(row.climbs??[]).some(n=>c.startMeters<n.end&&c.summitMeters>n.start));
     row.climbs=[...(row.climbs??[]),...profiles.map(c=>({id:c.id,name:c.name,start:c.startMeters,end:c.summitMeters,categoryStatus:'profile'}))].sort((a,b)=>a.start-b.start);

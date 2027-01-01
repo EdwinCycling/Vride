@@ -176,13 +176,35 @@ export function sampleRideEtaProfile(distanceMeters, sampleAt) {
   });
 }
 
+// ETA-only identity. Existing timed/course record identities remain untouched.
+// A generic course gets a conservative directed fingerprint of the actual
+// rendered graph source. A changed/missing source must not match old rides.
+export function worldCircuitEtaIdentity(graph,circuit){
+  if(!circuit||circuit.closed!==true||typeof circuit.id!=='string'||!circuit.id||!finite(circuit.distanceMeters)||circuit.distanceMeters<=0||!Array.isArray(circuit.legs)||!circuit.legs.length)return null;
+  const result=revision=>({routeId:circuit.id,courseRevision:revision,recordKey:circuit.id+'@'+revision,distanceMeters:circuit.distanceMeters});
+  if(typeof circuit.courseRevision==='string'&&circuit.courseRevision&&circuit.recordKey===circuit.id+'@'+circuit.courseRevision)return result(circuit.courseRevision);
+  if(!Array.isArray(graph?.segments)||!Array.isArray(graph?.nodes))return null;
+  const edges=new Map(graph.segments.map(e=>[e.id,e])),nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  let length=0;const source=[];
+  for(const leg of circuit.legs){const e=edges.get(leg.edgeId),from=nodes.get(leg.fromNodeId),to=nodes.get(leg.toNodeId);
+    if(!e||!from||!to||!finite(e.lengthMeters)||e.lengthMeters<=0||!Array.isArray(e.mapPoints)||e.mapPoints.length<2||!Array.isArray(e.elevationProfile)||e.elevationProfile.length<2)return null;
+    if((leg.reverse?e.to:e.from)!==leg.fromNodeId||(leg.reverse?e.from:e.to)!==leg.toNodeId)return null;
+    const node=n=>[n.id,n.worldPosition??[n.x,n.y],n.elevationMeters??null];
+    source.push([leg.edgeId,!!leg.reverse,node(from),node(to),e.lengthMeters,e.mapPoints,e.geometryPoints??null,e.elevationProfile,e.sourceElevationProfile??null,e.kind??null,e.surfaceKind??null,e.roadFinish??null,e.roadWidthMeters??null]);length+=e.lengthMeters;
+  }
+  if(Math.abs(length-circuit.distanceMeters)>.001)return null;
+  let json;try{json=JSON.stringify(source,(_k,v)=>{if(typeof v!=='number')return v;const mm=Math.round(v*10000);if(!Number.isSafeInteger(mm))throw Error('Invalid physical ETA source');return mm;});}catch{return null;}
+  let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<json.length;i++){const c=json.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x85ebca6b);}
+  const hex=n=>(n>>>0).toString(16).padStart(8,'0');return result('eta-world-r1-'+hex(a)+hex(b));
+}
+
 // A recent owner-native calibration is intentionally bounded, local and
 // based on measured moving effort, not an imported ride summary. No raw ride
 // records, timestamps or identifying activity IDs are given to the worker.
 const CALIBRATION_AGE_MS=90*86400000, MIN_DURATION=1200, MAX_DURATION=21600;
 const MEDIAN_LIMIT=12;
 const validDuration=(ride,now)=>{
-  if(!isVrideRide(ride)||ride.legacy||ride.recoveredCheckpoint||ride.archiveStored||ride.testTrainer||ride.timeTrial||ride.raceResult)return false;
+  if(!isVrideRide(ride)||ride.legacy||ride.recoveredCheckpoint||ride.archiveStored||ride.testTrainer||ride.raceMode||ride.timeTrial||ride.raceResult)return false;
   const start=Date.parse(ride.startedAt),end=Date.parse(ride.endedAt),duration=ride.durationSeconds,distance=ride.distanceMeters;
   return finite(start)&&finite(end)&&end>start&&end<=now+120000&&now-end<=CALIBRATION_AGE_MS&&finite(duration)&&duration>=MIN_DURATION&&duration<=MAX_DURATION&&end-start>=duration*950&&finite(distance)&&distance>=5000&&distance/duration>=1.2&&distance/duration<=20;
 };

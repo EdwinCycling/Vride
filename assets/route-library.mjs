@@ -1,4 +1,4 @@
-import {etaBasisLabel} from './route-eta.mjs?v=3';
+import {etaBasisLabel} from './route-eta.mjs?v=4';
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs?v=3';
 import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=25';
