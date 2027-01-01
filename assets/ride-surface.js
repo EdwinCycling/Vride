@@ -487,7 +487,7 @@ export function createWorldRideSurface(layouts,{clippers=new Map(),aprons=new Ma
       }
       const referenceY=aprons.get(t.nodeId)?.y;
       const y=Number.isFinite(referenceY)?windTurnHeight(t,x,z,referenceY):undefined;
-      if(Number.isFinite(y)){if(t.greenfellSummitOptical||t.pineHillGateOptical||t.stelvioGateOptical||t.valleyJunctionOptical)Object.assign(out,{scenicArea:layout.segment.scenicArea,segmentProgressMeters:ref.ratio*layout.segment.lengthMeters,segmentLengthMeters:layout.segment.lengthMeters,canonicalDirection:ref.direction});return Object.assign(out,{x,y,z,tx,tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,...(ref.junctionTurn?{junctionTurn:t}:{expeditionTurn:t})});}
+      if(Number.isFinite(y)){if(t.greenfellSummitOptical||t.pineHillGateOptical||t.stelvioGateOptical||t.valleyJunctionOptical||t.swiftBridgeOptical)Object.assign(out,{scenicArea:layout.segment.scenicArea,segmentProgressMeters:ref.ratio*layout.segment.lengthMeters,segmentLengthMeters:layout.segment.lengthMeters,canonicalDirection:ref.direction});return Object.assign(out,{x,y,z,tx,tz,lane:offset,laneAvailable:1,id:ref.id,ratio:ref.ratio,ownerRatio:ref.ratio,kind:layout.kind,junctionProbe:0,...(ref.junctionTurn?{junctionTurn:t}:{expeditionTurn:t})});}
     }
     if(ref.hillTurn){
       const t=ref.hillTurn,offset=(Number(lane)||0)*t.laneFactor;

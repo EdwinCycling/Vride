@@ -1,3 +1,4 @@
+import {SWIFT_BRIDGE_TURN_RANGE,createSwiftBridgeTrajectory} from './swift-bridge-trajectory.mjs';
 import {LEUVEN_FLANDERS_RANGE,isLeuvenFlandersCircuitId,leuvenFlandersPair,createLeuvenFlandersTrajectory} from './leuven-flanders-trajectory.mjs?v=1';
 import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=2';
 import {PINE_HILL_GATE_RANGE,isPineHillGateCircuitId,pineHillGatePair,createPineHillGateTrajectory} from './pine-hill-gate-trajectory.mjs?v=1';
@@ -127,7 +128,8 @@ export function createWorldRouteRuntime({
   stelvioGateCircuitId = null,
   stelvioGateOptical = true,
   valleyJunctionCircuitId = null,
-  valleyJunctionOptical = true
+  valleyJunctionOptical = true,
+  swiftBridgeOptical = true
 } = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.segments)) {
     throw new Error('A graph with nodes and segments is required');
@@ -690,13 +692,30 @@ export function createWorldRouteRuntime({
     return {...turn,refs};
   }
 
+  // Only the exact closed, full Azure/Crown bridge itineraries; no free turn,
+  // race/time trial, route shortcut or timer changes. The node stays the start/finish.
+  const swiftBridgeCircuit=swiftBridgeOptical&&!finite&&!raceMode&&plannedLegs?.length===3&&
+    plannedLegs.every(p=>p.routeLengthMeters===undefined||p.routeLengthMeters===segments.get(p.edgeId).lengthMeters)&&
+    ['azure','crown'].some(area=>{const base='scenicloop-'+area+'-',forward=[base+'water-bridge',base+'2',base+'3'].join('|'),reverse=['-'+base+'3','-'+base+'2','-'+base+'water-bridge'].join('|');return startNodeId===base+'n0'&&(signature===forward||signature===reverse);});
+  const swiftBridgeTurns=new WeakMap();
+  function swiftBridgeTurnAt(progress,leg){
+    if(!swiftBridgeCircuit)return null;
+    const local=progress-leg.startMeters,r=SWIFT_BRIDGE_TURN_RANGE;let a,b,offset;
+    if(local<=r+EPSILON&&leg.previousLeg){a=leg.previousLeg;b=leg;offset=local;}
+    else if(local>=leg.lengthMeters-r-EPSILON){a=leg;b=nextTurnLeg(leg);offset=local-leg.lengthMeters;}
+    if(!a||!b)return null;
+    let cached=swiftBridgeTurns.get(a);if(cached?.b!==b){cached={b,turn:createSwiftBridgeTrajectory(a,b)};swiftBridgeTurns.set(a,cached);}
+    const turn=cached.turn?.sample(offset);if(!turn)return null;
+    const refs=[];for(const delta of [0,3.5,7,10.5,14,17.5]){const ar=surfaceForLeg(a,a.lengthMeters-delta),br=surfaceForLeg(b,delta);refs.push({id:ar.id,ratio:ar.ratio},{id:br.id,ratio:br.ratio});}
+    return {...turn,refs};
+  }
   function sampleAt(progressMeters) {
     const target = Number(progressMeters);
     if (!Number.isFinite(target) || target < 0) throw new Error('progressMeters must be a non-negative finite number');
     const routeProgress = finite ? Math.min(target, plannedDistanceMeters) : target;
     const leg = legForProgress(routeProgress);
     const result=sampleLeg(leg,routeProgress-leg.startMeters);
-    const turn=darrowbyTurnAt(routeProgress,leg)??expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg)??greenfellSummitTurnAt(routeProgress,leg)??pineHillGateTurnAt(routeProgress,leg)??stelvioGateTurnAt(routeProgress,leg)??valleyJunctionTurnAt(routeProgress,leg);
+    const turn=darrowbyTurnAt(routeProgress,leg)??expeditionTurnAt(routeProgress,leg)??windTurnAt(routeProgress,leg)??hillTurnAt(routeProgress,leg)??bayHillReturnTurnAt(routeProgress,leg)??trackAlpineTurnAt(routeProgress,leg)??leuvenFlandersTurnAt(routeProgress,leg)??greenfellSummitTurnAt(routeProgress,leg)??pineHillGateTurnAt(routeProgress,leg)??stelvioGateTurnAt(routeProgress,leg)??valleyJunctionTurnAt(routeProgress,leg)??swiftBridgeTurnAt(routeProgress,leg);
     return turn?{...result,x:turn.x,z:turn.z}:result;
   }
 
@@ -739,7 +758,7 @@ export function createWorldRouteRuntime({
     const expedition=expeditionTurnAt(progress,leg)??borderClosureContactAt(progress,leg);if(expedition)ref.expeditionTurn=expedition;
     const turn=windTurnAt(progress,leg);if(turn)ref.windTurn=turn;
     const hill=hillTurnAt(progress,leg);if(hill)ref.hillTurn=hill;
-    if(!expedition&&!turn&&!hill){const bay=bayHillReturnTurnAt(progress,leg)??trackAlpineTurnAt(progress,leg)??leuvenFlandersTurnAt(progress,leg)??greenfellSummitTurnAt(progress,leg)??pineHillGateTurnAt(progress,leg)??stelvioGateTurnAt(progress,leg)??valleyJunctionTurnAt(progress,leg);if(bay)ref.expeditionTurn=bay;}
+    if(!expedition&&!turn&&!hill){const bay=bayHillReturnTurnAt(progress,leg)??trackAlpineTurnAt(progress,leg)??leuvenFlandersTurnAt(progress,leg)??greenfellSummitTurnAt(progress,leg)??pineHillGateTurnAt(progress,leg)??stelvioGateTurnAt(progress,leg)??valleyJunctionTurnAt(progress,leg)??swiftBridgeTurnAt(progress,leg);if(bay)ref.expeditionTurn=bay;}
     if(ref.id==='track-loop' && !finite && plannedLegs?.length===1)ref.keepLapLane=true;
     return ref;
   }
