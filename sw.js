@@ -71,7 +71,7 @@ const SHELL = [
   '/assets/world-map-graph.js?v=65',
   '/assets/world-roadbed.js?v=11',
   '/assets/world-route-geometry.js?v=36',
-  '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1',
+  '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1','/assets/swift-fan-backing.mjs?v=4',
   '/assets/world-time-trials.js?v=46',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 

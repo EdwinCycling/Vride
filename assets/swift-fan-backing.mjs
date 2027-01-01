@@ -3,7 +3,7 @@
 // terrain itself. No fallback on an unexpected graph or overlapping foreign road.
 import {subtractPavementTriangle} from './road-corridor.js?v=7';
 import {triangleHeightAt} from './ride-surface.js?v=35';
-const SPECS={azure:{x:12608.007625797622,z:-20819.15724313433,y:7.2375892414068455,bridge:9450.910463547767,shore:5508.242628829396},crown:{x:-5406.804833913164,z:-20838.08915930496,y:14.22505797325897,bridge:9040.233084347308,shore:5477.515256734044}};
+const SPECS={azure:{x:12608.007625797622,z:-20819.15724313433,y:7.2375892414068455,bridge:9450.910463547767,shore:5508.242628829396,middle:5385.10670696998,arm:5336.057062813597,patchFingerprint:"f39c770b",counts:[3494,1881,1932,1863]},crown:{x:-5406.804833913164,z:-20838.08915930496,y:14.22505797325897,bridge:9040.233084347308,shore:5477.515256734044,middle:5508.693725425382,arm:5145.099680348219,patchFingerprint:"99075b82",counts:[3233,1922,1905,1816]}};
 const LIFT=.105,MAX_TOE=3.6,MAX_GAP=2.4,EPS=1e-6;
 const xyz=(x,y,z)=>[x,y,z,x/4,z/4,0];
 const area=(a,b,c)=>(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
@@ -20,10 +20,24 @@ function mesh(id,faces,old={}){const pos=[],uv=[],stone=[],normals=[],indices=[]
 function attributesAt(t,x,z){const [a,b,c]=t,d=area(a,b,c),p=[x,0,z];if(Math.abs(d)<EPS)return null;const u=area(a,p,c)/d,v=area(a,b,p)/d;if(u< -EPS||v< -EPS||u+v>1+EPS)return null;return a.map((k,i)=>k+(b[i]-k)*u+(c[i]-k)*v);}
 function distanceToEdge(x,z,points){let d=Infinity;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(x-a[0]-t*dx,z-a[2]-t*dz));}return d;}
 function subdivide(points,step=.35){const out=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/step));for(let j=0;j<n;j++){const t=j/n;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}}return out;}
+// Release only for the exact full authored circuit and its physical reverse.
+// A friendly name, a partial leg, a race, a free ride or a different graph
+// is not permission to change the road support/steering.
+const edgeMatches=(edge,id,length,count,from,to,area)=>edge?.id===id&&edge.kind==='connector'&&edge.scenicArea===area&&edge.from===from&&edge.to===to&&Math.abs(edge.lengthMeters-length)<1e-7&&edge.mapPoints?.length===count&&!edge.logicalOnly&&!edge.surfaceSource&&!edge.surfaceRetrace&&!edge.nativePoseAt&&!edge.sharedRoad;
+function patchFingerprint(points){let hash=2166136261;for(const p of points)for(const v of p.slice(0,3)){if(!Number.isFinite(v))return null;let m=Math.round(v*1000);for(let n=0;n<4;n++){hash=Math.imul(hash^(m&255),16777619)>>>0;m>>=8;}}return hash.toString(16).padStart(8,'0');}
+export function swiftFanAreaForCircuit(circuit,graph,{race=false,trial=false}={}){
+ if(race||trial||circuit?.closed!==true||circuit.finishNodeId!==circuit.start||circuit.legs?.length!==3||!Array.isArray(graph?.segments))return null;
+ const area=['azure','crown'].find(a=>circuit.start==='scenicloop-'+a+'-n0');if(!area)return null;const p='scenicloop-'+area+'-',spec=SPECS[area],node=[p+'n0',p+'n2',p+'n3',p+'n0'],ids=[p+'water-bridge',p+'2',p+'3'],lengths=[spec.bridge,spec.middle,spec.shore];
+ const edge=ids.map(id=>graph.segments.find(e=>e.id===id));if(!edge[0]?.[area+'SupportedBridge']||!edge.every((e,i)=>edgeMatches(e,ids[i],lengths[i],spec.counts[i],node[i],node[i+1],area)))return null;
+ if(!Number.isFinite(circuit.distanceMeters)||Math.abs(circuit.distanceMeters-lengths.reduce((sum,v)=>sum+v,0))>1e-7)return null;
+ const forward=circuit.legs.every((l,i)=>l.edgeId===ids[i]&&l.reverse===false&&l.fromNodeId===node[i]&&l.toNodeId===node[i+1]&&(l.routeLengthMeters===undefined||l.routeLengthMeters===lengths[i]));
+ const reverse=circuit.legs.every((l,i)=>l.edgeId===ids[2-i]&&l.reverse===true&&l.fromNodeId===node[3-i]&&l.toNodeId===node[2-i]&&(l.routeLengthMeters===undefined||l.routeLengthMeters===lengths[2-i]));
+ return forward||reverse?area:null;
+}
 export function planSwiftFanBacking({area:which,graph,hubs,supports,index,groundHeight,onReject=()=>{}}){
  const reject=(reason,detail)=>{onReject({reason,...detail});return null;};
- const spec=SPECS[which],id='scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
- const ids=new Set(['scenicloop-'+which+'-0','scenicloop-'+which+'-3','scenicloop-'+which+'-water-bridge',...(which==='crown'?['sceniclink-snowridge-crown-east']:[])]),incident=graph.segments.filter(e=>e.from===id||e.to===id);if(incident.length!==ids.size||!incident.every(e=>ids.has(e.id))||which==='crown'&&Math.abs(incident.find(e=>e.id==='sceniclink-snowridge-crown-east')?.lengthMeters-7828.159388627261)>1e-7)return reject('incident');const bridge=incident.find(e=>e.id.endsWith('-water-bridge')),shore=incident.find(e=>e.id.endsWith('-3'));if(Math.abs(bridge?.lengthMeters-spec.bridge)>1e-7||Math.abs(shore?.lengthMeters-spec.shore)>1e-7||!bridge?.[which+'SupportedBridge'])return reject('bridge');
+ const spec=SPECS[which],id='scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
+ const ids=new Set(['scenicloop-'+which+'-0','scenicloop-'+which+'-3','scenicloop-'+which+'-water-bridge',...(which==='crown'?['sceniclink-snowridge-crown-east']:[])]),incident=graph.segments.filter(e=>e.from===id||e.to===id);if(incident.length!==ids.size||!incident.every(e=>ids.has(e.id))||which==='crown'&&Math.abs(incident.find(e=>e.id==='sceniclink-snowridge-crown-east')?.lengthMeters-7828.159388627261)>1e-7)return reject('incident');const p='scenicloop-'+which+'-',bridge=incident.find(e=>e.id===p+'water-bridge'),shore=incident.find(e=>e.id===p+'3'),arm=incident.find(e=>e.id===p+'0'),extra=incident.find(e=>e.id==='sceniclink-snowridge-crown-east');if(!edgeMatches(bridge,p+'water-bridge',spec.bridge,spec.counts[0],id,p+'n2',which)||!edgeMatches(shore,p+'3',spec.shore,spec.counts[2],p+'n3',id,which)||!edgeMatches(arm,p+'0',spec.arm,spec.counts[3],id,p+'n1',which)||!bridge?.[which+'SupportedBridge']||which==='crown'&&!edgeMatches(extra,'sceniclink-snowridge-crown-east',7828.159388627261,2838,'scenicloop-snowridge-n0',id,undefined))return reject('bridge');
  const original=hub.patch.map(p=>p.slice(0,3)),center=xyz(hub.x,hub.y-LIFT,hub.z),base=subdivide(original),ring=[];let maxRaise=0,maxReach=0;
  // All near-road geometry is source-certified. Any unrelated road within the
  // bounded fan/shoulder envelope means this is not the known dry junction.
@@ -41,7 +55,7 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
   for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox))continue;for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;const original=Math.abs(area(...t));const rest=subtractPavementTriangle(t,footFaces[j],false).reduce((sum,p)=>sum+p.slice(1,-1).reduce((a,v,k)=>a+Math.abs(area(p[0],v,p[k+2])),0),0);if(original-rest>1e-5)return reject('foreign-support',{id:s.segmentId});}}
   out.push(s);continue;
  }for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox)){newFaces.push(t);continue;}let parts=[t];for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;parts=parts.flatMap(p=>subtractPavementTriangle(p,footFaces[j],false));if(!parts.length)break;}if(parts.length===1&&parts[0]===t){newFaces.push(t);continue;}hit=true;clipped++;for(const p of parts)for(let k=1;k+1<p.length;k++)newFaces.push([p[0],p[k],p[k+1]]);}if(hit){changed++;if(newFaces.length)out.push(mesh(s.segmentId,newFaces,s));}else out.push(s);}
- const patch=mesh('swift-fan-backing-'+which,faces,{from:0,to:0,supported:faces.length,omitted:0});if(!patch.indices.length)return reject('empty');
+ const patch=mesh('swift-fan-backing-'+which,faces,{from:0,to:0,supported:faces.length,omitted:0});if(!patch.indices.length||changed<2||clipped<=0)return reject('empty-or-missing-adjacent-support');
  const slope=([a,b,c])=>{const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];return Math.hypot(nx,nz)/Math.max(1e-10,Math.abs(ny));};const maxSlope=Math.max(...faces.map(slope));if(!Number.isFinite(maxSlope)||maxSlope>1.45)return reject('toe-slope',{maxSlope});
  // Sample the emitted float32 triangles, exactly as mounted, not the pre-clip
  // spline or a nearest-road estimate. Only this patch affects legacy props.

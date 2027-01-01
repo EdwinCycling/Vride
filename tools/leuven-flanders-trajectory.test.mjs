@@ -1,6 +1,6 @@
 // Production world surface preparation mirrors audit-world-crossings.mjs; no browser, network or trainer.
 import { readFileSync } from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';
 import { WORLD_MAP_GRAPH } from '../assets/world-map-graph.js';
 import { buildWorldRouteGeometry } from '../assets/world-route-geometry.js';
 import { createElevationProfileSampler } from '../assets/world-route-runtime.js';
@@ -13,7 +13,7 @@ import { routePolylineLength } from '../assets/world-route-geometry.js';
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH), elevation=new WeakMap();
 const heightAt=(profile,station)=>{if(!elevation.has(profile))elevation.set(profile,createElevationProfileSampler(profile));return elevation.get(profile)(station);};
-runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
+harmonizeWorldRouteElevations(graph);
 for(const segment of graph.segments.filter(s=>s.kind==='gpx-route'&&!s.nativeRouteSection)){
   const corridor=createSharedRoadCorridor(segment.mapPoints,r=>heightAt(segment.elevationProfile,r*segment.lengthMeters),sharedRoadOptionsFor(segment));
   if(corridor.ranges.length)segment.sharedRoad=corridor;
@@ -81,5 +81,5 @@ test('normal initial and reset routes pass the exact named gate and current offl
  assert.match(page,/leuvenFlandersCircuitId:circuit\?\.id/);assert.match(page,/leuvenFlandersCircuitId:worldSelectedCircuit\.id/);
  assert.equal((page.match(/leuvenFlandersOptical:!testTrainerEnabled\|\|localTestParams\?\.get\('qaLeuvenFlandersOptical'\)!=='off'/g)||[]).length,2);
  assert(runtime.includes('./leuven-flanders-trajectory.mjs?v=1')&&sw.includes('/assets/leuven-flanders-trajectory.mjs?v=1'));
- for(const name of ['world-route-runtime.js?v=44','ride-surface.js?v=34','world-circuits.js?v=70','world-time-trials.js?v=46','ride-climb-records.js?v=19','world-cut-banks.js?v=21','pienza-fan-support.mjs?v=13'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
+ for(const name of ['world-route-runtime.js?v=45','ride-surface.js?v=35','world-circuits.js?v=70','world-time-trials.js?v=46','ride-climb-records.js?v=19','world-cut-banks.js?v=21','pienza-fan-support.mjs?v=13'])assert(page.includes(name)&&sw.includes('/assets/'+name),name);
 });
