@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v583';
+const CACHE = 'icsa-shell-v584';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -26,7 +26,7 @@ const SHELL = [
   '/assets/pine-trailhead-roundabout.mjs?v=2',
   '/assets/prepared-route-catalogue.mjs?v=6',
   '/assets/ride-climb-records.js?v=19',
-  '/assets/ride-surface.js?v=34',
+  '/assets/ride-surface.js?v=35',
   '/assets/route-catalogue-loader.mjs?v=25',
   '/assets/route-catalogue-worker.mjs?v=24',
   '/assets/route-library.mjs?v=43',
@@ -71,7 +71,7 @@ const SHELL = [
   '/assets/world-map-graph.js?v=65',
   '/assets/world-roadbed.js?v=11',
   '/assets/world-route-geometry.js?v=36',
-  '/assets/world-route-runtime.js?v=44',
+  '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1',
   '/assets/world-time-trials.js?v=46',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 

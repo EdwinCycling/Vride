@@ -1,4 +1,4 @@
-import {SWIFT_BRIDGE_TURN_RANGE,createSwiftBridgeTrajectory} from './swift-bridge-trajectory.mjs';
+import {SWIFT_BRIDGE_TURN_RANGE,createSwiftBridgeTrajectory} from './swift-bridge-trajectory.mjs?v=1';
 import {LEUVEN_FLANDERS_RANGE,isLeuvenFlandersCircuitId,leuvenFlandersPair,createLeuvenFlandersTrajectory} from './leuven-flanders-trajectory.mjs?v=1';
 import {GREENFELL_SUMMIT_RANGE,isGreenfellSummitCircuitId,greenfellSummitPair,createGreenfellSummitTrajectory} from './greenfell-summit-trajectory.mjs?v=2';
 import {PINE_HILL_GATE_RANGE,isPineHillGateCircuitId,pineHillGatePair,createPineHillGateTrajectory} from './pine-hill-gate-trajectory.mjs?v=1';

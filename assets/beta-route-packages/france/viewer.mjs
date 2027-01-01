@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three/0.160.0/build/three.module.js';
 import {buildBoundedSourceRibbon} from '../../bounded-source-ribbon.mjs';
-import {createRibbonRideSurface} from '../../ride-surface.js?v=34';
+import {createRibbonRideSurface} from '../../ride-surface.js?v=35';
 import {mountColfoscoScenery} from '../../gardena/colfosco-scenery.mjs';
 import {createExactTerrainRoadCutout} from './exact-road-footprint-clip.mjs';
 import {buildSourceEdgeSeam} from './bounded-source-edge-seam.mjs';

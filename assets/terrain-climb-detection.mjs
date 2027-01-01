@@ -1,4 +1,4 @@
-import {createElevationProfileSampler} from './world-route-runtime.js?v=44';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=45';
 import {getPienzaClimbs,getConnectorClimbs} from './ride-climb-records.js?v=19';
 import {getFlandersClimbs} from './flanders-climbs.mjs';
 import {hillGateRouteClimbs} from './hill-gate-climb-group.mjs?v=1';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry,routePolylineLength} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler,createWorldRouteRuntime} from '../assets/world-route-runtime.js';
@@ -10,8 +10,7 @@ import {connectStreetFanLevels,mergeStreetFanPavement} from '../assets/world-jun
 import {azureEndPolygons} from '../assets/azure-bridge-approach.mjs';
 import {compileWorldCircuit,WORLD_CIRCUITS} from '../assets/world-circuits.js';
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),cache=new WeakMap(),h=(p,m)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(m)};
-const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
-runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
+harmonizeWorldRouteElevations(graph);
 const hubs=connectStreetFanLevels(graph,h),fan=p=>p.slice(1,-1).map((a,i)=>[p[0],a,p[i+2]]),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),heading=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z),deg=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))*180/Math.PI;
 function route(area,reverse=false){const base=WORLD_CIRCUITS.find(c=>c.id==='scenicpair-'+area+'-bridge');return compileWorldCircuit(graph,reverse?{...base,edges:[...base.edges].reverse().map(e=>'-'+e)}:base);}
 for(const area of ['azure','crown']){
@@ -42,3 +41,11 @@ for(const area of ['azure','crown']){
   const free=createWorldRouteRuntime({graph,startNodeId:c.start});assert.equal(free.sampleSurfaceAt(0).expeditionTurn,undefined);
  });
 }
+
+test('all runtime consumers and the worker shell use the same Swift trajectory revision',()=>{
+ const files=['ride.html','sw.js','assets/azure-bridge-approach.mjs','assets/hill-gate-roundabout.mjs','assets/leck-snowridge-fork.mjs','assets/pine-terrain-led-layout.mjs','assets/pine-trailhead-roundabout.mjs','assets/ride-climb-records.js','assets/snowridge-east-profile-taper.mjs','assets/terrain-climb-detection.mjs','assets/windy-bay-graph-provider.mjs','assets/world-circuits.js'];
+ for(const f of files){const s=readFileSync(new URL('../'+f,import.meta.url),'utf8');assert.ok(s.includes('world-route-runtime.js?v=45'),f);assert.ok(!s.includes('world-route-runtime.js?v=44'),f);}
+ const surface=['ride.html','sw.js','assets/beta-route-packages/france/viewer.mjs','assets/pienza-fan-support.mjs','assets/stelvio-road-support.js','assets/windy-bay-graph-provider.mjs','assets/windy-bay-ride-surface.mjs','assets/world-cut-banks.js'];
+ for(const f of surface){const s=readFileSync(new URL('../'+f,import.meta.url),'utf8');assert.ok(s.includes('ride-surface.js?v=35'),f);assert.ok(!s.includes('ride-surface.js?v=34'),f);}
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),runtime=readFileSync(new URL('../assets/world-route-runtime.js',import.meta.url),'utf8');assert.ok(sw.includes('/assets/swift-bridge-trajectory.mjs?v=1'));assert.ok(runtime.includes('./swift-bridge-trajectory.mjs?v=1'));assert.ok(!sw.includes('icsa-shell-v580'));
+});

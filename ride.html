@@ -2473,7 +2473,7 @@ import { connectStreetFanLevels, mergeStreetFanPavement, mergeHillRoundaboutPave
 import { applyWorldConnectorDetours } from './assets/world-connector-detours.js?v=15';
 import { connectWorldCrossingHeights } from './assets/world-crossing-heights.js?v=4';
 import { fitStandaloneRoadbed, roadStripRows } from './assets/standalone-roadbed.js?v=1';
-import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=34';
+import { connectBorderlandsRoadSurface, connectPienzaRoadSurface, createCoastSandApproach, createRibbonRideSurface, createWorldRoadLayout, createWorldRideSurface, placeBicycleOnRoad, tyreHeightOnRibbon, roadApronHeight, WOOD_DECK_LIFT, BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, bicycleProbeStations } from './assets/ride-surface.js?v=35';
 import { shapeRegionalRidges } from './assets/world-regional-ridges.js?v=1';
 import { createHabitatRelief } from './assets/world-habitat-relief.js?v=4';
 import { buildTerrainPatch } from './assets/world-terrain-worker.js?v=4';
@@ -3081,7 +3081,7 @@ if (WORLD_ROUTE) {
     ventouxWorldScene=createVentouxWorldScene({renderer,offset:WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET,
       base:new URL('./assets/ventoux-runtime/',location.href)});
   }
-  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=44');
+  worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=45');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=36');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
@@ -12219,7 +12219,7 @@ if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector(
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
   if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=65');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if((worldMapStartId==='pine-trailhead'||worldMapStartId?.startsWith('pine-rb-'))&&atlas.pineTrailheadRoundabout){if(worldMapStartId===atlas.pineTrailheadRoundabout.arms['mtb-finish'].exitId)worldMapDirection='reverse';worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else if(worldMapStartId?.startsWith('pine-rb-'))({startId:worldMapStartId,direction:worldMapDirection}=pineTrailheadModule.pineTrailheadFreeStart(atlas,worldMapStartId,worldMapDirection));}else worldMapUi=map;}
-  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=44');
+  worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=45');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
   const routeSelect=$('worldCircuitSelect');

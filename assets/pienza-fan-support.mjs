@@ -2,7 +2,7 @@
 // fan from the exact rendered pavement edge back to the existing terrain.
 // This does not alter pavement, source/route profiles, or the dynamic terrain.
 import {createJunctionDeckClipper} from './world-junctions.js?v=19';
-import {triangleHeightAt} from './ride-surface.js?v=34';
+import {triangleHeightAt} from './ride-surface.js?v=35';
 import {isPienzaFanCircuitId} from './expedition-junction-trajectory.mjs?v=5';
 const IDS=['bay-to-pienza-high','pienza-route','pienza-close'];
 const LENGTHS=[20861.95185164447,10211.828522546517,12327.862776211767];

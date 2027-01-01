@@ -2,7 +2,7 @@
 // Same analytic curves and grade integral as Hill Gate, independently bounded
 // to the actual four Pine source arms. The existing MTB remains a real trail.
 import {roundaboutGeometryPrimitives} from './hill-gate-roundabout.mjs?v=3';
-import {createElevationProfileSampler} from './world-route-runtime.js?v=44';
+import {createElevationProfileSampler} from './world-route-runtime.js?v=45';
 export const PINE_TRAILHEAD_REVISION='pine-trailhead-roundabout-r1';
 // Physical F/R QA 9c91e4a4, release candidate only; native ordinary launcher and integrated release checks still required.
 export const PINE_TRAILHEAD_PUBLIC_REVISION=PINE_TRAILHEAD_REVISION;
