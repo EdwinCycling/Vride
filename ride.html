@@ -5733,7 +5733,8 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
  });
 }
 const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
-let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanRoadsideContact=null;
+let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
+const worldVergeColors=Object.freeze({native:Object.freeze([.42,.43,.33,.31,.43,.22,.28,.45,.20]),standard:Object.freeze([.61,.55,.44,.54,.54,.39,.44,.53,.32])});
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
   alpineSupportMaterial.onBeforeCompile=terrainMat.onBeforeCompile;
@@ -5771,9 +5772,9 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   // separate ground owner. It replaces exactly its local earth-support faces.
   const swiftBackingArea=testTrainerEnabled?localTestParams?.get('qaSwiftFanBacking'):null;
   if(['azure','crown'].includes(swiftBackingArea)){
-    const {planSwiftFanBacking}=await import('./assets/swift-fan-backing.mjs?v=2');
+    const {planSwiftFanBacking}=await import('./assets/swift-fan-backing.mjs?v=3');
     const candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
-    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;swiftFanRoadsideContact=candidate.roadsideContact;document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
+    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;swiftFanRoadsideContact=candidate.roadsideContact;swiftFanVergeProfile=candidate.vergeProfile;swiftFanVergeClip=candidate.clipVergeGeometry;document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
   }
   if(testTrainerEnabled&&localTestParams?.get('audit')==='physical-contact'){
     const {auditWorldRoadContact}=await import('./assets/world-road-contact-audit.mjs?v=1');
@@ -5808,6 +5809,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     const mesh = new THREE.Mesh(geometry,/^stelvio-/.test(support.segmentId)?alpineSupportMaterial:terrainMat);
     mesh.name = `Earth and stone road support · ${support.segmentId}`;
     mesh.receiveShadow = true;
+    if(support.segmentId===`swift-fan-backing-${swiftBackingArea}`)swiftFanVergeMesh=mesh;
     scene.add(mesh);
   }
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
@@ -6972,6 +6974,13 @@ if (WORLD_ROUTE) {
   installSnowCover(worldTrailMaterial,winterDepth,'trail');
   installSnowCover(worldTrackMaterial,winterDepth,'junction');
   installSnowCover(worldVergeMaterial,winterDepth,'verge');
+  if(swiftFanVergeMesh&&swiftFanVergeProfile){
+    const geometry=swiftFanVergeMesh.geometry,uv=[],colors=[];
+    for(let i=0;i<swiftFanVergeProfile.length;i+=4){const [distance,along,gravel,foot]=swiftFanVergeProfile.subarray(i,i+4),v=worldVergeVertexAppearance(distance,gravel,foot,along,false);uv.push(...v.uv);colors.push(...v.color);}
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(swiftFanVergeMesh.name,geometry.attributes.position.array,uv,XMAS),2));
+    swiftFanVergeMesh.material=worldVergeMaterial;document.documentElement.dataset.swiftFanVergeMaterial='shared-world-verge';
+  }
   if(pineMeadowMaterial){
     pineMeadowMaterial.onBeforeCompile=function(shader,renderer){worldVergeMaterial.onBeforeCompile.call(this,shader,renderer);pineMeadowModule.patchPineMeadowVerge(shader,pineMeadowNode);};
     pineMeadowMaterial.customProgramCacheKey=()=>worldVergeMaterial.customProgramCacheKey()+'-pine-meadow-v1';
@@ -7596,6 +7605,11 @@ if(!WORLD_ROUTE){
 
 // Build two continuous gritted verges from the *same* edge vertices as the asphalt.
 // This ties the road visually into coarse terrain instead of leaving a floating ribbon.
+function worldVergeVertexAppearance(distance,gravel,foot,along,native){
+  const bands=native?worldVergeColors.native:worldVergeColors.standard;
+  const near=distance<=gravel,a=bands.slice(near?0:3,near?3:6),b=bands.slice(near?3:6,near?6:9),t=Math.max(0,Math.min(1,near?distance/Math.max(.001,gravel):(distance-gravel)/Math.max(.001,foot-gravel)));
+  return {uv:[distance*.34,along*.33],color:t===0?a:t===1?b:a.map((x,i)=>x+(b[i]-x)*t)};
+}
 function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
   const rows=position.length/6, p=[],u=[],c=[],inds=[],valid=[];let along=0,lastX=null,lastZ=null;
   for(let i=0;i<rows;i++) {const k=i*6,lx=position[k],y=position[k+1],lz=position[k+2],rx=position[k+3],rz=position[k+5];
@@ -7617,14 +7631,16 @@ function makeWorldVergeRibbon(position,groundAt,segment,from,to,roadIndex) {
       valid.push(clear);
       p.push(ex,y-.012,ez, ex+sign*nx*gravel,y-.065,ez+sign*nz*gravel,fx,gy+.025,fz);
       u.push(0,along*.33,gravel*.34,along*.33,foot*.34,along*.33);
-      if(segment.nativeRouteSection)c.push(.42,.43,.33,.31,.43,.22,.28,.45,.20);else c.push(.61,.55,.44, .54,.54,.39, .44,.53,.32);
+      c.push(...(segment.nativeRouteSection?worldVergeColors.native:worldVergeColors.standard));
       if(i>0&&clear&&valid[2*(i-1)+side]){const a=(i-1)*6+side*3;for(let band=0;band<2;band++){const b=a+band;inds.push(b,b+6,b+1,b+1,b+6,b+7);}}
     }
   }
   const compact=planSnowridgeCompactFoundation({segment,positions:position,from,to,vergeValid:valid,groundAt,clearFootprint:(a,f)=>clearRoadEarthFootprint(roadIndex,a,f,{allLevels:true}),dryLandAt:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4)&&pineWaterHabitatProtection(x,z)<=.03});
   let foundation=null;if(compact.length){const cp=[],cu=[],cc=[];for(const span of compact)for(const face of span.faces)for(const q of face){cp.push(q.x,q.y,q.z);cu.push(q.y*.5,(q.x+q.z)*.25);cc.push(.48,.43,.32);}foundation=new THREE.BufferGeometry();foundation.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));foundation.setAttribute('uv',new THREE.Float32BufferAttribute(cu,2));foundation.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));foundation.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,cp,cu,XMAS),2));foundation.computeVertexNormals();}
-  if(!inds.length)return {verge:null,foundation};
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,p,u,XMAS),2));g.setIndex(inds);g.computeVertexNormals();return {verge:g,foundation};
+  const clipped=swiftFanVergeClip?.(segment.id,p,u,c,inds),visibleIndices=clipped?.indices??inds;
+  if(clipped){swiftFanVergeClipStats.changed+=clipped.changed;swiftFanVergeClipStats.removed+=clipped.removed;document.documentElement.dataset.swiftFanVergeClips=JSON.stringify(swiftFanVergeClipStats);}
+  if(!visibleIndices.length)return {verge:null,foundation};
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(segment.id,p,u,XMAS),2));g.setIndex(visibleIndices);g.computeVertexNormals();return {verge:g,foundation};
 }
 const franceNaturalShoulderQa=FRANCE_QA&&localTestParams?.get('qaFranceNaturalShoulder')==='1';
 function shoulderTex() {

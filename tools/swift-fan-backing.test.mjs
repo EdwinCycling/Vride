@@ -9,6 +9,15 @@ for(const area of ['azure','crown'])test(`${area}: exact fan gets one backing ow
  const fan=hub.patch.map((p,i)=>[[hub.x,hub.y,hub.z],p,hub.patch[(i+1)%hub.patch.length]]),newTri=tri(result.patch);let count=0,minGap=Infinity,maxGap=0;
  for(let x=hub.x-14;x<=hub.x+14;x+=.5)for(let z=hub.z-14;z<=hub.z+14;z+=.5){const road=fan.map(t=>triangleHeightAt(...t,x,z)).filter(Number.isFinite);if(!road.length)continue;const support=newTri.map(t=>triangleHeightAt(...t,x,z)).filter(Number.isFinite);assert.ok(support.length,'missing fan backing');const gap=Math.max(...road)-Math.max(...support);minGap=Math.min(minGap,gap);maxGap=Math.max(maxGap,gap);assert.ok(gap>=.104&&gap<=.106,`gap ${gap}`);count++;}
  assert.ok(count>400);
+ const cap=result.heightAt(hub.x,hub.z),vertical=dy=>[[hub.x-.2,cap+dy,hub.z-.2,0,0,.61,.55,.44],[hub.x+.2,cap+dy,hub.z-.2,1,0,.44,.53,.32],[hub.x,cap+dy,hub.z+.2,.5,1,.54,.54,.39]];
+ const high=vertical(.08),low=vertical(-.08),mixed=vertical(0);mixed[0][1]-=.12;mixed[1][1]+=.12;
+ assert.equal(result.clipVergeTriangle(high)[0],high);assert.equal(result.clipVergeTriangle(low).length,0);
+ const fragments=result.clipVergeTriangle(mixed),survives=fragments.reduce((sum,p)=>sum+p.slice(1,-1).reduce((n,v,i)=>n+a(p[0],v,p[i+2]),0),0);
+ assert.ok(survives>0&&survives<a(...mixed));assert.ok(fragments.flat().every(p=>p.length===8&&p.every(Number.isFinite)&&p[1]>=cap-.004));
+ assert.ok(result.vergeProfile.length===result.patch.positions.length/3*4&&result.vergeProfile.every(Number.isFinite));
+ const strip=Array.from([...mixed,...high]),pos=strip.flatMap(p=>p.slice(0,3)),uv=strip.flatMap(p=>p.slice(3,5)),colors=strip.flatMap(p=>p.slice(5,8)),indices=[0,1,2,3,4,5],id='scenicloop-'+area+'-0';
+ assert.equal(result.clipVergeGeometry('foreign',pos,uv,colors,indices),null);assert.equal(pos.length,18);
+ const clipped=result.clipVergeGeometry(id,pos,uv,colors,indices);assert.ok(clipped&&clipped.changed===1&&clipped.removed===0);assert.deepEqual(clipped.indices.slice(-3),[3,4,5]);assert.ok(pos.length>18&&pos.every(Number.isFinite)&&uv.every(Number.isFinite)&&colors.every(Number.isFinite));
  // The physical generic roadside candidates at these exact junctions were
  // rooted in the old ground; retain their source location only off pavement.
  let adjusted=0,unsafe=0;
@@ -29,4 +38,4 @@ for(const area of ['azure','crown'])test(`${area}: exact fan gets one backing ow
  console.log({area,count,minGap,maxGap,checked,maxOverlap,...result.stats});
 });
 
-test('backing remains private test-trainer QA and uses the existing earth-support renderer',async()=>{const {readFile}=await import('node:fs/promises');const page=await readFile(new URL('../ride.html',import.meta.url),'utf8');assert.match(page,/swiftBackingArea=testTrainerEnabled\?localTestParams\?\.get\('qaSwiftFanBacking'\):null/);assert.match(page,/supports=candidate\.supports/);assert.match(page,/for\(const support of supports\)/);});
+test('backing remains private test-trainer QA and uses the existing earth-support renderer',async()=>{const {readFile}=await import('node:fs/promises');const page=await readFile(new URL('../ride.html',import.meta.url),'utf8');assert.match(page,/swiftBackingArea=testTrainerEnabled\?localTestParams\?\.get\('qaSwiftFanBacking'\):null/);assert.match(page,/supports=candidate\.supports/);assert.match(page,/for\(const support of supports\)/);assert.match(page,/swiftFanVergeMesh\.material=worldVergeMaterial/);assert.match(page,/swiftFanVergeClip\?\.\(segment\.id,p,u,c,inds\)/);});

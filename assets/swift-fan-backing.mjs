@@ -47,6 +47,28 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
  // spline or a nearest-road estimate. Only this patch affects legacy props.
  const actual=[];for(let i=0;i<patch.indices.length;i+=3)actual.push([0,1,2].map(j=>{const k=patch.indices[i+j]*3;return [...patch.positions.slice(k,k+3)];}));
  const heightAt=(x,z)=>{let y;for(const t of actual){const h=triangleHeightAt(...t,x,z);if(Number.isFinite(h))y=y===undefined?h:Math.max(y,h);}return y;};
+ // Existing road-verge material has a gravel-to-grass coordinate measured
+ // outward from the pavement; retain its shared shader instead of tinting soil.
+ function nearestBoundary(x,z){let best={distance:Infinity},along=0;for(let i=0;i<original.length;i++){const a=original[i],b=original[(i+1)%original.length],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(len*len||1))),px=a[0]+t*dx,pz=a[2]+t*dz,d=Math.hypot(x-px,z-pz);if(d<best.distance)best={distance:d,along:along+t*len,x:px,z:pz};along+=len;}return best;}
+ const vergeProfile=new Float32Array(patch.positions.length/3*4);
+ const fanTriangles=original.map((p,i)=>[[hub.x,hub.y,hub.z],p,original[(i+1)%original.length]]);
+ for(let i=0;i<patch.positions.length;i+=3){const x=patch.positions[i],z=patch.positions[i+2],b=nearestBoundary(x,z),distance=fanTriangles.some(t=>Number.isFinite(triangleHeightAt(...t,x,z)))?0:b.distance,gravel=.56+.12*Math.sin(b.x*.043+b.z*.031)+.10*Math.sin(b.x*.111-b.z*.071);vergeProfile.set([distance,b.along,gravel,Math.max(maxReach,distance)],i/3*4);}
+ // The old shoulder skin may pass over this new structural bank. Keep the
+ // part above it, clip only where our exact support plane reaches the top;
+ // never retain near-coplanar overlapping visual faces or cut full triangles.
+ const actualBoxes=actual.map(box),patchBox=box(footprint),PLANE_EPS=.002;
+ function planeHeight(t,x,z){const [a,b,c]=t,d=area(a,b,c),p=[x,0,z];if(Math.abs(d)<EPS)return NaN;return a[1]+(b[1]-a[1])*area(a,p,c)/d+(c[1]-a[1])*area(a,b,p)/d;}
+ function clipVergeTriangle(strip){const bb=box(strip);if(!overlap(bb,patchBox)||Math.abs(area(...strip))<EPS)return [strip];let fragments=[strip];
+  for(let i=0;i<actual.length;i++){if(!overlap(bb,actualBoxes[i]))continue;const t=actual[i],poly=[];
+   for(let j=0;j<3;j++){const a=t[j],b=t[(j+1)%3],da=a[1]-planeHeight(strip,a[0],a[2])+PLANE_EPS,db=b[1]-planeHeight(strip,b[0],b[2])+PLANE_EPS;if(da>=0)poly.push(a);if((da>=0)!==(db>=0)){const f=da/(da-db);poly.push(a.map((x,k)=>x+(b[k]-x)*f));}}
+   for(let k=1;k+1<poly.length;k++)fragments=fragments.flatMap(p=>subtractPavementTriangle(p,[poly[0],poly[k],poly[k+1]],false));if(!fragments.length)break;
+  }return fragments;
+ }
+ function clipVergeGeometry(id,positions,uv,colors,indices){if(!ids.has(id)||!indices.length)return null;let changed=0,removed=0;const out=[];
+  for(let i=0;i<indices.length;i+=3){const ids=indices.slice(i,i+3),t=ids.map(k=>[...positions.slice(3*k,3*k+3),...uv.slice(2*k,2*k+2),...colors.slice(3*k,3*k+3)]),fragments=clipVergeTriangle(t);if(fragments.length===1&&fragments[0]===t){out.push(...ids);continue;}changed++;if(!fragments.length)removed++;
+   for(const p of fragments){const first=positions.length/3;for(const q of p){positions.push(...q.slice(0,3));uv.push(...q.slice(3,5));colors.push(...q.slice(5,8));}for(let j=1;j+1<p.length;j++)out.push(first,first+j,first+j+1);}
+  }return changed?{indices:out,changed,removed}:null;
+ }
  const pavement=original.map((p,i)=>[[hub.x,hub.y,hub.z],p,original[(i+1)%original.length]]);
  function vergeContact(x,z,radius=.13,maxRelief=.22){
   if(Math.hypot(x-hub.x,z-hub.z)>R||!Number.isFinite(heightAt(x,z)))return undefined;
@@ -69,5 +91,5 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
   for(let shift=.25;shift<=2;shift+=.25){const px=x+dx*shift,pz=z+dz*shift,c=vergeContact(px,pz);if(c)return {...c,x:px,z:pz,shift};}
   return null;
  }
- return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,roadsideContact,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
+ return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,roadsideContact,vergeProfile,clipVergeTriangle,clipVergeGeometry,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
 }
