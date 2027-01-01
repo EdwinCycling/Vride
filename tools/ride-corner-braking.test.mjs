@@ -126,6 +126,18 @@ test('braking is gradual even on a steep descent',()=>{
   assert.ok(braking.length>0,'a fast sharp approach still brakes');
   assert.ok(braking.every(f=>f.net<=1.7),`peak net deceleration ${Math.max(...braking.map(f=>f.net)).toFixed(2)} m/s²`);
 });
+test('the former high-speed boundary distinguishes coasting from actual braking',()=>{
+  const dt=.05, previous=15;
+  const coasting=previous-1.8*dt;
+  const noTrim=trimRideCornerSpeed(coasting,6,dt,-1.8);
+  assert.equal(noTrim,coasting);
+  assert.equal(cornerBrakeDeceleration(previous,coasting,noTrim,dt),0);
+  const free=previous-.4*dt;
+  const limited=trimRideCornerSpeed(free,6,dt,-.4);
+  assert.ok(limited<free);
+  assert.ok(Math.abs((previous-limited)/dt-1.6)<1e-8);
+  assert.ok(cornerBrakeDeceleration(previous,free,limited,dt)>.25);
+});
 test('holding speed in a bend does not announce a new braking action',()=>{
   const path=circularBend(20,Math.PI/2),planner=createCornerBrakePlanner(path);
   const target=limitingCornerPlan(planner.plansAt(105,12),105).plan.targetSpeed;
