@@ -22,6 +22,7 @@ try {
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/icon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/icon-180.png">
+<link rel="stylesheet" href="/assets/power-meter-controls.css?v=1">
 <style>
   .icsa-home{position:fixed;left:18px;top:16px;z-index:8;display:flex;align-items:center;gap:7px;color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-shadow:0 1px 8px #0008}
   .icsa-home img{width:30px;height:30px}
@@ -1731,6 +1732,7 @@ if(window.__vrideIndoorReload) {
                 <label class="trainer-auto-connect device-note"><input id="autoReconnectTrainer" type="checkbox"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label>
           <small class="device-note" id="trainerAutoReconnectNote">Uses Bluetooth access already approved in this browser. Vride checks for your saved trainer while this tab is open.</small>
                 <div class="indoor-heart-row"><button type="button" class="secondary wide" id="landingHeartRate">Connect heart-rate sensor</button><div class="device-status" id="heartRateConnectionStatus">Heart-rate sensor not connected</div></div>
+                <div data-power-meter-controls></div>
                 <button type="button" class="secondary wide" id="landingOpenSettings">Instellingen</button>
                 <details class="setup-more"><summary>Meer apparaatopties</summary>
           <button class="secondary wide" id="landingRoadFeel" title="Experimental Tacx NEO proprietary Road Feel protocol">Tacx Road Feel: off</button>
@@ -1931,7 +1933,7 @@ if(window.__vrideIndoorReload) {
       <section class="settings-tab-panel active" id="panelDevices" role="tabpanel" aria-labelledby="tabDevices" data-settings-panel="devices">
         <div class="device-settings-layout">
           <div class="device-settings-column">
-          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div>
+          <div class="settings-group"><h3>Connected devices</h3><button id="settingsTrainer">Connect trainer</button><button id="settingsHeartRate">Connect heart-rate sensor</button><div data-power-meter-controls></div><label class="trainer-auto-connect"><input id="autoReconnectTrainerSettings" type="checkbox" aria-describedby="trainerAutoReconnectSettingsNote"><span data-i18n="Automatically reconnect to last trainer">Automatically reconnect to last trainer</span></label><p class="device-note" id="trainerAutoReconnectSettingsNote"></p><div id="deviceInventory"></div>
             <details id="rideDiagnosticToggle"><summary data-i18n="Ride diagnostics">Ride diagnostics</summary><button id="copyRideDiagnostic" type="button" data-i18n="Copy diagnostics">Copy diagnostics</button><textarea id="rideDiagnosticReport" aria-label="Ride diagnostics" readonly rows="8" style="width:100%;font:11px monospace"></textarea></details></div>
           <div class="settings-group"><h3>Sensor measurement</h3><label>Wheel circumference mm <input id="wheelSetting" type="number" min="1000" max="3000" step="1"></label><p class="device-note">Only used when a sensor reports wheel revolutions instead of speed.</p></div>
           </div>
@@ -2308,7 +2310,10 @@ import {createArchiveHistory} from './assets/durable-history-controller.mjs?v=1'
 import {RIDE_KEY, readRideList, mergeRideLists, saveRide, writeCheckpoint, readCheckpoints, removeCheckpoint, checkpointIsRecent} from './assets/vride-history-store.mjs';
 import {mountVrideHistory} from './assets/vride-history-ui.mjs?v=2';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
-import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue} from './assets/native-evidence-live-bridge.mjs';
+import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue,decodeNativeGattPower} from './assets/native-evidence-live-bridge.mjs?v=2';
+import {createRidePowerSource} from './assets/ride-power-source.mjs?v=1';
+import {createBluetoothPowerMeters,decodeCyclingPowerMeasurement} from './assets/bluetooth-power-meters.mjs?v=1';
+import {mountPowerMeterControls} from './assets/power-meter-controls.mjs?v=1';
 import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/strava-original-detail-store.mjs?v=3';
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
@@ -9875,7 +9880,62 @@ addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.me
 const FTMS = 0x1826, FTMS_POINT = 0x2AD9;          // service, and its Fitness Machine Control Point
 const OP_CONTROL = 0x00, OP_SIM = 0x11, OP_REPLY = 0x80, OP_OK = 0x01;
 const bike = { dev: null, known: null, point: null, tacxPoint: null, tacxSlope: null, busy: false, gradeAcknowledgedAt: null, sent: 0, sentCrr: -1, sentWind: NaN, sentRoadFeel: -1, at: 0, fails: 0, timer: 0, tries: 0, capabilities: [] };
-const nativeEvidenceCapture=createNativeEvidenceCapture({now:()=>performance.now(),getOwner:()=>window.vrideAccountUid??null,getDevice:()=>bike.dev,getSensorDevice:kind=>kind==='heartRate'?heartDevice.dev:bike.dev,sensorEnabled:()=>SENSOR_EVIDENCE_RELEASE_ENABLED,disabled:()=>PRIVATE_SOURCE_QA||testTrainerEnabled});
+const ridePowerSources=createRidePowerSource(), powerSubscriptions=new WeakMap();
+let selectedRidePower=null, powerEvidenceDevice=null, powerEvidenceToken=null, trainerPowerTokens=null;
+let powerMeterControls=[], powerMeterUiSignature='';
+const nativeEvidenceCapture=createNativeEvidenceCapture({now:()=>performance.now(),getOwner:()=>window.vrideAccountUid??null,getDevice:()=>powerEvidenceDevice,getSensorDevice:kind=>kind==='heartRate'?heartDevice.dev:bike.dev,sensorEnabled:()=>SENSOR_EVIDENCE_RELEASE_ENABLED,disabled:()=>PRIVATE_SOURCE_QA||testTrainerEnabled});
+const powerMeters=createBluetoothPowerMeters({bluetooth:()=>navigator.bluetooth,storage:localStorage,
+  disabled:()=>PRIVATE_SOURCE_QA||testTrainerEnabled,
+  isTrainer:id=>bike.dev?.id===id||bike.known?.id===id||lastTrainer()?.id===id,
+  onConnect:(role,token,device,characteristic)=>registerRidePower(`meter:${role}`,token,{device,characteristic,protocol:'cps',source:'power-meter'}),
+  onSample:(role,token,measurement,at,event)=>observeRidePower(`meter:${role}`,token,measurement.watts,at,measurement.balance,event),
+  onDisconnect:(role,token)=>{ridePowerSources.disconnect(`meter:${role}`,token);syncRidePower();},
+  onState:()=>refreshPowerMeterControls()
+});
+ridePowerSources.setMode(powerMeters.snapshot().mode);
+function registerRidePower(channel,token,subscription={}) {
+  ridePowerSources.connect(channel,token,subscription.device?.name||'');
+  powerSubscriptions.set(token,subscription);
+}
+function observeRidePower(channel,token,watts,at,balance=null,event=null) {
+  if (!ridePowerSources.observe(channel,token,watts,at,balance)) return;
+  syncRidePower(at);
+  if (selectedRidePower?.token===token && powerEvidenceToken) nativeEvidenceCapture.packet(powerEvidenceToken,event);
+}
+function syncRidePower(now=performance.now()) {
+  const selected=bike.dev?.gatt?.connected?ridePowerSources.read(now):null;
+  const changed=selected?.token!==selectedRidePower?.token;
+  if (changed) {
+    if(powerEvidenceDevice) nativeEvidenceCapture.disconnectPower(powerEvidenceDevice);
+    powerEvidenceDevice=null; powerEvidenceToken=null;
+    const subscription=selected && powerSubscriptions.get(selected.token);
+    // A split total combines two notifications, so it is recorded in ride
+    // samples but is not presented as a single verified GATT power event.
+    if(subscription?.characteristic) {
+      powerEvidenceDevice=subscription.device;
+      powerEvidenceToken=nativeEvidenceCapture.bindConnection(subscription);
+    }
+    warmupPowerConnection=selected?.token??null;
+    warmupPowerGate.connect(warmupPowerConnection);
+  }
+  selectedRidePower=selected;
+  telemetry.trainerPowerSeen=!!selected;
+  telemetry.wattsAt=selected?.at??-Infinity;
+  telemetry.live.power=selected?.watts??0;
+  telemetry.live.balance=selected?.balance??null;
+  telemetry.sources.power=selected?.name||(selected?.source==='meter:pair'?'Left + right power sensors':selected?.source?.startsWith('meter:')?'External power meter':selected?'Trainer power':null);
+  setTarget(telemetry.live.power);
+  if(selected) recordWarmupPower(bike.dev,selected.token,selected.watts,selected.at);
+  if(changed) for(const control of powerMeterControls) control.render();
+  return selected;
+}
+function refreshPowerMeterControls() {
+  if(ridePowerSources.setMode(powerMeters.snapshot().mode)) syncRidePower();
+  for(const control of powerMeterControls) control.render();
+  const snapshot=powerMeters.snapshot();
+  const signature=JSON.stringify([snapshot.mode,Object.values(snapshot.slots).map(s=>[s.status,s.name,s.saved])]);
+  if(signature!==powerMeterUiSignature) {powerMeterUiSignature=signature;updateDeviceInventory();}
+}
 window.addEventListener('vride-auth-state-changing',()=>nativeEvidenceCapture.clear());
 const WIND_MPS = [0, 1, 3, 5, 7, 10, 12, 15];
 const WIND_CHOICES = ['north', 'east', 'south', 'west'];
@@ -10915,13 +10975,21 @@ function updateDeviceInventory() {
   const trainerLabel = trainerButtonLabel();
   const trainerStatus = bike.dev ? rideUiText('Trainer connected')
     : trainerAutoMessage || rideUiText(savedTrainer ? 'Saved trainer not connected' : 'Trainer not connected');
+  const trainerReading=ridePowerSources.fresh('trainer:cps',performance.now())||ridePowerSources.fresh('trainer:ftms',performance.now());
+  const meterSnapshot=powerMeters.snapshot();
+  const meterRows=(meterSnapshot.mode==='split'?['left','right']:['total']).filter(role=>meterSnapshot.slots[role].saved).map(role=>{
+    const slot=meterSnapshot.slots[role];
+    return [rideUiText(role==='left'?'Left power sensor':role==='right'?'Right power sensor':'Power meter'),slot.name||rideUiText('Not paired'),slot.status==='connected',rideUiText(slot.status==='connected'?'Connected':'Disconnected')];
+  });
   const rows = [
     [rideUiText('Trainer'), bike.dev?.name || savedTrainer?.name || rideUiText('Not paired'), !!bike.dev, bike.dev ? fmt('power: {power} W · grade: {grade}% · FTMS: {ftms} · Tacx: {tacx}', { power: Math.round(st.power), grade: grade.toFixed(1), ftms: bike.point ? 'yes' : 'no', tacx: bike.tacxPoint ? 'yes' : 'no' }) : trainerAutoMessage || rideUiText(autoReconnectEnabled() ? 'Automatic reconnect is enabled in this browser.' : 'Automatic reconnect is off.')],
     ['Heart rate', heartDevice.dev?.name || lastHeartDevice()?.name || 'Not paired', !!heartDevice.dev, heartDevice.dev ? fmt('HR: {hr} bpm · contact: {contact} · battery: {battery}%', { hr: telemetry.live.heartRate ?? '—', contact: heartDevice.contact ?? 'unknown', battery: heartDevice.battery ?? '—' }) : 'Heart Rate service'],
+    ...meterRows,
     ['Telemetry', 'Live and derived data', bike.dev || heartDevice.dev, fmt('power {power} · speed {speed} · cadence {cadence} · HR {hr}', { power: telemetry.sources.power || '—', speed: telemetry.sources.speed || '—', cadence: telemetry.sources.cadence || '—', hr: telemetry.sources.heartRate || '—' })]
   ];
+  const escapeDeviceText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $('deviceInventory').innerHTML = rows.map(([type, name, live, detail]) =>
-    `<div><span class="status-dot${live ? ' live' : ''}"></span><b>${type}:</b> ${name}<br><span>${detail}</span></div>`).join('');
+    `<div><span class="status-dot${live ? ' live' : ''}"></span><b>${escapeDeviceText(type)}:</b> ${escapeDeviceText(name)}<br><span>${escapeDeviceText(detail)}</span></div>`).join('');
   $('landingTrainer').textContent = trainerLabel;
   $('landingHeartRate').textContent = heartDevice.dev ? `Heart rate connected · ${telemetry.live.heartRate ?? '—'} bpm` : (lastHeartDevice() ? 'Reconnect heart-rate sensor' : 'Connect heart-rate sensor');
   $('trainerConnectionStatus').textContent = trainerStatus;
@@ -10929,7 +10997,7 @@ function updateDeviceInventory() {
   $('trainerConnectionStatus').classList.toggle('looking', !bike.dev && autoReconnectEnabled() && canReconnectSavedTrainer());
   $('trainerReady').hidden = !bike.dev;
   $('trainerReady').querySelector('strong').textContent = `Trainer ready${personalizedName() ? `, ${personalizedName()}` : ''} — let’s ride`;
-  $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'} · ${Math.round(st.power)} W power${(bike.point || bike.tacxSlope) ? ' · gradient control ready' : ''}` : '';
+  $('trainerReadyDetail').textContent = bike.dev ? `${bike.dev.name || 'Smart trainer'}${trainerReading?` · ${Math.round(trainerReading.watts)} W` : ''}${(bike.point || bike.tacxSlope) ? ' · gradient control ready' : ''}` : '';
   $('startRide').textContent = startRideLabel(!!bike.dev);
   $('startRide').classList.toggle('is-ready', !!bike.dev?.gatt?.connected);
   refreshIndoorPreparationDevices();
@@ -14299,17 +14367,15 @@ const btLabel = () => {
 };
 if (testTrainerEnabled) {
   bike.dev = { name: 'ICSA local test trainer', gatt: { connected: true, disconnect() {} } };
-  warmupPowerConnection={};warmupPowerGate.connect(warmupPowerConnection);
-  telemetry.trainerPowerSeen = true;
-  telemetry.sources.power = bike.dev.name;
+  const testPowerToken={};
+  registerRidePower('trainer:cps',testPowerToken,{device:bike.dev});
   let localWarmupCadence=76;
   const driveLocalTestTrainer = () => {
     const active = !!window.icsaActivity && (!window.icsaActivity.paused || window.icsaActivity.cooldownActive);
     const sampleWarmup = waitingForPedalStart && localTestParams?.get('testWarmup')==='1';
     const time = performance.now() / 1000;
-    telemetry.wattsAt = performance.now();
-  telemetry.live.power = sampleWarmup ? 115 : active ? (localTestPowerOverride ?? Math.round(175 + 22 * Math.sin(time / 3))) : 0;
-    recordWarmupPower(bike.dev,warmupPowerConnection,telemetry.live.power,telemetry.wattsAt);
+    const watts=sampleWarmup ? 115 : active ? (localTestPowerOverride ?? Math.round(175 + 22 * Math.sin(time / 3))) : 0;
+    observeRidePower('trainer:cps',testPowerToken,watts,performance.now());
     telemetry.live.cadence = sampleWarmup ? localWarmupCadence : active ? (localTestCadenceOverride ?? Math.round(82 + 4 * Math.sin(time / 5))) : 0;
     recordWarmupCadence(telemetry.live.cadence);if(sampleWarmup)telemetry.sources.cadence='Local test cadence';
     telemetry.hrAt = performance.now();
@@ -14321,13 +14387,12 @@ if (testTrainerEnabled) {
   window.__icsaStopTestTrainer = () => {
     clearInterval(testTrainerTimer);
     sessionStorage.removeItem('icsa-test-trainer');
-    telemetry.trainerPowerSeen = false;
-    telemetry.live.power = 0;
+    ridePowerSources.disconnect('trainer:cps',testPowerToken);
     telemetry.live.cadence = null;recordWarmupCadence(null);delete window.__icsaSetWarmupTestCadence;
     telemetry.live.heartRate = null;
     st.target = 0;
     bike.dev = null;
-    warmupPowerConnection=null;warmupPowerGate.connect(null);
+    syncRidePower();
     btLabel();
   };
   const testTrainerTimer = setInterval(driveLocalTestTrainer, 500);
@@ -14484,17 +14549,11 @@ function parseHeartRate(value) {
   telemetry.sources.heartRate = heartDevice.dev?.name || 'Heart Rate service';
 }
 
-function parseCyclingPower(value,device,connection) {
+function parseCyclingPower(value) {
   const flags = value.getUint16(0, true);
-  telemetry.wattsAt = performance.now();
-  telemetry.live.power = value.getInt16(2, true);
-  recordWarmupPower(device,connection,telemetry.live.power,telemetry.wattsAt);
-  telemetry.trainerPowerSeen = true;
-  setTarget(telemetry.live.power);
   let offset = 4;
   if (flags & 1) {
-    const balance = value.getUint8(offset) / 2;
-    telemetry.live.balance = (flags & 2) ? balance : 100 - balance;
+    value.getUint8(offset);
     offset += 1;
   }
   if (flags & 4) offset += 2;
@@ -14530,11 +14589,9 @@ function parseCyclingPower(value,device,connection) {
   if (flags & 512) offset += 2;
   if (flags & 1024) offset += 2;
   if ((flags & 2048) && offset + 1 < value.byteLength) telemetry.live.deviceEnergy = value.getUint16(offset, true);
-  telemetry.sources.power = bike.dev?.name || 'Cycling Power';
-
 }
 
-async function parseIndoorBikeData(value,device,connection) {
+function parseIndoorBikeData(value) {
   const flags = value.getUint16(0, true);
   let offset = 2;
   const read16 = () => { const result = value.getUint16(offset, true); offset += 2; return result; };
@@ -14545,13 +14602,8 @@ async function parseIndoorBikeData(value,device,connection) {
   if (flags & 16) offset += 3;
   if (flags & 32) read16();
   if (flags & 64) {
-    const power = value.getInt16(offset, true);
+    value.getInt16(offset, true);
     offset += 2;
-    telemetry.wattsAt = performance.now();
-  telemetry.live.power = power;
-    recordWarmupPower(device,connection,telemetry.live.power,telemetry.wattsAt);
-    telemetry.trainerPowerSeen = true;
-    setTarget(power);
   }
   if (flags & 128) read16();
   if (flags & 256) offset += 5;
@@ -14564,7 +14616,6 @@ async function parseIndoorBikeData(value,device,connection) {
   if (flags & 1024) offset += 1;
   if (flags & 2048) offset += 2;
   if (flags & 4096) offset += 2;
-  telemetry.sources.power = bike.dev?.name || 'FTMS';
   if (telemetry.live.trainerSpeed != null) telemetry.sources.trainerSpeed = 'FTMS Indoor Bike';
 }
 
@@ -14621,21 +14672,24 @@ const watched = new WeakSet();
 
 // connect to one trainer and start reading its power (and sending gradient, if it allows)
 async function useTrainer(dev) {
-  const warmupConnection={};
   if (PRIVATE_SOURCE_QA) throw new Error('Trainer connection is disabled on this private route QA page.');
+  if (powerMeters.hasDevice(dev.id)) throw new Error('Select the trainer, not the external power meter.');
+  const cpsPowerToken={}, ftmsPowerToken={};
   let server;
   try { server = await within(dev.gatt.connect(), 8000); }
   catch (err) { try { dev.gatt.disconnect(); } catch {} throw err; }
-  let powerStarted = false, cpsCharacteristic=null, ftmsCharacteristic=null, cpsEvidenceToken=null, ftmsEvidenceToken=null,ftmsSensorToken=null;
+  let powerStarted = false, cpsCharacteristic=null, ftmsCharacteristic=null,ftmsSensorToken=null;
   try {
     const svc = await server.getPrimaryService('cycling_power');
     const ch = await svc.getCharacteristic('cycling_power_measurement');
     await ch.startNotifications();
     cpsCharacteristic=ch;
     ch.addEventListener('characteristicvaluechanged', e => {
-      nativeEvidenceCapture.packet(cpsEvidenceToken,e);
+      const measurement=decodeCyclingPowerMeasurement(e.target.value);
+      if(!measurement) return;
       st.trainer = true;
-      parseCyclingPower(e.target.value,dev,warmupConnection);
+      observeRidePower('trainer:cps',cpsPowerToken,measurement.watts,performance.now(),measurement.balance,e);
+      try {parseCyclingPower(e.target.value);} catch {}
     });
     powerStarted = true;
   } catch {}
@@ -14644,22 +14698,29 @@ async function useTrainer(dev) {
     await indoor.startNotifications();
     ftmsCharacteristic=indoor;
     indoor.addEventListener('characteristicvaluechanged', event => {
-      nativeEvidenceCapture.packet(ftmsEvidenceToken,event);
       nativeEvidenceCapture.sensorPacket('cadence',ftmsSensorToken,event);
       st.trainer = true;
-      parseIndoorBikeData(event.target.value,dev,warmupConnection);
+      const watts=decodeNativeGattPower('ftms',event.target.value);
+      if(watts!==null) observeRidePower('trainer:ftms',ftmsPowerToken,watts,performance.now(),null,event);
+      try {parseIndoorBikeData(event.target.value);} catch {}
     });
     powerStarted = true;
   } catch {}
   traceRide('telemetry',{phase:powerStarted?'subscribed':'unavailable'});
-  if (!powerStarted) throw new Error('Trainer exposes no readable Cycling Power or FTMS telemetry');
+  if (!powerStarted) {try{dev.gatt.disconnect();}catch{} throw new Error('Trainer exposes no readable Cycling Power or FTMS telemetry');}
   if (!watched.has(dev)) {
     watched.add(dev);
     dev.addEventListener('gattserverdisconnected', () => {
       nativeEvidenceCapture.disconnect(dev);
+      if(bike.dev!==dev) return;
       traceRide('bluetooth-disconnected');
-      if(bike.dev===dev){warmupPowerConnection=null;warmupPowerGate.connect(null);}
+      if(trainerPowerTokens?.device===dev){
+        ridePowerSources.disconnect('trainer:cps',trainerPowerTokens.cps);
+        ridePowerSources.disconnect('trainer:ftms',trainerPowerTokens.ftms);
+        trainerPowerTokens=null;
+      }
       st.trainer = false; clearInterval(bike.timer); bike.dev = bike.point = bike.tacxPoint = bike.tacxSlope = null;
+      syncRidePower();
       stopAutoTrainerRetry();
       trainerAutoMessage = rideUiText(autoReconnectEnabled() ? 'Trainer disconnected. Reconnecting…' : 'Trainer disconnected.');
       btLabel();
@@ -14667,10 +14728,10 @@ async function useTrainer(dev) {
     });
   }
   bike.dev = bike.known = dev; bike.tries = 0; $('bt').title = dev.name || '';
-  warmupPowerConnection=warmupConnection;warmupPowerGate.connect(warmupConnection);
-  // One selected power channel per actual GATT subscription; duplicate FTMS/CPS notifications are not combined.
-  if(cpsCharacteristic)cpsEvidenceToken=nativeEvidenceCapture.bindConnection({device:dev,protocol:'cps',characteristic:cpsCharacteristic});
-  else if(ftmsCharacteristic)ftmsEvidenceToken=nativeEvidenceCapture.bindConnection({device:dev,protocol:'ftms',characteristic:ftmsCharacteristic});
+  trainerPowerTokens={device:dev,cps:cpsPowerToken,ftms:ftmsPowerToken};
+  if(cpsCharacteristic)registerRidePower('trainer:cps',cpsPowerToken,{device:dev,protocol:'cps',characteristic:cpsCharacteristic});
+  if(ftmsCharacteristic)registerRidePower('trainer:ftms',ftmsPowerToken,{device:dev,protocol:'ftms',characteristic:ftmsCharacteristic});
+  syncRidePower();
   if(ftmsCharacteristic)ftmsSensorToken=nativeEvidenceCapture.bindSensorConnection({kind:'cadence',device:dev,characteristic:ftmsCharacteristic});
   trainerAutoMessage = '';
   try { localStorage.setItem(TRAINER_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch {}
@@ -14759,7 +14820,7 @@ async function knownTrainers() {
   if (navigator.bluetooth.getDevices) {
     try { for (const d of await navigator.bluetooth.getDevices()) if (!list.includes(d)) (last && d.id === last.id ? list.unshift(d) : list.push(d)); } catch {}
   }
-  return list;
+  return list.filter(device=>!powerMeters.hasDevice(device.id)&&device.id!==lastHeartDevice()?.id);
 }
 
 function stopAutoTrainerRetry() {
@@ -14871,6 +14932,7 @@ $('bt').addEventListener('click', async () => {
       filters: [{ services: ['cycling_power'] }, { services: [FTMS] }, { services: [TACX_SERVICE] }, { namePrefix: 'Tacx' }],
       optionalServices: ['cycling_power', FTMS, TACX_SERVICE]
     });
+    if(powerMeters.hasDevice(dev.id)) {trainerAutoMessage=rideUiText('Choose the trainer, not the external power meter.');updateDeviceInventory();return;}
     traceRide('bluetooth-picked');
     $('bt').textContent = 'Connecting…';
     bike.known = dev;
@@ -14898,6 +14960,17 @@ $('settingsTrainer').onclick = () => {
   if (bike.dev?.gatt?.connected) { updateDeviceInventory(); return; }
   $('bt').click();
 };
+powerMeterControls=[...document.querySelectorAll('[data-power-meter-controls]')].map(host=>mountPowerMeterControls(host,{
+  meters:powerMeters,translate:rideUiText,bluetoothAvailable:()=>!!navigator.bluetooth&&!PRIVATE_SOURCE_QA&&!testTrainerEnabled,
+  getSelected:()=>selectedRidePower
+}));
+refreshPowerMeterControls();
+document.addEventListener('icsa:languagechange',()=>powerMeterControls.forEach(control=>control.render()));
+// Re-evaluate freshness even when a meter stops notifying. A fresh trainer
+// reading takes over automatically; stale readings never keep the ride moving.
+setInterval(()=>syncRidePower(),250);
+setInterval(()=>{for(const control of powerMeterControls)control.render();},1000);
+if(!PRIVATE_SOURCE_QA&&!testTrainerEnabled) void powerMeters.restore();
 btLabel();
 if(PRIVATE_SOURCE_QA){$('bt').disabled=true;$('bt').title='Private source QA route: trainer resistance disabled';setHills(0);}
 else setHills(HILLS * 100);
