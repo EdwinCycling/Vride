@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v587';
+const CACHE = 'icsa-shell-v588';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -613,6 +613,7 @@ const SHELL = [
   '/assets/track-lap-ui.js',
   '/assets/track-lap.css',
   '/assets/graphics-settings.js?v=1',
+  '/assets/auto-graphics-detail.mjs?v=1',
   '/assets/activity-analysis-chart.js?v=4',
   '/assets/activity-detail-dashboard.js?v=8',
   '/assets/activity-detail-intervals.mjs?v=1',
@@ -890,6 +891,7 @@ const SHELL = [
 
 // Install the app shell promptly. Route geometry and other large assets are cached as used.
 const CORE_SHELL = [
+  '/assets/graphics-settings.js?v=1', '/assets/auto-graphics-detail.mjs?v=1',
   '/assets/vride-history-ui.mjs?v=2', '/assets/vride-history-store.mjs',
   '/index.html', '/ride.html', '/account.html', '/remote.html', '/manifest.webmanifest',
   '/assets/ride-view-controls.mjs',

@@ -2206,7 +2206,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);b.visible=a.visible;
     }
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
-    if(Number.isFinite(placement?.detail))nativeWoodlandDetail=placement.detail;
+    if(Number.isFinite(placement?.detail)&&placement.detail!==nativeWoodlandDetail){
+      nativeWoodlandDetail=placement.detail;
+      nearTrees.setDetail(nativeWoodlandDetail,{treeShadowsEnabled:renderer.shadowMap.enabled,composerEnabled:false});
+      treeLayoutChanged=true;
+    }
     placements.setOffset(offset);placements.update(placement,camera);
     // Transfer the original atmosphere only. No cloned clouds, sky or particles.
     // On ownership failure the host renderer gets its objects back before fallback.
