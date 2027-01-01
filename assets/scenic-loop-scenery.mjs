@@ -51,6 +51,13 @@ export function patchScenicMeadowShader(shader){
  if(shader.vertexShader.includes(needle))shader.vertexShader=shader.vertexShader.replace(needle,
   'float meadowCover=1.;\n'+blocks+'\nfloat patchRank=fract(sin(dot(wxz,vec2(12.9898,78.233)))*43758.5453); keep*=smoothstep(patchRank-.04,patchRank+.04,meadowCover);\n'+needle);
 }
+// Only terrestrial trees and palms need dry root soil. Keep submerged rocks,
+// bridge structure and other aquatic scenery unchanged. Use the same authored
+// water extent as the visible water mesh and the actual supplied terrain.
+export function scenicPlantHasDryRoot(p,ground,waterAreas){
+ if(!['pine','leaf','cherry','palm'].includes(p.kind))return true;
+ return !waterAreas.some(w=>((p.x-w.x)/w.rx)**2+((p.z-w.z)/w.rz)**2<1.05&&ground(p.x,p.z)<w.level+.2);
+}
 export function planScenicPlacements(s,ground,near){
  const result=[],occupied=new Map(),cell=32;
  function place(kind,x,z,scale,yaw,hero=false){
@@ -118,7 +125,10 @@ export function planScenicPlacements(s,ground,near){
    }
   }
  }
- return result;
+ // Filter after allocation so all dry placements retain their existing deterministic positions
+ // and occupied slots; nothing is relocated onto a road or another object's space.
+ const waterAreas=scenicWaterAreas();
+ return result.filter(p=>scenicPlantHasDryRoot(p,ground,waterAreas));
 }
 const signStyles={
  snowridge:['SNOWRIDGE','VILLAGE','#493529','#e9dfc4'],
