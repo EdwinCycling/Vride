@@ -54,6 +54,7 @@ export function createVentouxSky(T,scene){
   const mesh=new T.Mesh(new T.SphereGeometry(1,32,16),material);
   mesh.frustumCulled=false;mesh.renderOrder=-1000;scene.add(mesh);
   return {
+    setVisible(value){mesh.visible=!!value;},
     update(time,sun,wind,cloudiness=1,night=0,haze=null){
       uniforms.uTime.value=time;uniforms.uCloudiness.value=cloudiness;uniforms.uNight.value=night;
       if(haze)uniforms.uHaze.value.copy(haze);

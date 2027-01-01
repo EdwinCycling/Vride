@@ -6,7 +6,7 @@ import {addContextWoodland,backgroundGround,updateContextWoodland} from './conte
 import {TRANSITION_METERS} from './terrain-transition.mjs';
 
 // Broad SRTM terrain is background only. Loaded IGN tiles take precedence.
-export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[]){
+export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[],{registerGroundMaterial=null}={}){
   const tileKeys=new Set(tiles.map(t=>Math.floor(t.bounds[0]/1000)+','+Math.floor(t.bounds[1]/1000)));
   const active=new Map(),chunks=new Map(),listeners=[],woodland=[];
   let woodlandX=Infinity,woodlandZ=Infinity,woodlandDetail=null;
@@ -44,7 +44,7 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
     maskWidth=(east-west)/1000;maskHeight=(north-south)/1000;
     mask=new T.DataTexture(new Uint8Array(maskWidth*maskHeight*4),maskWidth,maskHeight,T.RGBAFormat);
     mask.magFilter=mask.minFilter=T.NearestFilter;update();
-    const material=terrainMaterial.clone();
+    const material=terrainMaterial.clone();registerGroundMaterial?.(material);
     const bounds=new T.Vector4(west-origin[0],origin[1]-north,east-west,north-south);
     material.onBeforeCompile=shader=>{
       terrainMaterial.onBeforeCompile(shader);
@@ -125,7 +125,7 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
     }
     scene.add(group);ready=true;woodlandX=Infinity;
     for(const fn of listeners)fn();listeners.length=0;
-    addVentouxHorizon(T,scene,base,origin,terrainMaterial,meta.bounds)
+    addVentouxHorizon(T,scene,base,origin,terrainMaterial,meta.bounds,{registerGroundMaterial})
       .catch(error=>console.warn('Ventoux verre horizon:',error.message));
   }
   load().catch(error=>console.warn('Ventoux achtergrond:',error.message));

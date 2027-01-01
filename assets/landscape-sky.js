@@ -3,9 +3,9 @@
 export const OPEN_SKY_SCATTERING_GLSL=`
 vec3 vrideOpenSkyBase(vec3 d, vec3 sunDirection, out vec3 horizon){
  float e=max(0.,d.y), az=clamp(dot(normalize(d.xz+.0001),normalize(sunDirection.xz))*.5+.5,0.,1.);
- float sun=max(0.,dot(sunDirection,d));float sy=pow(e,.55);
+ float sun=max(0.,dot(sunDirection,d));float sy=pow(e,.48);
  horizon=mix(vec3(1.37,1.55,1.68),vec3(2.12,1.66,1.24),pow(az,4.));
- vec3 sky=mix(horizon,vec3(.26,.65,1.19),smoothstep(.0,.93,sy));
+ vec3 sky=mix(horizon,vec3(.14,.55,1.30),smoothstep(.02,.85,sy));
  sky+=vec3(2.8,1.75,.71)*pow(sun,60.)*.32+vec3(7.5,5.6,3.8)*smoothstep(.99971,.99998,sun);
  return sky;
 }
@@ -15,7 +15,7 @@ vec3 vrideOpenSkyNearGround(vec3 d, vec3 sky, vec3 linearFog){
 `;
 /** Sky colour and horizon. Cloud layers are rendered separately in world space. */
 export function openSkyStrength(wx,night=0){
- const sunlit=Math.max(0,Math.min(1,1-wx.dome*1.22))*Math.max(0,1-wx.paint);
+ const sunlit=Math.max(0,Math.min(1,1-(wx.skyDome??wx.dome)*1.22))*Math.max(0,1-wx.paint);
  return sunlit*(1-Math.max(0,Math.min(1,Number(night)||0)));
 }
 export async function makeOpenSky(THREE,scene,sunDir){
@@ -42,5 +42,5 @@ export async function makeOpenSky(THREE,scene,sunDir){
  layer.frustumCulled=false;layer.renderOrder=1;layer.name='Weather-lit horizon and cloudbanks';scene.add(layer);
  let lastWx={dome:0,paint:0},night=0;
  function applyStrength(){u.uStrength.value=openSkyStrength(lastWx,night);layer.visible=u.uStrength.value>.015;return u.uStrength.value;}
- return{update(farm,wx,time){lastWx=wx;u.uClock.value=time;u.uFarm.value=farm;return applyStrength();},setNight(value){night=value;return applyStrength();}};
+ return{layer,update(farm,wx,time){lastWx=wx;u.uClock.value=time;u.uFarm.value=farm;return applyStrength();},setNight(value){night=value;return applyStrength();}};
 }

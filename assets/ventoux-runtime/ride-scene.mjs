@@ -6,6 +6,7 @@ import {authoredBikeRack,pavedPlacementBlocked} from '../landscape-objects/place
 import {tagPlacement} from '../landscape-objects/placement-engine.mjs';
 import {createCafeFurnitureLibrary} from '../landscape-cafe-furniture.mjs';
 import {createRideHeadlamp,syncRideHeadlamp} from '../ride-headlamp.mjs?v=1';
+import {createSharedSceneSurfaceWeather} from '../shared-scene-surface-weather.mjs?v=1';
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createNearTreeLayer} from '../near-tree-lod.mjs';
@@ -186,6 +187,9 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   grassPhoto.colorSpace=THREE.SRGBColorSpace;
   for(const t of [grassPhoto,grassNormal]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
   const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:surfaces.terrain,bumpMap:surfaces.terrain,bumpScale:.18,roughness:1,side:THREE.DoubleSide});
+  const surfaceWeather=sharedRenderer?createSharedSceneSurfaceWeather():null;
+  if(surfaceWeather){surfaceWeather.register(roadMaterial,"pavement");surfaceWeather.register(pavingMaterial,"pavement");surfaceWeather.register(shoulderMaterial,"ground");surfaceWeather.register(terrainMaterial,"ground");}
+  const registerGroundMaterial=material=>surfaceWeather?.register(material,"ground",{baseMaterial:terrainMaterial});
   terrainMaterial.onBeforeCompile=shader=>{
     shader.uniforms.uLandDetail={value:surfaces.landDetail};
     shader.uniforms.uBedrockPhoto={value:bedrockPhoto};shader.uniforms.uGrassPhoto={value:grassPhoto};shader.uniforms.uGrassNormal={value:grassNormal};
@@ -658,7 +662,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const mastRedMat=new THREE.MeshStandardMaterial({color:0xb84d3e,roughness:.8});
   const mastWhiteMat=new THREE.MeshStandardMaterial({color:0xe9e5d8,roughness:.8});
   const origin=data.origin,step=data.terrain.stepMeters,N=1000/step+1;
-  const context=createTerrainContext(THREE,scene,base,origin,terrainMaterial,data.terrain.tiles);
+  const context=createTerrainContext(THREE,scene,base,origin,terrainMaterial,data.terrain.tiles,{registerGroundMaterial});
   // The mapped terrace meets a gravel forecourt visible in the reference photo.
   // Its outer edge is an interpretation and fades into the surveyed ground.
   const terraceRing=data.features.find(f=>f.osmId==='83907060')?.ring;
@@ -687,7 +691,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     hdOrthoTiles=new Set(data.ortho?.hdTileIds||[]),orthoLoader=new THREE.TextureLoader();
   function tileMaterial(spec,geometry,stride,shade,x0,z0){
     if(!orthoTiles.has(spec.id)&&!shade)return terrainMaterial;
-    const material=terrainMaterial.clone();
+    const material=terrainMaterial.clone();registerGroundMaterial(material);
     const folder=stride===1&&hdOrthoTiles.has(spec.id)?'ortho-hd/':'ortho/';
     const texture=orthoTiles.has(spec.id)?orthoLoader.load(new URL(folder+spec.id+'.webp',base).href):null;
     if(texture){
@@ -906,7 +910,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   for(const e of data.edges)addRoad(e);
   // The mapped arms share a continuous paved surface with rounded corners.
   // A low verge returns the fillet to the graded ground.
-  const junctionMaterial=roadMaterial.clone();
+  const junctionMaterial=roadMaterial.clone();surfaceWeather?.register(junctionMaterial,"pavement",{baseMaterial:roadMaterial});
   junctionMaterial.onBeforeCompile=shader=>{
     roadMaterial.onBeforeCompile(shader);
     shader.fragmentShader=shader.fragmentShader.replace('float edge=smoothstep(.31,.50,abs(vRoadUv.x-.51));','float edge=0.;');
@@ -2152,7 +2156,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const placements=createVentouxPlacements(THREE,scene,{offset:[0,0],tileAt,tiles:loaded,nearest});
   let hostBike=null,localBike=null,bikePairs=[],hostCameraChild=null,cameraPairs=[];
   function renderExternal(hostCamera,bike,offset,lighting={},placement=null){
-    if(!sharedRenderer||!visible)return;
+    if(!sharedRenderer||!visible)return false;
     camera.copy(hostCamera,false);
     camera.far=140000;camera.updateProjectionMatrix();
     camera.position.x-=offset[0];camera.position.z-=offset[1];camera.updateMatrixWorld(true);
@@ -2184,6 +2188,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     if(lighting.hemiSky)hemi.color.copy(lighting.hemiSky);
     if(lighting.hemiGround)hemi.groundColor.copy(lighting.hemiGround).lerp(daylightGround,.45*daylight);
     externalCloudiness=clamp(Number(lighting.cloudiness)||1,0,3);
+    if(surfaceWeather&&lighting.surfaceWeather)surfaceWeather.apply(lighting.surfaceWeather);
     if(Number.isFinite(lighting.fogDensity))scene.fog.density=clamp(lighting.fogDensity*.09,.000012,.00065);
     if(lighting.fogColor){scene.background.copy(lighting.fogColor);scene.fog.color.copy(lighting.fogColor);externalHaze=lighting.fogColor;}
     if(sharedHeadlamp)syncRideHeadlamp(sharedHeadlamp,lighting.headlamp,offset);
@@ -2202,11 +2207,16 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     if(localBike){localBike.position.x-=offset[0];localBike.position.z-=offset[1];}
     if(Number.isFinite(placement?.detail))nativeWoodlandDetail=placement.detail;
     placements.setOffset(offset);placements.update(placement,camera);
-    render(true);
+    // Transfer the original atmosphere only. No cloned clouds, sky or particles.
+    // On ownership failure the host renderer gets its objects back before fallback.
+    const sharedWeather=lighting.weatherPresentation;
+    if(sharedWeather&&!sharedWeather.present(scene,camera,hostCamera)){sky.setVisible(true);return false;}
+    sky.setVisible(!sharedWeather);
+    try{render(true);return true;}catch(error){sharedWeather?.restore();sky.setVisible(true);throw error;}
   }
   return {seek,render,renderExternal,setWind,look,resetLook,
     diagnostics(){return {position:camera.position.toArray(),direction:camera.getWorldDirection(new THREE.Vector3()).toArray(),
-      tile:tileAt(camera.position.x,camera.position.z)?.spec.id??null,loadedTiles:loaded.size};},
+      tile:tileAt(camera.position.x,camera.position.z)?.spec.id??null,loadedTiles:loaded.size,surfaceWeather:surfaceWeather?.snapshot()??null};},
     ready(){return !!tileAt(camera.position.x,camera.position.z);},
     suspend(){placements.dispose();visible=false;wanted=new Set();queue=[];lastTile='';for(const [id,t] of loaded)unload(id,t);},
     show(){visible=true;needsRender=true;},hide(){visible=false;}};

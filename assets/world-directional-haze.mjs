@@ -1,4 +1,4 @@
-import {OPEN_SKY_SCATTERING_GLSL} from './landscape-sky.js?v=5';
+import {OPEN_SKY_SCATTERING_GLSL} from './landscape-sky.js?v=7';
 const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 // Only the explicit fair-weather clear sky can supply a directional haze.
 // In all other weather, including transitional precipitation/night, retain

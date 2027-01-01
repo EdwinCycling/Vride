@@ -59,6 +59,7 @@ export function createRideMeteors(T,scene,random=Math.random) {
  meteor.visible=false;scene.add(meteor);
  const d=new T.Vector3(),h=new T.Vector3(),down=new T.Vector3(),t=new T.Vector3(),u=new T.Vector3();
  return {
+  mesh:meteor,
   update(now,visibility,camera){
    const state=schedule.update(now,visibility);
    meteor.visible=!!state&&state.opacity>.001;

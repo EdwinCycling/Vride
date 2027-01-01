@@ -1,5 +1,5 @@
 import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector, solarPhase } from './ride-time.js?v=5';
-import { createRideMeteors } from './ride-shooting-stars.js';
+import { createRideMeteors } from './ride-shooting-stars.js?v=2';
 import { createRideHeadlamp,readRideHeadlamp } from './ride-headlamp.mjs?v=1';
 // Shared rider rig uses +Z forward. Keep both lenses next to the bike hardware.
 export const opponentBikeLights=Object.freeze({
@@ -187,7 +187,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
    aimRideHeadlamp(light,opponentPose,roadAheadFor?.(model));
   }
  }
- return {step,bike,updateOpponentHeadlamp,headlampState:()=>readRideHeadlamp(lamp)};
+ return {step,bike,updateOpponentHeadlamp,presentationObjects:[moon,stars,meteors.mesh],headlampState:()=>readRideHeadlamp(lamp)};
 }
 export function mountWeatherStation(T,scene,road,ground,near){
  const p=road.filter(v=>v.segmentId==='stelvio-ai-climb').at(-1);

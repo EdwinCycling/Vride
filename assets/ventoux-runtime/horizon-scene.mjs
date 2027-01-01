@@ -4,7 +4,7 @@ import {createLandscapeSampler,landscapeCurvature} from './landscape-surface.mjs
 
 // SRTM is used for the distant skyline only. IGN and the 100 m context take
 // precedence inside their bounds. Heights are EGM96 and never drive the rider.
-export async function addVentouxHorizon(T,scene,base,origin,terrainMaterial,nearBounds){
+export async function addVentouxHorizon(T,scene,base,origin,terrainMaterial,nearBounds,{registerGroundMaterial=null}={}){
   const url=new URL('horizon/terrain.json',base);
   const response=await fetch(url);
   if(!response.ok)throw Error('Horizonmanifest ontbreekt');
@@ -19,7 +19,7 @@ export async function addVentouxHorizon(T,scene,base,origin,terrainMaterial,near
   if(data.byteLength!==m.width*m.height*2)throw Error('Ongeldige horizongrootte');
   const view=new DataView(data),w=m.width,h=m.height,step=m.stepMeters;
   const at=(i,j)=>{const v=view.getUint16((j*w+i)*2,true);return v===65535?null:v/10;};
-  const material=terrainMaterial.clone(),[nw,ns,ne,nn]=nearBounds;
+  const material=terrainMaterial.clone(),[nw,ns,ne,nn]=nearBounds;registerGroundMaterial?.(material);
   const inner=new T.Vector4(nw-origin[0],origin[1]-nn,ne-nw,nn-ns);
   material.onBeforeCompile=shader=>{
     terrainMaterial.onBeforeCompile(shader);

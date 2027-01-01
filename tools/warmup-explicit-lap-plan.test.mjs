@@ -12,7 +12,7 @@ const asJson=v=>JSON.parse(JSON.stringify(v));
 
 test('route-scoped no-goal travels through real ride selection and survives a restart on the same loaded route',()=>{
  const store=new Map(),sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
- const source=block('const LAP_GOAL_SESSION_KEY=', 'let activeLapStop =');
+ const source=block('const LAP_END_SESSION_KEY=', 'let activeLapStop =')+block('function currentLapRouteId()', 'function selectedLapRouteId(');
  const ctx={sessionStorage,worldSelectedCircuit:{id:'track-one'},COURSE:'world',createLapPlanSelection,resolveLapPlanSelection,readCircuitGoal:()=>5};
  const api=runInNewContext(source+";({set:setLapEndSelection,read:readLapSelection})",ctx);
  api.set('track-one','stop',false);
@@ -66,7 +66,7 @@ test('actual circuit HUD never invents a goal after two unbounded laps and repor
 
 test('actual launcher writes the round-goal selection from its option rather than reusing stored legacy goal',async()=>{
  const log=[];const route={type:'circuit',originKey:'world-circuit',id:'track-one',rideOptions:{canSetRoundGoal:true}};
- const ctx={route,QA_SECTIONS:false,QA_FULL_ROUTES:false,selectedRoute:'world',worldMapCircuitId:'before',worldRouteSummaryById:new Map([['track-one',{}]]),clearPendingRideStart:()=>{},openWorldMapDialog:async()=>{},worldMapUi:{WORLD_MAP_GRAPH:{}},WORLD_CIRCUITS:{},compileWorldCircuit:()=>{},circuitContinuationIds:()=>[],
+ const ctx={route,QA_SECTIONS:false,QA_FULL_ROUTES:false,hillGateCatalogueActive:false,selectedRoute:'world',worldMapCircuitId:'before',worldRouteSummaryById:new Map([['track-one',{}]]),clearPendingRideStart:()=>{},openWorldMapDialog:async()=>{},worldMapUi:{WORLD_MAP_GRAPH:{}},WORLD_CIRCUITS:{},compileWorldCircuit:()=>{},circuitContinuationIds:()=>[],
   commitCircuitGoal:x=>log.push(['rounds',x.value]),setLapEndSelection:(...x)=>log.push(['lap',...x]),chooseWorldCircuit:id=>{ctx.worldMapCircuitId=id;},saveWorldMapChoice:()=>true,
   getLibraryRoutes:async()=>[route],openIndoorPreparation:async()=>log.push('normal-stage'),$:()=>({})};
  const select=runInNewContext(block('async function applyRouteLibrarySelection(', 'async function openRouteLibrary(')+';applyRouteLibrarySelection',ctx);

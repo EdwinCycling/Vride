@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v581';
+const CACHE = 'icsa-shell-v583';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -154,10 +154,10 @@ const SHELL = [
   '/assets/simulated-france-worldcover-source.mjs?v=1',
   '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1', '/assets/flora-library.mjs?v=2',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
-  '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
+  '/assets/landscape-sky.js?v=7', '/assets/world-directional-haze.mjs?v=5',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
-  '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=13', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
+  '/assets/ride-cloud-layers.js?v=6', '/assets/ride-shooting-stars.js?v=2', '/assets/shared-scene-weather.mjs?v=1', '/assets/shared-scene-surface-weather.mjs?v=1',
+  '/assets/ride-time-scene.js?v=14', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
@@ -292,8 +292,8 @@ const SHELL = [
   '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs',
   '/assets/beta-route-packages/france/croix/summit-monument.mjs',
   '/assets/ride-bird-batching.js',
-  '/assets/ride-weather.mjs?v=2',
-  '/assets/ride-weather-effects.mjs',
+  '/assets/ride-weather.mjs?v=4',
+  '/assets/ride-weather-effects.mjs?v=2',
   '/assets/ride-render-guard.mjs?v=3',
   '/assets/finite-bloom-pass.mjs?v=1',
   '/assets/ride-hud-layout.css?v=13',

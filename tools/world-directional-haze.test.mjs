@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {addSteepRockProjection} from '../assets/ride-rock-projection.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/0.160.0/build/three.module.js';
-import {makeOpenSky,OPEN_SKY_SCATTERING_GLSL} from '../assets/landscape-sky.js?v=5';
+import {makeOpenSky,OPEN_SKY_SCATTERING_GLSL} from '../assets/landscape-sky.js?v=7';
 import {installWorldDirectionalHaze,patchWorldDirectionalHaze,worldDirectionalHazeEnabled,worldDirectionalHazeStrength,worldDirectionalHazeWeight} from '../assets/world-directional-haze.mjs';
 const fair={enabled:true,world:true,xmas:false,fair:true,night:0,dome:0,paint:0,rain:0,snow:0,fog:.00043};
 test('production world haze is default, QA only may opt out, non-world/XMAS fail closed',()=>{assert.equal(worldDirectionalHazeEnabled({world:true,xmas:false}),true);assert.equal(worldDirectionalHazeEnabled({world:true,xmas:false,testTrainer:true}),true);assert.equal(worldDirectionalHazeEnabled({world:true,xmas:false,testTrainer:true,qaMode:'off'}),false);assert.equal(worldDirectionalHazeEnabled({world:true,xmas:false,testTrainer:false,qaMode:'off'}),true);assert.equal(worldDirectionalHazeEnabled({world:false,xmas:false,testTrainer:true,qaMode:'on'}),false);assert.equal(worldDirectionalHazeEnabled({world:true,xmas:true,testTrainer:true,qaMode:'on'}),false);});

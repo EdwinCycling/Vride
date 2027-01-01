@@ -1,5 +1,5 @@
 // Local precipitation and distant lightning use scene geometry in world space.
-export function createRideWeatherEffects(T,scene,pixelScale){
+export function createRideWeatherEffects(T,scene,pixelScale,worldOffset={value:new T.Vector3()}){
  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),origin=new T.Vector3(),bounds=new T.Box3(),lastPosition=new T.Vector3(Infinity,0,0);
  let lastCovered=false;
  const roofs=[];
@@ -27,13 +27,13 @@ export function createRideWeatherEffects(T,scene,pixelScale){
  let seed=87352;
  for(let i=0;i<positions.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;positions[i]=seed/4294967296*34;}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
- const hailU={uTime:{value:0},uAmount:{value:0},uPx:pixelScale??{value:900}};
+ const hailU={uTime:{value:0},uAmount:{value:0},uPx:pixelScale??{value:900},uWeatherOrigin:worldOffset};
  const hail=new T.Points(geo,new T.ShaderMaterial({
   uniforms:hailU,transparent:true,depthWrite:false,
-  vertexShader:`uniform float uTime,uPx; varying float vA;
+  vertexShader:`uniform float uTime,uPx; uniform vec3 uWeatherOrigin; varying float vA;
    void main(){
     float fall=uTime*12.;vec3 p=position+vec3(uTime*1.1,-fall,uTime*.5);
-    p=mod(p-cameraPosition,34.)-17.+cameraPosition;
+    p=mod(p-(cameraPosition+uWeatherOrigin),34.)-17.+cameraPosition;
     float bounce=fract((position.y-fall)/34.);p.y+=.32*abs(sin(bounce*38.))*pow(1.-bounce,8.);
     vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
     float d=-mv.z;gl_PointSize=clamp(.035*uPx/max(d,.1),1.2,8.);
@@ -45,7 +45,7 @@ export function createRideWeatherEffects(T,scene,pixelScale){
  }));
  hail.name='Hail';hail.frustumCulled=false;hail.renderOrder=3;hail.visible=false;scene.add(hail);
  const flashLight=new T.DirectionalLight(0xc5d5ff,0);flashLight.name='Lightning illumination';
- flashLight.position.set(12,40,-18);scene.add(flashLight);
+ flashLight.position.set(12,40,-18);scene.add(flashLight,flashLight.target);
  const boltPoints=[],boltPath=[[0,0,0],[1,-4,0],[-1,-7,0],[2,-10,0],[0,-14,0],[-1,-19,0],[0,-23,0]];
  for(let i=1;i<boltPath.length;i++)boltPoints.push(...boltPath[i-1],...boltPath[i]);
  for(const [a,b] of [[2,[-5,-12,0]],[4,[5,-18,0]]])boltPoints.push(...boltPath[a],...b);
@@ -75,5 +75,5 @@ export function createRideWeatherEffects(T,scene,pixelScale){
   }
   return flash;
  }
- return {isSheltered,update};
+ return {isSheltered,update,presentationObjects:[hail,flashLight,flashLight.target,bolt]};
 }
