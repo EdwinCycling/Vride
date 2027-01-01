@@ -5753,7 +5753,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   if(testTrainerEnabled)document.documentElement.dataset.tuscanViaducts=JSON.stringify(tuscanViaducts.map(({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})=>({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})));
   const deathConnectorIds=['track-to-death-fork','death-fork-to-a','death-c-to-fork'];
   const borderlandsSupportIds=['tuesday-border-route','tuesday-border-close'];
-  const supports = buildStelvioRoadSupports({samples:herriotRoadSupportSamples(worldRouteSamples,selectedWorldItinerary()),index:worldRoadIndex,groundHeight:meshH,
+  let supports = buildStelvioRoadSupports({samples:herriotRoadSupportSamples(worldRouteSamples,selectedWorldItinerary()),index:worldRoadIndex,groundHeight:meshH,
     dryLandAt:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4)&&pineWaterHabitatProtection(x,z)<=.03,
     acceptedCrossings:tuscanViaducts,bayPienzaReview:worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'),subMeterContactIds:[...deathConnectorIds,'valley-north-leck-link','leck-south-valley-link','alpine-fork-to-track','track-loop','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-to-border','bay-to-pienza-high','east-bay-to-pine-trailhead','pine-trailhead-to-hill','pine-hollow-mtb','coast-west'],additionalIds:['track-loop','alpine-fork-to-track',...deathConnectorIds,...borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,...BORDERLANDS_CONNECTOR_IDS,...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS],minGapOverrides:{...Object.fromEntries(borderlandsSupportIds.map(id=>[id,.4])),...Object.fromEntries(deathConnectorIds.map(id=>[id,.15])),...Object.fromEntries(BORDERLANDS_CONNECTOR_IDS.map(id=>[id,1.65])),...Object.fromEntries([...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS].map(id=>[id,.80])),'valley-north-leck-link':.15,'leck-south-valley-link':.15,'alpine-fork-to-track':.15,'track-loop':.15,'leuven-to-tuesday-flanders':.15,'tuesday-flanders-access':.15,'tuesday-flanders-to-border':.15,'bay-to-pienza-high':.15,'east-bay-to-pine-trailhead':.15,'pine-trailhead-to-hill':.15,'pine-hollow-mtb':.15,'coast-west':.15},pavementVisible:(a,b)=>{
     if(tuscanViaducts.some(v=>a.segmentId===v.segmentId&&a.segmentProgressMeters>=v.from&&b.segmentProgressMeters<=v.to))return false;
@@ -5767,6 +5767,14 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     if([a.segmentProgressMeters,b.segmentProgressMeters].every(distance=>leuvenPartialPavementOwnsSupport(segment,distance)))return true;
     return [a.segmentProgressMeters,b.segmentProgressMeters].every(distance=>shared.ribbonScale(distance/segment.lengthMeters)>.98);
   }});
+  // Private native QA only: the narrow fan backing is not a new road or a
+  // separate ground owner. It replaces exactly its local earth-support faces.
+  const swiftBackingArea=testTrainerEnabled?localTestParams?.get('qaSwiftFanBacking'):null;
+  if(['azure','crown'].includes(swiftBackingArea)){
+    const {planSwiftFanBacking}=await import('./assets/swift-fan-backing.mjs?v=1');
+    const candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
+    if(candidate){supports=candidate.supports;document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
+  }
   if(testTrainerEnabled&&localTestParams?.get('audit')==='physical-contact'){
     const {auditWorldRoadContact}=await import('./assets/world-road-contact-audit.mjs?v=1');
     worldContactAudit=(id,spacing=4)=>{
