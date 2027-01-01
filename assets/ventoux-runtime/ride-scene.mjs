@@ -16,6 +16,7 @@ import {createSurfaceMaps,surfaceUV} from './surface-materials.mjs';
 import {landNoise,terrainAppearance,triangleHeight,roadCutWeight} from './terrain-style.mjs';
 import {createTerrainContext} from './context-scene.mjs';
 import {contextWoodlandView} from '../landscape-objects/context-woodland-lod.mjs';
+import {createStaticInstancedShadowCompactor} from '../landscape-objects/static-instanced-shadow-compaction.mjs';
 import {makeTerrainTransition} from './terrain-transition.mjs';
 import {createVentouxSky} from './ventoux-sky.mjs';
 import {makeAlpineTreeAsset} from '../simulated-alpine-tree-assets.mjs';
@@ -75,6 +76,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   }
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(67,1,.25,140000);
+  const facadeShadowCompactor=createStaticInstancedShadowCompactor(THREE);
   const cafeFurniture=createCafeFurnitureLibrary(THREE);
   let needsRender=true,lastDraw=0,treeLayoutChanged=true;
   const flora=createVentouxFlora(THREE,base);
@@ -1385,6 +1387,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       list.forEach(([x,y,z,angle,color],i)=>{o.position.set(x,y,z);o.rotation.y=angle;o.scale.set(...size);o.updateMatrix();m.setMatrixAt(i,o.matrix);
         if(color!==undefined)m.setColorAt(i,new THREE.Color(color));});
       m.castShadow=stride===1;m.receiveShadow=true;group.add(m);
+      if(m.castShadow)facadeShadowCompactor.register(m,group);
     }
     facadeBatch(frames,trimMat,[1.02,1.4,.09]);facadeBatch(windows,glassMat,[.80,1.17,.08]);
     facadeBatch(shutters,shutterMat,[.38,1.22,.10]);facadeBatch(sills,trimMat,[1.18,.12,.27]);
@@ -2053,7 +2056,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   setWind(0,2);
   let visible=false,lastTile='';
   function unload(id,t){
-    nearTrees.removeOwner(t.group);treeLayoutChanged=true;scene.remove(t.group);context.setTile(t.spec,false);
+    nearTrees.removeOwner(t.group);facadeShadowCompactor.removeOwner(t.group);treeLayoutChanged=true;scene.remove(t.group);context.setTile(t.spec,false);
     t.group.traverse(o=>{if(o.geometry&&!o.userData.sharedGeometry&&! [treeGeo,farCrownGeo,boxGeo,pineGeo,broadCrownGeo,pineCrownGeo,farPineGeo,broadFoliageGeo,pineFoliageGeo,railGeo,rockGeo,trunkGeo,mastGeo,signGeo,tuftGeo,limestoneGeo].includes(o.geometry))o.geometry.dispose();
       const owned=o.material?.userData;
       if(!o.userData.ventouxBorrowedMaterial&&(owned?.ventouxOwnedTexture||owned?.ventouxOwnedCanopy)){
@@ -2150,7 +2153,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       right.rotation.z=flap;left.rotation.z=-flap;
     }
     sky.update(t,sunVector,skyWind,externalCloudiness,externalNight,externalHaze);
-    renderer.render(scene,camera);lastDraw=now;needsRender=false;
+    facadeShadowCompactor.render(renderer,scene,camera,sun);lastDraw=now;needsRender=false;
   }
   let nativeWoodlandDetail=85;
   let sharedNativeLife=null;
