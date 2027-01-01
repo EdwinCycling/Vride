@@ -4,12 +4,13 @@ export function mountRaceHud({ root = document.body } = {}) {
     stylesheet = document.createElement('link');
     stylesheet.id = 'raceHudStylesheet';
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = '/assets/race-hud.css?v=2';
+    stylesheet.href = '/assets/race-hud.css?v=3';
     document.head.append(stylesheet);
   }
   const panel = document.createElement('aside');
   panel.className = 'race-hud';
-  panel.setAttribute('aria-label', 'Race standings');
+  panel.setAttribute('aria-label', 'Wedstrijdstand');
+  panel.tabIndex = 0;
   panel.hidden = true;
   panel.innerHTML = `
     <header class="race-hud__header"><span class="race-hud__eyebrow">WERELD RACE</span><span class="race-hud__status" data-field="status">Wachten</span></header>
@@ -72,7 +73,7 @@ export function mountRaceHud({ root = document.body } = {}) {
     const groups = Array.isArray(data.groups) ? data.groups.slice(0, 4) : [];
     list('groups').replaceChildren(...groups.map(group => row(
       groupLabel(displayName(group.label)) || 'Groep',
-      `${finite(group.riderCount) ? `${Math.max(0, Math.round(Number(group.riderCount)))} renners · ` : ''}${fieldGap(group.gapMeters, group.direction || 'ahead')}`
+      group.solo === true ? '' : `${finite(group.riderCount) ? `${Math.max(0, Math.round(Number(group.riderCount)))} renners · ` : ''}${fieldGap(group.gapMeters, group.direction || 'ahead')}`
     )));
     if (!groups.length) list('groups').replaceChildren(row('Geen groepsinformatie', ''));
 

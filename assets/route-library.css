@@ -85,7 +85,7 @@
 .quick-pacer-editor{margin:8px 0;color:inherit}
 .quick-pacer-editor summary{cursor:pointer;font-weight:700;min-height:36px;padding:8px 10px}
 .quick-pacer-editor fieldset{border:0;margin:0;padding:0 10px 10px;display:grid;gap:8px;min-width:0}
-.quick-pacer-row{display:grid;grid-template-columns:auto minmax(90px,1fr) 75px auto;align-items:end;gap:8px;padding:8px;border:1px solid #627d79;border-radius:8px}
+.quick-pacer-row{display:grid;grid-template-columns:auto minmax(90px,1fr) 75px auto auto;align-items:end;gap:8px;padding:8px;border:1px solid #627d79;border-radius:8px}
 .quick-pacer-row label{display:grid;gap:3px;font-size:12px;min-width:0}
 .quick-pacer-row input:not([type=checkbox]){width:100%;min-width:0;padding:6px;border:1px solid #63838c;border-radius:6px;background:#10252c;color:#fff;font:inherit}
 .quick-pacer-row input[type=checkbox]{accent-color:#b9ef7d}

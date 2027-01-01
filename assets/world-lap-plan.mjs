@@ -1,6 +1,23 @@
-import {normalizeCircuitLapGoal} from './world-circuit-lap-hud.js';
+import {normalizeCircuitLapGoal} from './world-circuit-lap-hud.js?v=3';
 
 export const normalizeLapEndMode = value => value === 'stop' ? 'stop' : 'continue';
+
+const LAP_GOALS_KEY = 'vride-route-lap-goals';
+export function readRouteLapGoal(storage, routeId) {
+  try {
+    const goals = JSON.parse(storage.getItem(LAP_GOALS_KEY) || '{}');
+    return normalizeCircuitLapGoal(typeof routeId === 'string' && Object.hasOwn(goals, routeId) ? goals[routeId] : null);
+  } catch { return normalizeCircuitLapGoal(null); }
+}
+export function writeRouteLapGoal(storage, routeId, value) {
+  const goal = normalizeCircuitLapGoal(value);
+  if (typeof routeId !== 'string' || !routeId) return goal;
+  try {
+    const goals = JSON.parse(storage.getItem(LAP_GOALS_KEY) || '{}');
+    storage.setItem(LAP_GOALS_KEY, JSON.stringify({ ...goals, [routeId]: goal }));
+  } catch {}
+  return goal;
+}
 
 /** An explicit no-goal choice applies only to its chosen route. Older choices keep a finite goal. */
 export function resolveLapPlanSelection(activeId, stored, defaultGoal) {

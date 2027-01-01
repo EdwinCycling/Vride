@@ -3,7 +3,7 @@ import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs?v=3';
 import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=25';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=6';
-import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=1';
+import {quickPacerMarkup,readQuickPacers,changeQuickPacers} from './quick-pacers.mjs?v=2';
 import {TIME_TRIAL_CATEGORIES,timeTrialGroups,timeTrialRecordFor,formatTimeTrialTime} from './time-trial-support.mjs?v=2';
 import {isSwiftRoute} from './swift-street-layout.mjs?v=1';
 
@@ -110,7 +110,7 @@ export function normalizeRouteRideOptions(route,routes,raw={}){
   roundGoal,afterGoal:roundGoal!==null&&raw.afterGoal==='stop'?'stop':'continue',combineRouteId:combination?.id??null};
 }
 /** Restore only validated choices after the devices step, not stale or unavailable combinations. */
-export function restoreRouteRideOptions(route,routes,completed={}){const normalized=normalizeRouteRideOptions(route,routes,{roundGoalEnabled:Number.isInteger(completed.roundGoal),roundGoal:completed.roundGoal,afterGoal:completed.afterGoal,combineRouteId:completed.combineRouteId});return {roundGoalEnabled:normalized.roundGoal!==null,roundGoal:normalized.roundGoal??2,afterGoal:normalized.afterGoal,combineRouteId:normalized.combineRouteId};}
+export function restoreRouteRideOptions(route,routes,completed={}){const normalized=normalizeRouteRideOptions(route,routes,{roundGoalEnabled:Number.isInteger(completed.roundGoal),roundGoal:completed.roundGoal,afterGoal:completed.afterGoal,combineRouteId:completed.combineRouteId});return {roundGoalEnabled:normalized.roundGoal!==null,roundGoal:normalized.roundGoal??1,afterGoal:normalized.afterGoal,combineRouteId:normalized.combineRouteId};}
 export function resolveRoutePlanPreview(route,routes,raw={}){
  const id=normalizeRouteRideOptions(route,routes,raw).combineRouteId;
  return routes.find(candidate=>candidate.id===id)??route;
@@ -142,10 +142,10 @@ function rideOptionsMarkup(route,routes,raw){
    connected.map(r=>'<option value="'+escape(r.id)+'"'+(state.combineRouteId===r.id?' selected':'')+'>'+escape(r.name+(Number.isFinite(r.distanceMeters)?' · '+routeDistanceLabel(r.distanceMeters):''))+'</option>').join('')+
    '</select></label><p class="rl-plan-note" role="status">'+(precomposed?'De volledige samengestelde route wordt bij de start geladen; er is geen live afslag of wissel van route.':'Alleen routes die via bestaande wegen aansluiten staan hier.')+'</p>':'')+
   '<div class="rl-lap-plan"'+(state.canSetRoundGoal?'':' hidden')+'><label class="rl-goal-toggle"><input data-rl-goal-enabled type="checkbox"'+(goalOn?' checked':'')+'> Rondedoel instellen</label>'+
-  '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:2)+'"></label>'+
+  '<div class="rl-lap-fields"'+(goalOn?'':' hidden')+'><label>Aantal rondes<input data-rl-goal type="number" min="1" max="99" step="1" required value="'+(Number.isFinite(goal)?goal:1)+'"></label>'+
   '<label>Na je doel<select data-rl-after><option value="continue">Doorrijden</option><option value="stop"'+(raw.afterGoal==='stop'?' selected':'')+'>Rit beëindigen</option></select></label></div><div data-rl-lap-summary role="status" aria-live="polite">'+lapGoalSummaryMarkup(route,routes,raw)+'</div></div></fieldset>';
 }
-const ROUTE_WEATHERS={golden:'Zonnig',overcast:'Bewolkt',drizzle:'Motregen',lightRain:'Lichte regen',rain:'Zware regen',storm:'Onweer',lightHail:'Lichte hagel',hail:'Hagel',heavyHail:'Zware hagel',mist:'Mist',cloudRide:'In de wolken',random:'Eenmalig willekeurig',cycling:'Wisselend'};
+const ROUTE_WEATHERS={golden:'Zonnig',clear:'Onbewolkt',lightCloud:'Licht bewolkt',partlyCloudy:'Half bewolkt',overcast:'Bewolkt',drizzle:'Motregen',lightRain:'Lichte regen',rain:'Zware regen',storm:'Onweer',lightHail:'Lichte hagel',hail:'Hagel',heavyHail:'Zware hagel',mist:'Mist',cloudRide:'In de wolken',random:'Eenmalig willekeurig',cycling:'Wisselend'};
 const ROUTE_WINDS={north:'Noord',east:'Oost',south:'Zuid',west:'West',random:'Wisselend'};
 export function normalizeQuickRideSettings(raw={},capabilities={}){
  const bft=typeof raw.windBeaufort==='number'||(typeof raw.windBeaufort==='string'&&raw.windBeaufort.trim())?Number(raw.windBeaufort):NaN;
@@ -157,20 +157,26 @@ export function normalizeQuickRideSettings(raw={},capabilities={}){
  return {weather,windBeaufort,worldWindFrom,peloton,pacers,...(capabilities.allowPacers&&peloton!==true&&Array.isArray(raw.pacerProfiles)?{pacerProfiles:raw.pacerProfiles}:{})};
 }
 const quickOptions=(options,value)=>Object.entries(options).map(([id,label])=>'<option value="'+id+'"'+(String(value)===id?' selected':'')+'>'+label+'</option>').join('');
+function quickPacerControls(input,allowed){
+ return {
+  toggle:'<label><input data-rl-pacers type="checkbox"'+(allowed&&input.pacers?' checked':'')+(allowed?'':' disabled')+'> Pacers</label>',
+  details:(allowed?'':'<p class="rl-plan-note" data-rl-pacers-note>Schakel eerst een pacer in bij de uitgebreide ritinstellingen.</p>')+
+   (allowed?quickPacerMarkup(input.pacerProfiles,{disabled:false}):'')
+ };
+}
 function quickRideMarkup(route,defaults,available,raw,open){
  if(route.startable===false||!available)return '';
  const input={...defaults,...raw}, enabled=Number(input.windBeaufort)>0;
  const allowPeloton=defaults.allowPeloton===true, racing=allowPeloton&&input.peloton===true;
- const pacersAllowed=defaults.allowPacers===true;
+ const pacerControls=racing?{toggle:'',details:''}:quickPacerControls(input,defaults.allowPacers===true);
  const weather=defaults.allowStarry?{...ROUTE_WEATHERS,starry:'Sterrennacht'}:ROUTE_WEATHERS;
  return '<details class="rl-ride-options"'+(open?' open':'')+'><summary>Snel instellen vóór je start</summary><div class="rl-ride-options-grid">'+
   '<label>Weer<select data-rl-weather>'+quickOptions(weather,input.weather)+'</select></label>'+
   '<label>Windkracht<select data-rl-wind-level>'+quickOptions(Object.fromEntries(Array.from({length:8},(_,n)=>[n,n===0?'Windstil':n+' Bft'])),input.windBeaufort)+'</select></label>'+
   '<label>Wind uit<select data-rl-wind-direction'+(enabled?'':' disabled')+'>'+quickOptions(ROUTE_WINDS,input.worldWindFrom)+'</select></label>'+
   (allowPeloton?'<label><input data-rl-peloton type="checkbox"'+(racing?' checked':'')+'> Peloton (wedstrijdmodus)</label>':'')+
-  '<label><input data-rl-pacers type="checkbox"'+(!racing&&pacersAllowed&&input.pacers?' checked':'')+(racing||!pacersAllowed?' disabled':'')+'> Pacers</label></div>'+
-  '<p class="rl-plan-note" data-rl-pacers-note'+(racing||!pacersAllowed?'':' hidden')+'>'+(racing?'Tijdens een pelotonwedstrijd rijden geen losse pacers mee.':'Schakel eerst een pacer in bij de uitgebreide ritinstellingen.')+'</p>'+
-  (pacersAllowed?quickPacerMarkup(input.pacerProfiles,{disabled:racing}):'')+'</details>';
+  '<div data-rl-pacer-toggle style="display:contents">'+pacerControls.toggle+'</div></div>'+
+  '<div data-rl-pacer-details>'+pacerControls.details+'</div></details>';
 }
 function betaMap(r){
  const parts=r.mapParts||[],pts=parts.flat();if(pts.length<2)return routeProfileArt(r);
@@ -433,27 +439,26 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   if(!panel||!current)return null;
   const get=selector=>panel.querySelector(selector);
   quickOpen=panel.open;
+  const prior=quickSetup, pacers=get('[data-rl-pacers]'), editor=get('[data-quick-pacer-editor]'), defaults=quickDefaults(current);
   const raw={weather:get('[data-rl-weather]').value,windBeaufort:get('[data-rl-wind-level]').value,worldWindFrom:get('[data-rl-wind-direction]').value,
-   peloton:get('[data-rl-peloton]')?.checked,pacers:get('[data-rl-pacers]').checked,
-   ...(get('[data-quick-pacer-editor]')?{pacerProfiles:readQuickPacers(panel)}:{})};
-  const prior=quickSetup;quickSetup=raw;
-  const defaults=quickDefaults(current);
-  const racing=defaults.allowPeloton&&raw.peloton===true, allowed=defaults.allowPacers===true;
-  if(racing){quickSetup.pacers=prior.pacers??defaults.pacers;get('[data-rl-pacers]').checked=false;}
-  else if(prior.peloton===true){get('[data-rl-pacers]').checked=prior.pacers??defaults.pacers??false;raw.pacers=get('[data-rl-pacers]').checked;}
+   peloton:get('[data-rl-peloton]')?.checked,pacers:pacers?.checked??prior.pacers??defaults.pacers,
+   ...(editor?{pacerProfiles:readQuickPacers(panel)}:prior.pacerProfiles?{pacerProfiles:prior.pacerProfiles}:{})};
+  const racing=defaults.allowPeloton&&raw.peloton===true, toggle=get('[data-rl-pacer-toggle]'), details=get('[data-rl-pacer-details]');
+  if(racing){toggle.replaceChildren();details.replaceChildren();}
+  else if(!pacers){
+   const controls=quickPacerControls({...defaults,...raw},defaults.allowPacers===true);
+   toggle.innerHTML=controls.toggle;details.innerHTML=controls.details;
+  }
+  quickSetup=raw;
   const result=normalizeQuickRideSettings(raw,defaults);
   get('[data-rl-wind-direction]').disabled=result.windBeaufort===0;
-  get('[data-rl-pacers]').disabled=racing||!allowed;
-  const editor=get('[data-quick-pacer-editor]');if(editor)editor.querySelector('fieldset').disabled=racing||!allowed;
-  const note=get('[data-rl-pacers-note]');note.hidden=allowed&&!racing;
-  note.textContent=racing?'Tijdens een pelotonwedstrijd rijden geen losse pacers mee.':'Schakel eerst een pacer in bij de uitgebreide ritinstellingen.';
   return result;
  }
  function readRideSetup(){
   rideSetup={
    combineRouteId:detail.querySelector('[data-rl-combine]')?.value??null,
    roundGoalEnabled:detail.querySelector('[data-rl-goal-enabled]')?.checked===true,
-   roundGoal:detail.querySelector('[data-rl-goal]')?.value??2,
+   roundGoal:detail.querySelector('[data-rl-goal]')?.value??1,
    afterGoal:detail.querySelector('[data-rl-after]')?.value??'continue'
   };
   return normalizeRouteRideOptions(current,routes,rideSetup);

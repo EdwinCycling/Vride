@@ -45,10 +45,10 @@ test('checkpoint display is scoped to a chosen world circuit and included in off
   assert.ok(sw.includes('/assets/world-circuit-lap-hud.js?v=2'));
 });
 
-test('default two laps, validated 1–99, then the rider can keep counting above the goal or input maximum',()=>{
-  assert.equal(normalizeCircuitLapGoal(null),2);
-  assert.equal(normalizeCircuitLapGoal(''),2);
-  assert.equal(normalizeCircuitLapGoal('abc'),2);
+test('default one lap, validated 1–99, then the rider can keep counting above the goal or input maximum',()=>{
+  assert.equal(normalizeCircuitLapGoal(null),1);
+  assert.equal(normalizeCircuitLapGoal(''),1);
+  assert.equal(normalizeCircuitLapGoal('abc'),1);
   assert.equal(normalizeCircuitLapGoal(0),1);
   assert.equal(normalizeCircuitLapGoal(103),99);
   assert.equal(normalizeCircuitLapGoal('4'),4);

@@ -8,7 +8,7 @@ export function normalizeQuickPacers(profiles) {
     if (seen.has(id)) { let suffix=index+1; do { id=`pacer-${suffix++}`; } while(seen.has(id)); }
     seen.add(id);
     return {id, name:String(p.name || `Visma pacer ${index + 1}`).trim().replace(/\s+/g,' ').slice(0,28) || `Visma pacer ${index + 1}`,
-      enabled:p.enabled !== false, watts:Math.max(50, Math.min(800, Math.round(Number(p.watts) || 225))),
+      enabled:p.enabled !== false, buddy:p.buddy === true, watts:Math.max(50, Math.min(800, Math.round(Number(p.watts) || 225))),
       scale:Math.max(.7, Math.min(1.35, Number(p.scale) || 1))};
   });
 }
@@ -20,6 +20,7 @@ export function quickPacerMarkup(profiles, {disabled=false, open=false}={}) {
       <label><input type="checkbox" data-quick-pacer-field="enabled"${p.enabled?' checked':''}> Actief</label>
       <label>Naam<input data-quick-pacer-field="name" maxlength="28" value="${escape(p.name)}"></label>
       <label>Watt<input data-quick-pacer-field="watts" type="number" min="50" max="800" step="5" value="${p.watts}"></label>
+      <label><input type="checkbox" data-quick-pacer-field="buddy"${p.buddy?' checked':''}> Fietsmaat</label>
       <button type="button" data-quick-pacer-remove="${escape(p.id)}" aria-label="Verwijder ${escape(p.name)}">Verwijder</button>
     </div>`).join('')}
     <button type="button" data-quick-pacer-preset>160 / 170 / 180 W</button>
@@ -33,6 +34,7 @@ export function readQuickPacers(root) {
     id:row.dataset.quickPacerId, enabled:row.querySelector('[data-quick-pacer-field="enabled"]').checked,
     name:row.querySelector('[data-quick-pacer-field="name"]').value,
     watts:row.querySelector('[data-quick-pacer-field="watts"]').value,
+    buddy:row.querySelector('[data-quick-pacer-field="buddy"]').checked,
     scale:Number(row.dataset.scale)||1
   })));
 }
@@ -40,7 +42,7 @@ export function readQuickPacers(root) {
 export function changeQuickPacers(button, profiles, makeId=()=>`pacer-${Date.now()}`) {
   const rows=normalizeQuickPacers(profiles);
   if (button.matches('[data-quick-pacer-add]') && rows.length<5) {
-    rows.push({id:makeId(),name:`Visma pacer ${rows.length+1}`,enabled:true,watts:225,scale:1});
+    rows.push({id:makeId(),name:`Visma pacer ${rows.length+1}`,enabled:true,buddy:false,watts:225,scale:1});
   } else if (button.matches('[data-quick-pacer-remove]')) {
     return rows.filter(p=>p.id!==button.dataset.quickPacerRemove);
   }

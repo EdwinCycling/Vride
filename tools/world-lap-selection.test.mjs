@@ -17,8 +17,8 @@ test('an explicitly unbounded route ignores a stale goal and never stops',()=>{
 test('a stale or malformed stored choice cannot disable the next route goal',()=>{
   const stored={routeId:'track-one',goalEnabled:false,mode:'stop'};
   assert.deepEqual(plan.resolveLapPlanSelection('pienza',stored,5),{goalEnabled:true,goal:5,mode:'continue',matched:false});
-  for(const id of ['',null,undefined]) assert.deepEqual(plan.resolveLapPlanSelection(id,{routeId:id,goalEnabled:false,mode:'stop'},null),{goalEnabled:true,goal:2,mode:'continue',matched:false});
-  assert.deepEqual(plan.resolveLapPlanSelection('track-one',null,'not-a-goal'),{goalEnabled:true,goal:2,mode:'continue',matched:false});
+  for(const id of ['',null,undefined]) assert.deepEqual(plan.resolveLapPlanSelection(id,{routeId:id,goalEnabled:false,mode:'stop'},null),{goalEnabled:true,goal:1,mode:'continue',matched:false});
+  assert.deepEqual(plan.resolveLapPlanSelection('track-one',null,'not-a-goal'),{goalEnabled:true,goal:1,mode:'continue',matched:false});
 });
 
 test('finite goals remain bounded and distinguish stop from continue including legacy storage',()=>{

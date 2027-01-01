@@ -24,6 +24,12 @@ const FINISH_SPRINT_SECONDS = 12;
 const NEUTRALIZED_DISTANCE_METERS = 400;
 const EPSILON = 1e-9;
 
+// The field's normal cruising effort is roughly 75–85% of its FTP.
+// Calibrate the difficulty at field level without altering measured rider power.
+export function raceFieldFtpScale(difficulty) {
+  return difficulty==='below'?1:difficulty==='above'?1.24:1.12;
+}
+
 const RIDER_NAMES = ['Alex', 'Bruno', 'Carlos', 'Dario', 'Elias', 'Felix', 'Gabriel', 'Hugo', 'Idris', 'Jonas', 'Kenji', 'Luca', 'Mateo', 'Niko', 'Oscar', 'Paulo', 'Quentin', 'Rafael', 'Sacha', 'Theo', 'Umar', 'Viktor', 'William', 'Xavier', 'Youssef', 'Zane', 'Arjun', 'Bastian', 'Chi'];
 const ARCHETYPES = Object.freeze([
   { type: 'climber', ftp: [235, 300], sprint: [0.82, 1.03], endurance: [0.86, 1.04], attack: [0.35, 0.65], mass: [54, 67], cda: [0.30, 0.34] },

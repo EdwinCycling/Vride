@@ -14,6 +14,9 @@ test('weather ranges include rain, hail, snow, fog and night with gradual transi
  assert(w.lightSnow.snow<w.snow.snow&&w.snow.snow<w.heavySnow.snow);
  assert(w.storm.storm>0&&w.storm.expo<w.rain.expo&&w.cloudRide.fog>w.mist.fog);
  assert.equal(w.starry.stars,1);
+ assert.equal(w.clear.cloud,0);
+ assert(w.lightCloud.cloud<w.partlyCloudy.cloud&&w.partlyCloudy.cloud<w.overcast.cloud);
+ assert.equal(w.partlyCloudy.rain,0);
  assert.equal(blendWeather(w.golden,w.rain,.5).rain,.5);
  for(let t=0;t<100;t++)assert(showerVariation(t)>0&&showerVariation(t)<=1);
 });

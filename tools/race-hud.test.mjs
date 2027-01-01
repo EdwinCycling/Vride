@@ -202,3 +202,11 @@ test('native world HUD names the cyclist producing the draft and hides the panel
  for(let tickNo=0;tickNo<30&&r.playerDraftFactor<1;tickNo++)tick(-2);
  assert.equal(r.playerDraftFactor,1);assert.equal(hud.panel.querySelector('[data-field="draft"]').hidden,true);
 });
+
+test('a solo rider is labelled Solo without a zero-metre group gap', () => {
+  const hud = mount();
+  hud.render({ groups: [{ label: 'Solo', solo: true, riderCount: 1, gapMeters: 0, direction: 'with you' }] });
+  const row = hud.panel.querySelector('[data-list="groups"]').children[0];
+  assert.equal(row.children[0].textContent, 'Solo');
+  assert.equal(row.children[1].textContent, '');
+});

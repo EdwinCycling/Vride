@@ -7,7 +7,7 @@ export function blendWeather(a,b,t){
   :a[k]+((b[k]??a[k])-a[k])*t]));
 }
 export const WEATHER_OPTIONS=Object.freeze([
- ['golden','Sunny'],['overcast','Overcast'],['drizzle','Drizzle'],['lightRain','Light rain'],
+ ['golden','Sunny'],['clear','Clear sky'],['lightCloud','Light cloud'],['partlyCloudy','Partly cloudy'],['overcast','Overcast'],['drizzle','Drizzle'],['lightRain','Light rain'],
  ['moderateRain','Steady rain'],['rain','Heavy rain'],['storm','Thunderstorm'],['lightHail','Light hail'],['hail','Hail'],
  ['heavyHail','Heavy hail'],['lightSnow','Light snow'],['snow','Snow'],['heavySnow','Heavy snow'],
  ['mist','Mist'],['cloudRide','Inside a cloud'],['starry','Starry night']
@@ -16,6 +16,9 @@ export function extendWeatherProfiles(w){
  for(const p of Object.values(w))for(const key of ['snow','hail','storm','stars'])p[key]??=0;
  const mix=(a,b,t,extra={})=>({...blendWeather(a,b,t),...extra});
  const sun=w.golden,cloud=w.overcast,rain=w.rain;
+ w.clear={...sun,cloud:0,rain:0};
+ w.lightCloud=mix(w.clear,cloud,.24,{cloud:.24,rain:0});
+ w.partlyCloudy=mix(w.clear,cloud,.58,{cloud:.58,rain:0});
  w.drizzle=mix(cloud,rain,.28,{rain:.18});
  w.lightRain=mix(cloud,rain,.57,{rain:.52});
  w.moderateRain=mix(cloud,rain,.78,{rain:.76});

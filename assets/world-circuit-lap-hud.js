@@ -15,7 +15,7 @@ export function circuitLapCheckpoint(previous, current) {
   return { type: 'finish', lap: current.lap - 1, next: current.lap };
 }
 
-export const DEFAULT_CIRCUIT_LAP_GOAL = 2;
+export const DEFAULT_CIRCUIT_LAP_GOAL = 1;
 export const MAX_CIRCUIT_LAP_GOAL = 99;
 export function normalizeCircuitLapGoal(value) {
   if (value == null || String(value).trim() === '' || !Number.isFinite(Number(value))) return DEFAULT_CIRCUIT_LAP_GOAL;
