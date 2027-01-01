@@ -29,9 +29,9 @@ const SHELL = [
   '/assets/ride-surface.js?v=34',
   '/assets/route-catalogue-loader.mjs?v=23',
   '/assets/route-catalogue-worker.mjs?v=22',
-  '/assets/route-library.mjs?v=40',
+  '/assets/route-library.mjs?v=41',
   '/assets/scenic-landforms.mjs?v=10',
-  '/assets/scenic-loop-scenery.mjs?v=16',
+  '/assets/scenic-loop-scenery.mjs?v=17',
   '/assets/scenic-loop-world.mjs?v=9',
   '/assets/scenic-road-details.mjs?v=14',
   '/assets/simulated-coast-kijkduin-owner.mjs?v=3',
@@ -78,7 +78,7 @@ const SHELL = [
 
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2',  '/assets/swift-factory.mjs?v=1',
   '/assets/indoor-preparation.css?v=4', '/assets/indoor-route-loading.js?v=1',
-  '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
+  '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs?v=2',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
   '/assets/fjord-circuit-view.mjs?v=1',
   '/assets/simulated-coast-dune-mosaic.mjs?v=1',
@@ -143,7 +143,7 @@ const SHELL = [
 
 
 
-  '/assets/scenic-foreground.mjs?v=3',
+  '/assets/scenic-foreground.mjs?v=4',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
 
   '/assets/spectator-studio.mjs?v=2',
@@ -151,12 +151,12 @@ const SHELL = [
   '/assets/simulated-france-glandon-fillets.mjs?v=6', '/assets/simulated-france-glandon-fillets.mjs?v=7', '/assets/simulated-france-other-fillets.mjs?v=1', '/assets/marmotte-huez-shoulder-scope.mjs?v=1',
   '/assets/simulated-france-worldcover-material.mjs?v=1',
   '/assets/simulated-france-worldcover-source.mjs?v=1',
-  '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1',
+  '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1', '/assets/flora-library.mjs?v=2',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
+  '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
@@ -287,7 +287,7 @@ const SHELL = [
   '/assets/beta-route-packages/france/sella/sella-roof-facets.mjs',
   '/assets/beta-route-packages/france/croix/summit-monument.mjs',
   '/assets/ride-bird-batching.js',
-  '/assets/ride-weather.mjs',
+  '/assets/ride-weather.mjs?v=2',
   '/assets/ride-weather-effects.mjs',
   '/assets/ride-render-guard.mjs?v=3',
   '/assets/finite-bloom-pass.mjs?v=1',
@@ -345,7 +345,7 @@ const SHELL = [
   '/assets/alpine-woodland.mjs?v=1',
 
 
-  '/assets/world-lap-plan.mjs?v=4',
+  '/assets/world-lap-plan.mjs?v=5',
   '/assets/analysis-ride-insights.css?v=1',
   '/assets/analysis-parity-model.mjs',
   '/assets/analysis-parity-view.mjs',
@@ -689,7 +689,7 @@ const SHELL = [
   '/assets/world-mountain-terrain.js?v=9',
   '/assets/world-terrain-worker.js?v=4',
   '/world-atlas.css?v=12',
-  '/assets/world-circuit-lap-hud.js?v=2',
+  '/assets/world-circuit-lap-hud.js?v=3',
   '/assets/world-lap-plan.mjs?v=1',
   '/assets/world-lap-plan.mjs?v=2',
   '/assets/ride-roadside-life.js?v=11',
@@ -730,12 +730,12 @@ const SHELL = [
   '/assets/climb-event-ui.js?v=5',
   '/assets/climb-telemetry.mjs?v=1',
   '/assets/race-hud.js?v=2',
-  '/assets/race-hud.js?v=3',
+  '/assets/race-hud.js?v=4',
   '/assets/race-hud.css?v=1',
-  '/assets/race-hud.css?v=2',
+  '/assets/race-hud.css?v=3',
   '/assets/race-simulation.js?v=5',
   '/assets/race-simulation.js?v=6',
-  '/assets/race-simulation.js?v=7',
+  '/assets/race-simulation.js?v=9',
   '/assets/world-tuesday-loop.js?v=1',
    '/assets/mountain-death-cliff-material.mjs?v=3',
   '/assets/native-mountain-death-world.mjs',
@@ -796,7 +796,7 @@ const SHELL = [
   '/assets/training-studio-analytics.mjs?v=2',
   '/assets/training-ui-model.mjs?v=4',
   '/assets/training-ui.mjs?v=14',
-  '/assets/quick-pacers.mjs?v=1',
+  '/assets/quick-pacers.mjs?v=2',
   '/assets/ride-control-center.css?v=1',
   '/assets/ride-control-center.mjs?v=2',
   '/assets/ride-hud-layout.js?v=9',
@@ -856,7 +856,7 @@ const SHELL = [
 
 
   '/assets/time-trial-support.mjs?v=2',
-  '/assets/route-library.css?v=15',
+  '/assets/route-library.css?v=16',
   '/assets/ride-weather-report.mjs',
   '/assets/ride-weather-report-ui.mjs',
   '/assets/ride-weather-report.css',
@@ -887,7 +887,7 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=15', '/assets/route-library.mjs?v=40', '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=41', '/assets/route-library-data.mjs?v=25',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=23',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
@@ -923,7 +923,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=22', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=40'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=22', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=41'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));
