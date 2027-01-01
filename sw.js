@@ -77,7 +77,7 @@ const SHELL = [
 
 
   '/assets/swift-street-layout.mjs?v=1', '/assets/swift-street-layout.mjs?v=2',  '/assets/swift-factory.mjs?v=1',
-  '/assets/indoor-preparation.css?v=3',
+  '/assets/indoor-preparation.css?v=4', '/assets/indoor-route-loading.js?v=1',
   '/assets/ride-horizontal-rounding.mjs', '/assets/ride-drafting.mjs', '/assets/ride-weather-selection.mjs',
   '/assets/ride-lens-precipitation.mjs', '/assets/ride-road-puddles.mjs',
   '/assets/fjord-circuit-view.mjs?v=1',
@@ -493,7 +493,7 @@ const SHELL = [
   '/assets/landing-primary.css?v=9',
   '/assets/strava-unsynced-modal.mjs?v=2',
   '/assets/indoor-preparation.css?v=2',
-  '/assets/indoor-preparation.mjs?v=2',
+  '/assets/indoor-preparation.mjs?v=3',
   '/assets/analysis-workspace.css?v=16',
   '/assets/ride-environment-ui.mjs?v=7',
   '/assets/orangestats-environment-import.mjs',
