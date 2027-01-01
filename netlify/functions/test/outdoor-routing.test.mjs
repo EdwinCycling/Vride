@@ -45,7 +45,7 @@ test('weather failures are disclosed and routing failures never fabricate geomet
 });
 test('handler requires a verified signed-in user and rejects extra data before calling providers',async()=>{
  const calls=[],handler=createOutdoorRoutingHandler({verifyIdToken:async token=>{
-  if(token==='bad')throw Error();return {uid:token,firebase:{sign_in_provider:token==='anon'?'anonymous':'password'}};},fetchImpl:mock(calls)});
+  if(token==='bad')throw Error();return {uid:token,firebase:{sign_in_provider:token==='anon'?'anonymous':'password'}};},fetchImpl:mock(calls),quota:{reserve:async r=>({allowed:true,routeUnits:r.routeUnits,wind:r.wantsWind,expiresAt:Date.now()+25000}),block:async()=>{}}});
  const req=(body,token='owner')=>new Request('https://vride.test/api/outdoor-route',{method:'POST',
   headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});
  assert.equal((await handler(req(via,'bad'))).status,401);assert.equal((await handler(req(via,'anon'))).status,401);

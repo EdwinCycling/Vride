@@ -1,10 +1,12 @@
 import {environmentAdmin} from './ride-environment/admin.mjs';
+import {createOutdoorQuota,outdoorQuotaConfig} from './outdoor-routing/quota.mjs';
 import {createOutdoorRoutingHandler} from './outdoor-routing/core.mjs';
 let handler;
 export default async function outdoorRoute(request){
  try{
-  if(!handler){const {auth}=environmentAdmin();handler=createOutdoorRoutingHandler({
+  if(!handler){const {auth,db}=environmentAdmin();handler=createOutdoorRoutingHandler({
    verifyIdToken:(token,revoked)=>auth.verifyIdToken(token,revoked),
+   quota:createOutdoorQuota({db,config:outdoorQuotaConfig(k=>Netlify.env.get(k))}),
    getApiKey:()=>Netlify.env.get('ORS_API_KEY')||''
   });}
   return await handler(request);

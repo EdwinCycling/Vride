@@ -451,6 +451,10 @@ service cloud.firestore {
     match /stravaSyncProgress/{document=**} { allow read, write: if false; }
     match /users/{uid}/stravaSyncReviews/{document=**} { allow read, write: if false; }
 
+    // Durable external routing quota and provider breakers are Admin-only.
+    match /vrideOutdoorQuota/{document=**} { allow read, write: if false; }
+    match /vrideOutdoorOwners/{document=**} { allow read, write: if false; }
+    match /vrideOutdoorBreaker/{document=**} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }
