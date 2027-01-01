@@ -41,6 +41,7 @@ import {createTomSimpsonMemorial,createVentouxSummitSign,createClimbKilometreSto
 import {decodeCanopyTile,stampCanopyShade} from './canopy-data.mjs';
 import {provenceGroundcover,wildlifeFlight,harePose} from './provence-ecology.mjs';
 import {makeProvenceGroundcover} from './provence-groundcover.mjs';
+import {bindNativeStandaloneGrassPhotoAlbedo} from '../native-grass-atlas-albedo.mjs?v=1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=(x,z)=>{const a=Math.sin(x*127.1+z*311.7)*43758.5453;return a-Math.floor(a);};
@@ -632,6 +633,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
         .replace('#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\n normal=normalize(mix(normal,normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),.62));');
     };
+    if(region==='albula'&&file==='verge-grass.webp')bindNativeStandaloneGrassPhotoAlbedo(m);
     return m;
   }
   const vergeGrass=vergeMaterial('verge-grass.webp'),vergeScrub=vergeMaterial('verge-scrub.webp');
