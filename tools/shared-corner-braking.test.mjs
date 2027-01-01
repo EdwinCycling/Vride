@@ -19,15 +19,17 @@ test('shared limit anticipates a bend and releases on a straight', () => {
 
 test('race AI brakes for the corner while the external player stays authoritative', () => {
   const sim = createRaceSimulation({ aiCount: 2, courseLengthMeters: 1000, finishDistanceMeters: 1000 });
-  for (const rider of sim.riders) rider.speedMps = 15;
+  for (const rider of sim.riders) rider.speedMps = 5;
   stepRaceSimulation(sim, {
     dtSeconds: .05,
-    playerState: { distanceMeters: 20, speedMps: 15, powerWatts: 200 },
-    cornerSpeedAt: () => 6
+    playerState: { distanceMeters: 20, speedMps: 5, powerWatts: 200 },
+    cornerSpeedAt: () => 3
   });
-  assert.equal(sim.riders.find(r => r.isPlayer).speedMps, 15);
-  for (const rider of sim.riders.filter(r => !r.isPlayer)) {
-    assert.ok(rider.cornerBraking);
-    assert.ok(rider.speedMps < 15 && rider.speedMps > 14.5);
+  assert.equal(sim.riders.find(r => r.isPlayer).speedMps, 5);
+  const ai=sim.riders.filter(r => !r.isPlayer);
+  // Riders already slowing by coasting need no extra brake input.
+  assert.ok(ai.some(rider=>rider.cornerBraking));
+  for (const rider of ai) {
+    assert.ok(rider.speedMps < 5 && rider.speedMps > 4.9);
   }
 });

@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v574';
+const CACHE = 'icsa-shell-v577';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -154,11 +154,11 @@ const SHELL = [
   '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1', '/assets/flora-library.mjs?v=2',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=37', '/locales.json?v=44',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
-  '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
+  '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
   '/assets/indiana-countries.mjs',
   '/assets/history-reverse-geo-job.mjs',
@@ -461,6 +461,7 @@ const SHELL = [
   '/assets/warmup-cockpit.mjs?v=2',
   '/assets/warmup-cockpit.mjs?v=3',
   '/assets/warmup-cockpit.mjs?v=4',
+  '/assets/warmup-cockpit.mjs?v=5', '/assets/warmup-tacx-bike.mjs',
   '/assets/outside-weather.mjs',
   '/assets/cockpit-effort-motion.mjs',
   '/assets/ride-hud-layout.js?v=3',
@@ -735,6 +736,8 @@ const SHELL = [
   '/assets/race-hud.css?v=3',
   '/assets/race-simulation.js?v=5',
   '/assets/race-simulation.js?v=6',
+  '/assets/race-simulation.js?v=7',
+  '/assets/race-simulation.js?v=8',
   '/assets/race-simulation.js?v=9',
   '/assets/world-tuesday-loop.js?v=1',
    '/assets/mountain-death-cliff-material.mjs?v=3',
@@ -888,7 +891,7 @@ const CORE_SHELL = [
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
   '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=41', '/assets/route-library-data.mjs?v=25',
-  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.js?v=9',
+  '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.js?v=9',
   '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=23',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
