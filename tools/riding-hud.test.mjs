@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../assets/vendor/three/0.160.0/build/three.module.js';
 import {orderPacerHudEntries, renderPacerHudRows} from '../assets/pacer-hud.mjs';
-import {createRideTimeScene, makeOpponentBeamTexture, formatDeviceRideClock} from '../assets/ride-time-scene.js';
+import {createRideTimeScene, formatDeviceRideClock} from '../assets/ride-time-scene.js';
 
 test('pacer panel shares the metrics transparency without dimming its text',()=>{
  const css=readFileSync(new URL('../assets/ride-hud-layout.css',import.meta.url),'utf8');
@@ -59,22 +59,22 @@ test('compact rows move with the riders and keep signed gaps',()=>{
  }finally{globalThis.document=previous;}
 });
 
-test('opponent beams have soft edges and switch with the night lighting',()=>{
- const tex=makeOpponentBeamTexture(T),{data,width,height}=tex.image;
- const alpha=(x,y)=>data[(y*width+x)*4+3];
- assert.equal(alpha(0,64),0);assert.ok(alpha(32,64)>100);assert.ok(alpha(32,127)<10);
+test('opponent lights follow night lighting without a road decal',()=>{
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();
  scene.background=new T.Color(0x7799aa);scene.fog=new T.FogExp2(0x7799aa,.01);
  const sunDir=new T.Vector3(1,.5,0),sky={visible:true,material:{uniforms:{sunPosition:{value:sunDir.clone()}}}};
  const clock={},label={dataset:{}};
  const fx=createRideTimeScene(T,{scene,camera,sky,sun,sunDir,hemi,renderer:{toneMappingExposure:1},readout:{dataset:{},querySelector:key=>key==='time'?clock:label}});
- const root=new T.Group(),pair=fx.bike(root),beam=pair.children.find(x=>x.name==='Opponent headlight road beam');
- assert.ok(beam);assert.equal(beam.material.opacity,0);
+ const root=new T.Group();scene.add(root);const pair=fx.bike(root);
+ assert.ok(!pair.getObjectByName('Opponent headlight road beam'));
+ assert.ok(pair.getObjectByName('Opponent cockpit headlight'));
  const base={elapsed:0,route:'leuven',pose:{x:0,y:0,z:0,tx:1,tz:0},weather:{sun:10,hemi:2.2,fogCol:[.5,.6,.7],dome:0,expo:1},skyUniforms:{uH:{value:new T.Vector3()},uZ:{value:new T.Vector3()},uA:{value:0},uPaint:{value:0}},now:Date.UTC(2026,11,22,12)};
  for(let i=0;i<80;i++)fx.step({...base,mode:'dark',renderAt:i*250});
- assert.ok(beam.material.opacity>.5);
+ fx.updateOpponentHeadlamp([{root}]);
+ const beam=scene.children.find(o=>o.isSpotLight&&o.name==='Opponent bicycle headlamp');
+ assert.ok(beam?.intensity>539);
  for(let i=80;i<200;i++)fx.step({...base,mode:'standard',renderAt:i*250});
- assert.equal(beam.material.opacity,0);
+ assert.equal(beam.intensity,0);
  fx.step({...base,mode:'noon',renderAt:50000});assert.equal(clock.textContent,'12:00');
  fx.step({...base,mode:'real',renderAt:50250,now:new Date(2026,5,21,15,7).getTime()});
  assert.equal(clock.textContent,'15:07');assert.equal(label.dataset.i18n,'Local time');

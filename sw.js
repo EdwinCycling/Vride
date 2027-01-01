@@ -157,7 +157,7 @@ const SHELL = [
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
+  '/assets/ride-time-scene.js?v=13', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',

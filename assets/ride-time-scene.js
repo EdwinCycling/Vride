@@ -7,20 +7,10 @@ export const opponentBikeLights=Object.freeze({
  front:Object.freeze({y:.922,z:.518,color:0xfff0ce}),
  rear:Object.freeze({y:.937,z:-.426,color:0xff5055})
 });
-// A shared, feathered road beam keeps every visible bike lit without adding a
-// separate WebGL spotlight (and shader light) for each rider.
-export function makeOpponentBeamTexture(T) {
- const width=64,height=128,data=new Uint8Array(width*height*4);
- const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  const t=(y+.5)/height, lateral=Math.abs((x+.5)/width*2-1);
-  const spread=.08+.84*t, edge=1-smooth(spread*.40,spread,lateral);
-  const alpha=edge*smooth(0,.15,t)*(1-smooth(.64,1,t))*(.35+.65*t);
-  const i=(y*width+x)*4;data.set([255,232,180,Math.round(alpha*255)],i);
- }
- const texture=new T.DataTexture(data,width,height,T.RGBAFormat);
- texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
- return texture;
+// Both rider and nearby opponent lamps use the same physical light and aim.
+function aimRideHeadlamp(lamp,pose,roadAhead){
+ lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
+ lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
 }
 export function formatDeviceRideClock(now=Date.now()) {
  const date=new Date(now);
@@ -42,12 +32,11 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  }));
  moon.name='Ride time moon';moon.visible=false;moon.renderOrder=10;scene.add(moon);
  const lamp=createRideHeadlamp(T,scene);
- const opponentBeamTexture=makeOpponentBeamTexture(T);
- const opponentBeamGeometry=new T.PlaneGeometry(4.2,15);
- opponentBeamGeometry.rotateX(Math.PI/2);
- const opponentBeamMaterial=new T.MeshBasicMaterial({map:opponentBeamTexture,transparent:true,
-  blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-  polygonOffsetUnits:-2,opacity:0,toneMapped:false,side:T.DoubleSide});
+ // The ride supports five configured pacers. Reuse a bounded pool of lights
+ // for those riders and nearby race/online riders, without per-rider shaders.
+ const opponentLamps=[],lightOwners=new Map(),maxOpponentLamps=5;
+ const riderPosition=new T.Vector3(),candidatePosition=new T.Vector3(),direction=new T.Vector3();
+ const opponentPose={x:0,y:0,z:0,tx:0,tz:1};
  const duskTint=new T.Color(0xffad74), moonDirection=new T.Vector3(), dayFog=new T.Color(),nightFog=new T.Color(0x263953),skyTint=new T.Color(0x627fa0),groundTint=new T.Color(0x303743);
  const duskHorizon=new T.Vector3(.58,.30,.15);
  const vh=new T.Vector3(.025,.047,.085),vz=new T.Vector3(.008,.015,.037);
@@ -76,13 +65,14 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
  let oldMode='standard', cacheAt=-Infinity, cached, cachedId, cachedMode, lastLabel='',lastFrame=null,blend={night:0,lamp:0,day:1,twilight:0};
  function reset(){
   meteors.reset();
-  moon.visible=false;lamp.intensity=0;opponentBeamMaterial.opacity=0;sunDir.copy(originalDir);
+  moon.visible=false;lamp.intensity=0;for(const light of opponentLamps)light.intensity=0;lightOwners.clear();sunDir.copy(originalDir);
   sky.visible=originalSkyVisible;scene.background=originalBackground;
   sky.material.uniforms.sunPosition.value.copy(originalDir);
   hemi.color.copy(originalSky);hemi.groundColor.copy(originalGround);
   blend={night:0,lamp:0,day:1,twilight:0};easedSun.copy(originalDir);
  }
  function step({mode,elapsed,route,pose,roadAhead,weather,skyUniforms,renderAt,now=Date.now(),force=false}){
+  riderPosition.set(pose.x,pose.y,pose.z);
   mode=normalizeRideTime(mode);
   const dt=lastFrame===null?1:Math.max(0,Math.min(.25,(renderAt-lastFrame)/1000));lastFrame=renderAt;
   const mix=1-Math.exp(-dt/2.5);
@@ -91,11 +81,8 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const fogLamp=Math.max(0,Math.min(1,((weather.fog??0)-.003)/.012));
   function positionLamp(level,dark=false){
    lamp.intensity=level>.02?(dark?540:390)*level:0;
-   opponentBeamMaterial.opacity=Math.max(0,Math.min(1,level))*.55;
-   if(lamp.intensity>0){
-    lamp.position.set(pose.x+pose.tx*.80,pose.y+.97,pose.z+pose.tz*.80);
-    lamp.target.position.set(roadAhead?.x??pose.x+pose.tx*22,(roadAhead?.y??pose.y)-.10,roadAhead?.z??pose.z+pose.tz*22);
-   }
+   if(lamp.intensity>0)aimRideHeadlamp(lamp,pose,roadAhead);
+   else for(const light of opponentLamps)light.intensity=0;
   }
   stars.position.copy(camera.position);
   if(mode==='standard'&&oldMode==='standard'){
@@ -168,11 +155,39 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   const front=new T.Mesh(markersGeo,markersFront),rear=new T.Mesh(markersGeo,markersRear);
   front.name='Opponent cockpit headlight';front.position.set(0,opponentBikeLights.front.y,opponentBikeLights.front.z);front.scale.set(1.14,.65,1.08);
   rear.name='Opponent under-saddle taillight';rear.position.set(0,opponentBikeLights.rear.y,opponentBikeLights.rear.z);rear.scale.set(1.15,.85,.66);
-  const beam=new T.Mesh(opponentBeamGeometry,opponentBeamMaterial);
-  beam.name='Opponent headlight road beam';beam.position.set(0,.045,8);
-  beam.renderOrder=2;pair.add(front,rear,beam);root.add(pair);return pair;
+  pair.add(front,rear);root.add(pair);return pair;
  }
- return {step,bike,headlampState:()=>readRideHeadlamp(lamp)};
+ function updateOpponentHeadlamp(models,roadAheadFor){
+  if(!(lamp.intensity>0)){for(const light of opponentLamps)light.intensity=0;lightOwners.clear();return;}
+  const candidates=[];
+  for(const model of models){
+   const root=model?.root;if(!root?.visible)continue;
+   root.getWorldPosition(candidatePosition);
+   const distance=candidatePosition.distanceToSquared(riderPosition);
+   if(Number.isFinite(distance))candidates.push({model,root,distance,configured:!!model.pacerBeacon});
+  }
+  // Prefer configured pacers. Existing owners get a small distance margin
+  // at the budget boundary so nearly tied riders do not exchange lights.
+  candidates.sort((a,b)=>Number(b.configured)-Number(a.configured)||
+    (a.distance-(lightOwners.has(a.root)?9:0))-(b.distance-(lightOwners.has(b.root)?9:0)));
+  const chosen=candidates.slice(0,maxOpponentLamps),roots=new Set(chosen.map(c=>c.root));
+  for(const [root,light] of lightOwners)if(!roots.has(root)){light.intensity=0;lightOwners.delete(root);}
+  for(const {model,root} of chosen){
+   let light=lightOwners.get(root);
+   if(!light){
+    const used=new Set(lightOwners.values());light=opponentLamps.find(l=>!used.has(l));
+    if(!light){light=createRideHeadlamp(T,scene);light.name='Opponent bicycle headlamp';opponentLamps.push(light);}
+    lightOwners.set(root,light);
+   }
+   root.getWorldPosition(candidatePosition);root.getWorldDirection(direction);
+   const horizontal=Math.hypot(direction.x,direction.z)||1;
+   opponentPose.x=candidatePosition.x;opponentPose.y=candidatePosition.y;opponentPose.z=candidatePosition.z;
+   opponentPose.tx=direction.x/horizontal;opponentPose.tz=direction.z/horizontal;
+   light.intensity=lamp.intensity;light.color.copy(lamp.color);
+   aimRideHeadlamp(light,opponentPose,roadAheadFor?.(model));
+  }
+ }
+ return {step,bike,updateOpponentHeadlamp,headlampState:()=>readRideHeadlamp(lamp)};
 }
 export function mountWeatherStation(T,scene,road,ground,near){
  const p=road.filter(v=>v.segmentId==='stelvio-ai-climb').at(-1);
