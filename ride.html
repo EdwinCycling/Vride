@@ -2306,6 +2306,7 @@ import { planTuscanScree,mountTuscanScree } from './assets/tuscan-scree.mjs?v=1'
 import { coastalGroundMask, buildCoastalGroundTexture, patchCoastalGroundShading } from './assets/coastal-ground.mjs?v=1';
 import { buildCoastalReliefTerrain } from './assets/coastal-relief.mjs?v=1';
 import { planSettlementKit, mountSettlementKit } from './assets/ride-settlement-kit.js?v=22';
+import {planVillageEntrySigns,mountVillageEntrySigns} from './assets/village-entry-signs.mjs?v=1';
 import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landmarks.js?v=2';
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=2';
@@ -7370,6 +7371,16 @@ if (WORLD_ROUTE) {
   worldPlacementAprons=[...worldAprons.values()];
   worldRideSurface=createWorldRideSurface(worldLayouts,{clippers:worldSeamClippers,aprons:worldAprons,groundHeight:meshH,sandApproaches});
   if(windyBayPlan){const circuit=WORLD_CIRCUITS.find(c=>c.id===windyBayPlan.compiled.id);windyBayMounted=windyBayRuntimeModule.mountPublicWindyBay({THREE,scene,graph:worldRouteGraph,circuit,initialPlan:windyBayPlan,baseSurface:worldRideSurface,manifest:windyBayWitness,chunks:worldRoadChunks,buildChunk:buildGraphRoad,pinned:windyBayPinnedChunks});windyBayPlan=windyBayMounted.provider;worldRideSurface=windyBayMounted.surface;worldSelectedCircuit=windyBayPlan.compiled;worldRouteRuntimeGraph=windyBayPlan.graph;worldRouteRuntime=windyBayPlan.createRuntime(worldRuntimeInitOptions);windyBayWitness=null;document.documentElement.dataset.windyBayGraph=windyBayPlan.compiled.courseRevision;}
+  if(!XMAS&&!FJORD_CIRCUIT){
+    const entries=planVillageEntrySigns({segments:worldRouteGraph.segments,samples:worldRouteSamples,settlements:settlementSites,
+      surfaceAt:(edge,s,lane)=>worldRideSurface.sample({id:edge.id,ratio:s/edge.lengthMeters,direction:1},lane,{}),
+      ground:meshH,near:nearRoad,occupied:[...sharedLandscapeOccupancy,...worldHabitatPlacements],
+      isWater:(x,z)=>coralWetLand(x,z)||z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||settlementCreek(x,z)});
+    const villageEntrySigns=mountVillageEntrySigns(THREE,scene,entries.signs,canvas2d);
+    addEventListener('pagehide',e=>{if(!e.persisted)villageEntrySigns.dispose();});
+    if(testTrainerEnabled&&localTestParams?.get('audit')==='villageSigns')
+      document.documentElement.dataset.villageEntrySigns=JSON.stringify({signs:entries.signs.map(s=>({name:s.name,style:s.style,edge:s.edgeId,station:s.station})),skipped:entries.skipped});
+  }
   if(expeditionIds.size){
     const mounted=new Map();
     updateExpedition=(ref,time,detail)=>{
