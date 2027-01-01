@@ -70,7 +70,26 @@ try {
     pairExpiresAt: now + 90_000, expiresAt: now + 21_600_000,
     controllerOnline: true, companionOnline: false,
   };
+  await assertFails(set(ref(signedInAnonymous, 'companionSessions/72345678-1234-4234-8234-123456789abc'), {
+    ...pairingSession, controllerUid: 'anonymous',
+  }), 'anonymous accounts cannot create companion sessions');
   await assertSucceeds(set(aliceSession, pairingSession), 'the signed-in controller can create its pairing session');
+  await assertFails(set(ref(signedInAnonymous, 'companionSessions/' + companionId + '/claims/' + pairToken), 'anonymous'),
+    'anonymous accounts cannot claim a QR session');
+  const unrelatedSessionId = '32345678-1234-4234-8234-123456789abc';
+  const unrelatedPath = 'companionSessions/' + unrelatedSessionId;
+  await assertSucceeds(set(ref(bob, unrelatedPath), { ...pairingSession, controllerUid: 'bob' }),
+    'another owner can create an unrelated pending session');
+  await assertSucceeds(set(ref(eve, 'companionControllers/eve'), {
+    sessionId: unrelatedSessionId, createdAt: now, expiresAt: now + 21_600_000,
+  }), 'a controller pointer can be written for local discovery');
+  await assertFails(get(ref(eve, unrelatedPath)),
+    'a self-written controller pointer cannot authorize reading another owner\'s session');
+  await assertFails(get(ref(signedInAnonymous, unrelatedPath)),
+    'anonymous accounts cannot read a session even when they know its id');
+  await assertFails(set(ref(signedInAnonymous, 'companionControllers/anonymous'), {
+    sessionId: unrelatedSessionId, createdAt: now, expiresAt: now + 21_600_000,
+  }), 'anonymous accounts cannot create discovery pointers');
   const controllerSlot = ref(alice, 'companionControllers/alice');
   await assertSucceeds(set(controllerSlot, { sessionId: companionId, createdAt: now, expiresAt: now + 21_600_000 }));
   await assertFails(get(ref(bob, 'companionControllers/alice')), 'another user cannot read the controller reservation');
@@ -123,6 +142,37 @@ try {
   await assertSucceeds(set(controllerSlot, { sessionId: nextSessionId, createdAt: now + 1, expiresAt: now + 21_600_001 }),
     'the controller can replace its orphaned reservation after the phone disconnects');
   await assertFails(set(ref(alice, `${companionPath}/claims/${pairToken}`), 'eve'), 'revoked sessions cannot be claimed');
+  const expiredId = '42345678-1234-4234-8234-123456789abc';
+  const revokedId = '52345678-1234-4234-8234-123456789abc';
+  const anonymousMemberId = '62345678-1234-4234-8234-123456789abc';
+  const expiredPath = 'companionSessions/' + expiredId;
+  const revokedPath = 'companionSessions/' + revokedId;
+  const anonymousMemberPath = 'companionSessions/' + anonymousMemberId;
+  await env.withSecurityRulesDisabled(async context => {
+    const admin = context.database();
+    const sevenHoursAgo = now - 7 * 60 * 60 * 1000;
+    await set(ref(admin, expiredPath), {
+      controllerUid: 'alice', companionUid: 'bob', status: 'paired', createdAt: sevenHoursAgo,
+      pairExpiresAt: sevenHoursAgo + 90_000, expiresAt: now - 1,
+      pairedAt: sevenHoursAgo + 10_000, controllerOnline: false, companionOnline: false,
+    });
+    await set(ref(admin, revokedPath), {
+      controllerUid: 'alice', companionUid: 'bob', status: 'revoked', createdAt: now - 10_000,
+      pairExpiresAt: now - 9_000, expiresAt: now + 100_000, pairedAt: now - 8_000,
+      revokedAt: now - 1_000, controllerOnline: false, companionOnline: false,
+    });
+    await set(ref(admin, anonymousMemberPath), {
+      controllerUid: 'alice', companionUid: 'anonymous', status: 'paired', createdAt: now - 1_000,
+      pairExpiresAt: now + 89_000, expiresAt: now + 100_000, pairedAt: now,
+      controllerOnline: false, companionOnline: false,
+    });
+  });
+  await assertFails(get(ref(alice, expiredPath)), 'owners cannot read expired sessions');
+  await assertFails(get(ref(bob, expiredPath)), 'paired companions cannot read expired sessions');
+  await assertFails(get(ref(alice, revokedPath)), 'owners cannot read revoked sessions');
+  await assertFails(get(ref(bob, revokedPath)), 'paired companions cannot read revoked sessions');
+  await assertFails(get(ref(signedInAnonymous, anonymousMemberPath)),
+    'anonymous accounts cannot read even when listed as the paired companion');
   console.log('RTDB rules checks passed for shared presence and private companion sessions.');
 } finally {
   await env.cleanup();
