@@ -18,7 +18,7 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
   }
   assert.ok(circuits.includes('world-map-graph.js?v=65'));
   assert.ok(trials.includes('world-map-graph.js?v=65') && trials.includes('world-circuits.js?v=70'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=24') && loader.includes('route-catalogue-worker.mjs?v=23'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=25') && loader.includes('route-catalogue-worker.mjs?v=24'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
@@ -33,8 +33,8 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'ride-surface.js?v=34':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=13':['ride.html'],
     'world-cut-banks.js?v=21':['ride.html'],
-    'route-catalogue-worker.mjs?v=23':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=24':['ride.html'],
+    'route-catalogue-worker.mjs?v=24':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=25':['ride.html'],
     'expedition-scene.mjs?v=12':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=4':['ride.html'],
@@ -63,7 +63,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'ride-road-puddles.mjs?v=2':['ride.html'],
     'ride-time-scene.js?v=13':['ride.html'],
     'ride-hud-layout.css?v=16':['ride.html'],
-    'warmup-cockpit.mjs?v=5':['ride.html'],
+    'warmup-cockpit.mjs?v=6':['ride.html'],
     'ride-cornering.js?v=7':['ride.html'],
     'corner-brake-cue.mjs?v=3':['ride.html'],
     'pacer-hud.mjs?v=2':['ride.html'],
@@ -77,7 +77,10 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-circuit-lap-hud.js?v=3':['ride.html','assets/world-lap-plan.mjs'],
     'ride-weather.mjs?v=2':['ride.html'],
     'ride-weather-selection.mjs?v=2':['ride.html'],
-    'route-library.mjs?v=41':['ride.html'],
+    'route-library.mjs?v=43':['ride.html'],
+    'route-eta.mjs?v=4':['ride.html','assets/catalogue-eta.mjs','assets/route-catalogue-worker.mjs'],
+    'catalogue-eta.mjs?v=3':['ride.html','assets/route-eta-worker.mjs'],
+    'route-eta-worker.mjs?v=3':['assets/catalogue-eta.mjs'],
     'route-library.css?v=16':['ride.html'],
     'quick-pacers.mjs?v=2':['ride.html'],
     'hill-gate-scenery.mjs?v=2':['ride.html'],
