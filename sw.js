@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v573';
+const CACHE = 'icsa-shell-v574';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -461,6 +461,7 @@ const SHELL = [
   '/assets/warmup-cockpit.mjs?v=2',
   '/assets/warmup-cockpit.mjs?v=3',
   '/assets/warmup-cockpit.mjs?v=4',
+  '/assets/warmup-cockpit.mjs?v=5', '/assets/warmup-tacx-bike.mjs',
   '/assets/outside-weather.mjs',
   '/assets/cockpit-effort-motion.mjs',
   '/assets/ride-hud-layout.js?v=3',
