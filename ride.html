@@ -2270,7 +2270,7 @@ if(window.__vrideIndoorReload) {
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
 import {routeDistanceLabel,routeDistanceValue,routeProfileStationLabel} from './assets/route-distance-format.mjs?v=1';
-import { estimateRideEta, createRideEtaTracker, sampleRideEtaProfile, rideEtaPowerInputs, rideEtaDrivenSpan } from './assets/route-eta.mjs?v=2';
+import { estimateRideEta, createRideEtaTracker, sampleRideEtaProfile, rideEtaDrivenSpan, createRideEtaSource, etaBasisLabel } from './assets/route-eta.mjs?v=3';
 import { KPI_FAMILY_ORDER, compactKpiLabel, kpiIcon } from './assets/ride-kpi-labels.js?v=2';
 import { createRideEnergy, updateRideEnergy, estimateRideKcal, rideHourRate, rideDisplayFormat } from './assets/ride-metric-preferences.js?v=1';
 import { mountRideHistory } from './assets/ride-history-ui.js?v=7';
@@ -2409,7 +2409,7 @@ import { createOneKmOvalCurve, createLapTimingState, updateLapTiming, getLapTimi
 import { createOneKmTrackVisuals, TRACK_SURFACE_WIDTH_METERS } from './assets/one-km-track-scene.js';
 import { mountTrackLapHud, renderOneKmTrackPreview } from './assets/track-lap-ui.js';
 import { createOutsideWeather,normalizeOutsidePreference,OUTSIDE_WEATHER_SOURCE } from './assets/outside-weather.mjs';
-import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=5';
+import { warmupPlan,formatWarmupFinish,warmupLabel,warmupMetric,createWarmupCadencePhase,validWarmupCadence,warmupCadenceFreshnessMs,createWarmupPowerGate } from './assets/warmup-cockpit.mjs?v=6';
 import { warmupTacxBikeSvg,WARMUP_BIKE_CRANK_CENTER } from './assets/warmup-tacx-bike.mjs';
 import { getPienzaClimbs, getConnectorClimbs, createClimbTracker, rankPersonalClimbAttempts } from './assets/ride-climb-records.js?v=19';
 import { getFlandersClimbs, FLANDERS_EDGE } from './assets/flanders-climbs.mjs';
@@ -11021,7 +11021,19 @@ function renderZoneHud() {
 let currentFps = null;
 let derivedMetricSnapshotKey = '', derivedMetricSnapshot = {};
 const ETA_METRIC_FIELDS = {etaMinutes:'etaSeconds',routeDistancePct:'distancePct',routeAscentPct:'ascentPct',routeEtaPct:'etaPct'};
-let etaHudActivity = null, etaHudTracker = null, etaHudQuality = 'unknown', etaHudStartStation = 0;
+let etaHudActivity = null, etaHudTracker = null, etaHudQuality = 'unknown', etaHudBasis = '', etaHudStartStation = 0;
+// The existing account bootstrap exclusively namespaces localStorage to the
+// authenticated UID. Never trigger a remote history read for an ETA.
+let etaAuthChanging=false;
+const etaOwnerReady=()=>!etaAuthChanging&&window.vrideCloudStatus&&['ready','error'].includes(window.vrideCloudStatus.state)?sessionStorage.getItem('vride-firebase-ready'):null;
+const etaSource=createRideEtaSource({getOwner:()=>window.vrideAccountUid??null,getReadyOwner:etaOwnerReady,
+  enabled:()=>!PRIVATE_SOURCE_QA&&!testTrainerEnabled,
+  readHistory:owner=>owner===window.vrideAccountUid&&owner===etaOwnerReady()?readRideList(localStorage,RIDE_KEY):[]});
+const etaRiderSnapshot=()=>etaSource.get(settings,DEFAULT_SETTINGS);
+window.addEventListener('vride-auth-state-changing',()=>{etaAuthChanging=true;etaSource.invalidate();etaHudActivity=null;etaHudTracker=null;etaHudBasis='';etaHudQuality='unknown';});
+window.addEventListener('vride-cloud-status',()=>{queueMicrotask(()=>{etaAuthChanging=false;etaSource.invalidate();});});
+window.addEventListener('vride-local-storage-changed',event=>{if(event.detail?.key===RIDE_KEY)etaSource.invalidate();});
+window.addEventListener('storage',event=>{if(event.key===`account:${window.vrideAccountUid}:${RIDE_KEY}`)etaSource.invalidate();});
 function etaHudPlan(activity) {
   const itinerary = WORLD_ROUTE ? selectedWorldItinerary() : null;
   if(activity.lapGoalEnabled===false&&(worldSelectedCircuit||(!WORLD_ROUTE&&LOOP_ROUTE)))return null; // explicitly unbounded loop
@@ -11037,16 +11049,19 @@ function etaHudPlan(activity) {
     const station = joined ? joined.atRow(driven) / (N - 1) * LEN : driven;
     return routePolylineElevation(P, LEN, station, LOOP_ROUTE);
   });
+  const comparable=worldSelectedCircuit&&!worldTrialTimed&&window.vrideWorldRaceConfig?.enabled!==true?worldSelectedCircuit:null;
   return estimateRideEta({profile, distanceMeters:length, laps,
-    surface: itinerary?.surface || 'road', ...rideEtaPowerInputs(settings, DEFAULT_SETTINGS)});
+    surface: itinerary?.surface || 'road',routeType:itinerary?.catalogueKind==='descent'?'descent':undefined,
+    routeId:comparable?.id,courseRevision:comparable?.courseRevision,recordKey:comparable?.recordKey,routeAscentMeters:comparable?.ascentMeters,
+    ...etaRiderSnapshot().rider});
 }
 function etaHudValue(key) {
   const activity = window.icsaActivity;
-  if (!activity) { etaHudActivity=null; etaHudTracker=null; etaHudQuality='unknown'; return null; }
+  if (!activity) { etaHudActivity=null; etaHudTracker=null; etaHudQuality='unknown';etaHudBasis=''; return null; }
   if (activity !== etaHudActivity) {
     const plan=etaHudPlan(activity);
     etaHudActivity=activity;
-    etaHudQuality=plan?.estimateQuality || 'unknown';
+    etaHudQuality=plan?.estimateQuality || 'unknown';etaHudBasis=plan?.estimateBasis??'';
     etaHudTracker=createRideEtaTracker(plan);
   }
   const metrics=etaHudTracker.update({
@@ -11226,7 +11241,7 @@ function renderMetrics() {
   };
   const renderCell = (key, family) => {
     const value = metricValue(key);
-    const etaHint = key === 'etaMinutes' && etaHudQuality !== 'unknown' ? ' — ' + t(etaHudQuality === 'personal' ? 'Uses your training profile' : 'Standard estimate (160 W, 75 kg)') : '';
+    const etaHint = key === 'etaMinutes' && etaHudQuality !== 'unknown' ? ' — ' + etaBasisLabel(etaHudBasis,window.ICSA_I18N?.language||'en') : '';
     const title = allMetricLabel(key) + etaHint;
     let compact = compactKpiLabel(key,title,window.ICSA_I18N?.language || 'en');
     if(settings.rideUnitFormat==='us') {
@@ -11254,7 +11269,7 @@ function updateMetricValues() {
     const value = metricValue(element.dataset.metric);
     element.textContent = formatMetric(element.dataset.metric, value);
     if (element.dataset.metric === 'etaMinutes') {
-      const basis = etaHudQuality === 'personal' ? rideUiText('Uses your training profile') : etaHudQuality === 'route-model' ? rideUiText('Standard estimate (160 W, 75 kg)') : '';
+      const basis = etaHudQuality!=='unknown'?etaBasisLabel(etaHudBasis,window.ICSA_I18N?.language||'en'):'';
       element.parentElement.title = allMetricLabel('etaMinutes') + (basis ? ' — ' + basis : '');
     }
   });
@@ -11748,12 +11763,12 @@ function renderWarmupCockpit(){
  $('warmupCadence').textContent=warmupMetric(cadence,'rpm',0,lang);$('warmupHeartRate').textContent=warmupMetric(hr,'bpm',0,lang);$('warmupSpeed').textContent=warmupMetric(speed,'km/h',1,lang);
  const lapPlan=readLapSelection(),hasLaps=!!activeLapLength(),unbounded=hasLaps&&!lapPlan.goalEnabled,laps=hasLaps?lapPlan.goal:null,routeId=worldSelectedCircuit?.id||SIM_ROUTE_ID||COURSE,lapMode=lapPlan.mode;
  const free=WORLD_ROUTE&&!selectedWorldItinerary(), incomplete=FRANCE_QA||QA_SELLA||(COURSE==='custom'&&real?.gpxElevationAvailable===false), mode=worldTrialTimed?'tt':unbounded?'unbounded':laps?lapMode:'open';
- const key=JSON.stringify([routeId,laps,mode,settings.ftp,settings.weight,settings.targetPowerW,settings.weather,simulatedTelegrapheEnabled,settings.windBeaufort,settings.worldWindFrom,settings.rideTimeMode,HILLS,settings.pacersEnabled,free,incomplete]);
+ const key=JSON.stringify([routeId,laps,mode,etaRiderSnapshot().scopeKey,settings.targetPowerW,settings.weather,simulatedTelegrapheEnabled,settings.windBeaufort,settings.worldWindFrom,settings.rideTimeMode,HILLS,settings.pacersEnabled,free,incomplete]);
 
  if(key!==warmupPlanKey){warmupPlanKey=key;warmupPlanData=warmupPlan({free,incomplete,unbounded,laps,mode,eta:free||incomplete||unbounded?null:etaHudPlan({lapGoal:laps||1,lapGoalEnabled:!unbounded}),climbs:free||incomplete?[]:warmupSelectedClimbs()});}
  const data=warmupPlanData,displayKey=lang+'|'+key;
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);pedalStartPrompt.querySelector('[data-warmup-label="Categorized climbs"]').textContent=lang==='nl'?'Klimmen':lang==='de'?'Anstiege':'Climbs';$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
- $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish');
+ $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish')+(etaBasisLabel(data.basis,lang)?' · '+etaBasisLabel(data.basis,lang):'');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=c.status==='profile'?(lang==='nl'?'(routeprofiel)':'(route profile)'):`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
  $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',noon:'Always daylight (12:00)',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
 
@@ -13532,14 +13547,14 @@ async function loadFullLibraryRoutes(attempt){
   return estimatedLibraryRows(libraryRows);
 }
 async function estimatedLibraryRows(rows){
- const rider=rideEtaPowerInputs(settings, DEFAULT_SETTINGS);
- const key=JSON.stringify(rider);
+ const snapshot=etaRiderSnapshot(),rider=snapshot.rider,key=snapshot.scopeKey;
  if(libraryEstimateCache?.key!==key)libraryEstimateCache={key,byRoute:new WeakMap()};
  const cache=libraryEstimateCache.byRoute;
  const missing=[...new Set(rows.filter(route=>!cache.has(route)))];
  if(missing.length){
-  const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=1');
+  const {estimateCatalogueRows}=await import('./assets/catalogue-eta.mjs?v=2');
   const estimates=await estimateCatalogueRows(missing,rider);
+  if(etaRiderSnapshot().scopeKey!==key)return estimatedLibraryRows(rows);
   missing.forEach((route,index)=>cache.set(route,estimates[index]));
  }
  return rows.map(route=>cache.get(route)??route);
@@ -13674,7 +13689,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=41');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=42');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -13735,12 +13750,12 @@ async function prepareLibraryRide(route,options={}){
 }
 const INDOOR_PREPARATION_RESUME_KEY='vride-indoor-preparation-resume';
 function resumeIndoorPreparationPending(){
- try{const item=JSON.parse(sessionStorage.getItem(INDOOR_PREPARATION_RESUME_KEY)||'null');return item?.expiresAt>Date.now()?item:null;}catch{return null;}
+ try{const item=JSON.parse(sessionStorage.getItem(INDOOR_PREPARATION_RESUME_KEY)||'null');return item?.expiresAt>Date.now()&&item.owner===(window.vrideAccountUid??null)?item:null;}catch{return null;}
 }
 function saveIndoorPreparationForRoute(search,route,options){
  const summary={id:route.id,name:route.name,type:route.type,distanceMeters:route.distanceMeters,ascentMeters:route.ascentMeters,
-   estimatedSeconds:route.estimatedSeconds,rideOptions:route.rideOptions,timeTrial:route.timeTrial===true,profile:indoorProfilePoints(route)};
- sessionStorage.setItem(INDOOR_PREPARATION_RESUME_KEY,JSON.stringify({search,route:summary,
+   estimatedSeconds:route.estimatedSeconds,estimateBasis:route.estimateBasis,rideOptions:route.rideOptions,timeTrial:route.timeTrial===true,profile:indoorProfilePoints(route)};
+ sessionStorage.setItem(INDOOR_PREPARATION_RESUME_KEY,JSON.stringify({search,route:summary,owner:window.vrideAccountUid??null,
    options:{roundGoal:options.roundGoal,afterGoal:options.afterGoal,combineRouteId:options.combineRouteId,timeTrial:options.timeTrial===true,origin:options.origin},expiresAt:Date.now()+300000}));
 }
 async function openIndoorPreparation(route,options={}){
@@ -13759,7 +13774,7 @@ async function openIndoorPreparation(route,options={}){
  }
  indoorPreparationReturn={kind:options.origin?.kind||'library',routeId:options.origin?.routeId||route.id||null,roundGoal:options.roundGoal??null,afterGoal:options.afterGoal||'continue',combineRouteId:options.combineRouteId||null,timeTrial:options.timeTrial===true};
  const summary=indoorPreparationSummary(route,options);$('indoorSummaryName').textContent=summary.name;const mode=summary.type==='free'?'Vrij rijden · geen vast eindpunt':summary.type==='time-trial'?'Tijdrit · start tot finish':summary.perLap?(summary.roundGoal?`${summary.roundGoal} ${summary.roundGoal===1?'ronde':'rondes'} · ${summary.afterGoal==='stop'?'stop na rondedoel':'doorrijden na rondedoel'}`:'Vrij doorrijden · geen einddoel'):'Route · start tot finish';$('indoorSummaryMode').textContent=mode;
- const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?routeDistanceLabel(x):'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
+ const metrics=$('indoorSummaryMetrics');metrics.replaceChildren();const tile=(label,value)=>{const a=document.createElement('span'),b=document.createElement('b'),small=document.createElement('small');b.textContent=value;small.textContent=label;a.append(b,small);metrics.append(a);};const dist=x=>Number.isFinite(x)?routeDistanceLabel(x):'Onbekend',gain=x=>Number.isFinite(x)?`+${indoorNumber(x)} m`:'Onbekend';if(summary.type!=='free'){tile(summary.perLap?'Per ronde':'Afstand',dist(summary.distanceMeters));tile('Hoogtemeters'+(summary.perLap?' / ronde':''),gain(summary.ascentMeters));tile('Duur (schatting)'+(summary.perLap?' / ronde':''),indoorTime(summary.estimatedSeconds));const basis=etaBasisLabel(route.estimateBasis,window.ICSA_I18N?.language||'en');if(basis&&summary.estimatedSeconds!==null){metrics.lastElementChild.title=basis;metrics.lastElementChild.querySelector('small').setAttribute('aria-label',basis);}}if(summary.roundGoal!==null){tile(summary.afterGoal==='stop'?'Geplande afstand':'Tussendoel afstand',dist(summary.plannedDistanceMeters));tile('Geplande klimmeters',gain(summary.plannedAscentMeters));tile('Geschatte tijd tot doel',indoorTime(summary.plannedSeconds));}
  const profile=$('indoorRouteProfile'),profileSvg=indoorProfileSvg(route);profile.hidden=!profileSvg;profile.querySelector('[data-indoor-profile]').innerHTML=profileSvg;
  $('indoorQuickRideOptions').open=false;renderIndoorQuickPacers();syncIndoorQuickSettings();updateIndoorSummarySettings();
  window.vrideIndoorLoad.devices();window.vrideIndoorLoad.finish();indoorLoadNavigating=false;indoorLoadReturn=null;

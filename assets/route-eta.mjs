@@ -1,8 +1,9 @@
 import {aerodynamicDragForceN} from './cycling-physics.js';
+import {isVrideRide} from './vride-history-store.mjs';
 
 export const DEFAULT_ETA_POWER_W = 160;
 export const DEFAULT_ETA_RIDER_KG = 75;
-export const ETA_FTP_FRACTION = 0.70;
+export const ETA_FTP_FRACTION = 0.85;
 const G = 9.81;
 const BIKE_KG = 8; // normal vRide rideSpeedStep mass adds 8 kg
 const UNKNOWN = Object.freeze({estimatedSeconds:null,estimateQuality:'unknown',distanceMeters:null,ascentMeters:null});
@@ -50,7 +51,7 @@ function readProfile(profile) {
  * not know drafting, stops, wind or trainer calibration. Accepts normalized
  * catalogue profiles or [metres,height] pairs; no inferred grade if absent.
  */
-export function estimateRideEta({profile,distanceMeters,direction=1,laps=1,targetPowerW,riderMassKg,surface='road',routeType}={}) {
+export function estimateRideEta({profile,distanceMeters,direction=1,laps=1,targetPowerW,riderMassKg,surface='road',routeType,estimateBasis,completedRoutes,routeId,courseRevision,recordKey,routeAscentMeters}={}) {
   const count=finite(laps)?clamp(Math.trunc(laps),1,99):1;
   const targetMeters=distanceMeters*count;
   let points=readProfile(profile);
@@ -77,7 +78,10 @@ export function estimateRideEta({profile,distanceMeters,direction=1,laps=1,targe
   }
   // Reject non-finite math rather than showing a plausible but false ETA.
   if(!(seconds>0)||!finite(seconds)||!finite(ascent)||!finite(count*length)||!finite(count*seconds)||!finite(count*ascent))return UNKNOWN;
-  return {estimatedSeconds:count*seconds,estimateQuality:personalPower||personalMass?'personal':'route-model',
+  let basis=descent?'standard':estimateBasis??(personalPower||personalMass?'profile':'standard');
+  const completed=!descent&&direction!==-1&&direction!=='reverse'?matchingLapSeconds(completedRoutes,{routeId,courseRevision,recordKey,distanceMeters,profileLength:length,ascentMeters:finite(routeAscentMeters)?routeAscentMeters:ascent,modelSeconds:seconds}):null;
+  if(completed!==null){const scale=completed/seconds;for(const station of stations)station.seconds*=scale;seconds=completed;basis='same-course';}
+  return {estimatedSeconds:count*seconds,estimateQuality:completed!==null||personalPower||personalMass?'personal':'route-model',estimateBasis:basis,
     distanceMeters:count*length,ascentMeters:count*ascent,lapDistanceMeters:length,
     lapSeconds:seconds,lapAscentMeters:ascent,laps:count,stations};
 }
@@ -172,10 +176,83 @@ export function sampleRideEtaProfile(distanceMeters, sampleAt) {
   });
 }
 
-// vRide initializes profile settings to factory FTP/weight. Do not mark the
-// estimate personal merely because those defaults exist in the settings object.
-export function rideEtaPowerInputs({ftp, weight}={}, defaults={ftp:220,weight:75}) {
+// A recent owner-native calibration is intentionally bounded, local and
+// based on measured moving effort, not an imported ride summary. No raw ride
+// records, timestamps or identifying activity IDs are given to the worker.
+const CALIBRATION_AGE_MS=90*86400000, MIN_DURATION=1200, MAX_DURATION=21600;
+const MEDIAN_LIMIT=12;
+const validDuration=(ride,now)=>{
+  if(!isVrideRide(ride)||ride.legacy||ride.recoveredCheckpoint||ride.archiveStored||ride.testTrainer||ride.timeTrial||ride.raceResult)return false;
+  const start=Date.parse(ride.startedAt),end=Date.parse(ride.endedAt),duration=ride.durationSeconds,distance=ride.distanceMeters;
+  return finite(start)&&finite(end)&&end>start&&end<=now+120000&&now-end<=CALIBRATION_AGE_MS&&finite(duration)&&duration>=MIN_DURATION&&duration<=MAX_DURATION&&end-start>=duration*950&&finite(distance)&&distance>=5000&&distance/duration>=1.2&&distance/duration<=20;
+};
+function nativeAveragePower(ride){
+  const duration=ride.durationSeconds,covered=ride.rideEnergy?.covered;
+  if(finite(ride.workKj)&&ride.workKj>=0&&finite(covered)&&covered>=duration*.8&&covered<=duration*1.1){const power=1000*ride.workKj/covered;return finite(power)&&power<=800?power:null;}
+  if(!Array.isArray(ride.samples))return null;
+  let energy=0,seconds=0,old=null;
+  for(const sample of ride.samples){const at=sample?.elapsed,p=sample?.power;if(!finite(at)||at<0||at>duration+15||!finite(p)||p<0||p>800){old=null;continue;}
+    if(old){const dt=at-old.at;if(dt>0&&dt<=15){const span=Math.min(dt,Math.max(0,duration-old.at));energy+=(old.p+p)*.5*span;seconds+=span;}}
+    old={at,p};
+  }
+  return seconds>=duration*.8&&seconds<=duration*1.01?energy/seconds:null;
+}
+function weightedMedian(entries,key){
+  if(!entries.length)return null;const rows=[...entries].sort((a,b)=>a[key]-b[key]),total=rows.reduce((n,r)=>n+r.weight,0);let sum=0;
+  for(let i=0;i<rows.length;i++){sum+=rows[i].weight;if(Math.abs(sum-total/2)<1e-10)return (rows[i][key]+(rows[i+1]?.[key]??rows[i][key]))/2;if(sum>total/2)return rows[i][key];}return rows.at(-1)[key];
+}
+const closeDistance=(a,b)=>finite(a)&&finite(b)&&b>0&&Math.abs(a-b)<=Math.min(200,Math.max(15,b*.02));
+const sameCourseDistance=(a,b)=>finite(a)&&finite(b)&&b>0&&Math.abs(a-b)<=Math.max(2,b*.001);
+const closeAscent=(a,b)=>finite(a)&&finite(b)&&b>=0&&Math.abs(a-b)<=Math.max(20,b*.10);
+function completedLap(ride,weight){
+  const c=ride.worldCircuit,goal=ride.lapGoal;
+  // Require the actual lap-stop completion flags; manually stopped or old
+  // records without explicit intent/finish proof cannot establish a course time.
+  if(ride.lapGoalFinished!==true||ride.openCourseFinished!==true||ride.lapGoalEnabled!==true||ride.lapEndMode!=='stop'||!Number.isInteger(goal)||goal<1||goal>99||!c||typeof c.routeId!=='string'||!c.routeId||typeof c.courseRevision!=='string'||!c.courseRevision||c.recordKey!==c.routeId+'@'+c.courseRevision||!finite(c.distanceMeters)||c.distanceMeters<=0||!closeDistance(ride.distanceMeters,goal*c.distanceMeters)||!finite(ride.ascentMeters)||ride.ascentMeters<0)return null;
+  return {routeId:c.routeId,courseRevision:c.courseRevision,recordKey:c.recordKey,distanceMeters:c.distanceMeters,ascentMeters:ride.ascentMeters/goal,lapSeconds:ride.durationSeconds/goal,weight};
+}
+function matchingLapSeconds(completed,{routeId,courseRevision,recordKey,distanceMeters,profileLength,ascentMeters,modelSeconds}){
+  if(!Array.isArray(completed)||typeof routeId!=='string'||!courseRevision||recordKey!==routeId+'@'+courseRevision||!sameCourseDistance(profileLength,distanceMeters))return null;
+  const plausible=completed.filter(c=>c.routeId===routeId&&c.courseRevision===courseRevision&&c.recordKey===recordKey&&sameCourseDistance(c.distanceMeters,distanceMeters)&&closeAscent(c.ascentMeters,ascentMeters)&&c.lapSeconds>=modelSeconds*.45&&c.lapSeconds<=modelSeconds*2.2);
+  return weightedMedian(plausible,'lapSeconds');
+}
+// Factory FTP is not a measured personal setting. Use the 85% FTP
+// or 160W fallback if an authenticated owner's recent telemetry is absent.
+export function rideEtaPowerInputs({ftp, weight}={}, defaults={ftp:220,weight:75},{history=[],now=Date.now()}={}) {
   const customFtp=finite(ftp)&&ftp>=50&&ftp<=800&&ftp!==defaults.ftp;
   const customWeight=finite(weight)&&weight>=30&&weight<=250&&weight!==defaults.weight;
-  return {targetPowerW:customFtp?ftp*ETA_FTP_FRACTION:undefined,riderMassKg:customWeight?weight:undefined};
+  const rows=(Array.isArray(history)?history:[]).filter(r=>validDuration(r,now)).sort((a,b)=>Date.parse(b.endedAt)-Date.parse(a.endedAt));
+  const efforts=[],completedRoutes=[],seen=new Set();
+  for(const ride of rows){if(seen.has(ride.id))continue;seen.add(ride.id);
+    const ageDays=Math.max(0,(now-Date.parse(ride.endedAt))/86400000),sampleWeight=(1-ageDays/180)*clamp(ride.durationSeconds/2400,.75,1.5),power=nativeAveragePower(ride);
+    // Reject very low recovery efforts and implausible sensor spikes; do not
+    // let a single short workout or one very long ride dominate the median.
+    const suitable=finite(power)&&power>=Math.max(40,customFtp?ftp*.65:40)&&power<=Math.min(550,customFtp?ftp*1.12:550);
+    if(suitable&&efforts.length<MEDIAN_LIMIT)efforts.push({power,weight:sampleWeight});
+    const lap=(suitable||power===null)?completedLap(ride,sampleWeight):null;if(lap&&completedRoutes.length<MEDIAN_LIMIT)completedRoutes.push(lap);
+    if(efforts.length>=MEDIAN_LIMIT&&completedRoutes.length>=MEDIAN_LIMIT)break;
+  }
+  const observed=weightedMedian(efforts,'power');
+  return {targetPowerW:observed===null?(customFtp?ftp*ETA_FTP_FRACTION:undefined):Math.round(clamp(observed,customFtp?ftp*.65:40,customFtp?ftp*1.05:550)),riderMassKg:customWeight?weight:undefined,
+    estimateBasis:observed!==null?'recent-power':customFtp?'ftp':customWeight?'profile':'standard',...(completedRoutes.length?{completedRoutes}:{})};
+}
+const labels={en:{'same-course':'Based on your previous completed ride(s) on this exact route','recent-power':'Based on your recent vRide effort','ftp':'Estimated at 85% of your FTP','profile':'Route model with your training settings','standard':'Standard route estimate (160 W, 75 kg)'},nl:{'same-course':'Gebaseerd op je eerdere voltooide rit(ten) op exact deze route','recent-power':'Gebaseerd op je recente vRide-inspanning','ftp':'Geschat op 85% van je FTP','profile':'Routemodel met jouw trainingsinstellingen','standard':'Standaardschatting (160 W, 75 kg)'},de:{'same-course':'Basierend auf deinen abgeschlossenen Fahrten auf genau dieser Strecke','recent-power':'Basierend auf deiner letzten vRide-Leistung','ftp':'Geschätzt bei 85 % deiner FTP','profile':'Streckenmodell mit deinen Trainingseinstellungen','standard':'Standardschätzung (160 W, 75 kg)'}};
+export const etaBasisLabel=(basis,language='en')=>(labels[language]??labels.en)[basis]??'';
+
+// Cache only aggregate calibration. Browser adapter supplies its existing
+// authenticated local history; changing account or invalidating history must
+// not reuse an old owner's calibration or read an unverified namespace.
+export function createRideEtaSource({getOwner,getReadyOwner,readHistory,enabled=()=>true,clock=()=>Date.now()}={}){
+  let cache=null,generation=0;
+  return {invalidate(){cache=null;generation++;},get(settings,defaults){
+    const owner=enabled()?getOwner?.():null,ready=!!owner&&owner===getReadyOwner?.(),now=clock(),currentOwner=ready?owner:null;
+    const key=JSON.stringify([generation,currentOwner,settings?.ftp,settings?.weight,defaults?.ftp,defaults?.weight,Math.floor(now/86400000)]);
+    if(cache?.scopeKey===key)return cache;
+    let rows=[];
+    if(ready){try{rows=readHistory?.(owner)??[];}catch{rows=[];}}
+    const rider=rideEtaPowerInputs(settings,defaults,{history:rows,now});
+    // Re-check the scope after reading; never return stale history after a switch.
+    if(ready&&(!enabled()||owner!==getOwner?.()||owner!==getReadyOwner?.()))return {scopeKey:null,rider:rideEtaPowerInputs(settings,defaults)};
+    cache={scopeKey:key,rider};return cache;
+  }};
 }

@@ -41,7 +41,7 @@ test('ETA pipeline uses no denominator for continuous and free rides and retains
  let sampled=0;
  const ctx={WORLD_ROUTE:true,worldSelectedCircuit:{id:'track-one'},LOOP_ROUTE:false,selectedWorldItinerary:()=>({distanceMeters:1000,surface:'road'}),
   COURSE:'world',settings:{},DEFAULT_SETTINGS:{},readCircuitGoal:()=>7,sampleRideEtaProfile:()=>{sampled++;return [];},estimateRideEta:x=>x,
-  rideEtaPowerInputs:()=>({})};
+  worldTrialTimed:false,window:{},etaRiderSnapshot:()=>({rider:{}})};
  const eta=runInNewContext(block('function etaHudPlan(activity)', 'function etaHudValue(')+';etaHudPlan',ctx);
  assert.equal(eta({lapGoalEnabled:false}),null);assert.equal(sampled,0,'continuous must not estimate an arbitrary two laps');
  const blank=createRideEtaTracker(eta({lapGoalEnabled:false})).update({distanceMeters:3000,movingSeconds:120,finished:false});

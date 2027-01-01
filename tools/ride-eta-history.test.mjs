@@ -1,0 +1,40 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {estimateRideEta,rideEtaPowerInputs,etaBasisLabel,createRideEtaTracker,createRideEtaSource} from '../assets/route-eta.mjs';
+import {estimateRouteSummary,estimateCatalogueRows} from '../assets/catalogue-eta.mjs';
+const now=Date.parse('2026-07-01T12:00:00Z'),settings={ftp:200,weight:74},defaults={ftp:220,weight:75};
+const row=(days,watts,extra={})=>{const start=now-days*86400000;return {id:`ride-${start}`,startedAt:new Date(start).toISOString(),endedAt:new Date(start+2400000).toISOString(),distanceMeters:15000,durationSeconds:2400,ascentMeters:300,workKj:watts*2.4,rideEnergy:{covered:2400},...extra};};
+const route={id:'synthetic-course',recordKey:'synthetic-course@r1',courseRevision:'r1',distanceMeters:15000,ascentMeters:300,profile:[[0,100],[7500,400],[15000,100]],durationPerLap:true};
+const completed=(days,watts,extra={})=>row(days,watts,{worldCircuit:{routeId:route.id,recordKey:route.recordKey,courseRevision:route.courseRevision,distanceMeters:route.distanceMeters},lapGoal:1,lapGoalEnabled:true,lapEndMode:'stop',lapGoalFinished:true,openCourseFinished:true,...extra});
+test('native long recent telemetry, not imports, recovery, stale or short rides, powers the estimate',()=>{
+ const rows=[row(1,182),row(3,175),row(5,178),row(0,120),row(7,40),row(2,450,{durationSeconds:300,distanceMeters:1700}),row(4,260,{source:'strava-api'}),row(6,250,{stravaActivityId:'123'}),row(100,300),row(8,400,{recoveredCheckpoint:true}),row(10,300,{rideEnergy:{covered:100}})];
+ const inputs=rideEtaPowerInputs(settings,defaults,{history:rows,now});assert.equal(inputs.targetPowerW,178);assert.equal(inputs.estimateBasis,'recent-power');assert.equal(inputs.riderMassKg,74);assert.equal(rideEtaPowerInputs(settings,defaults,{history:[row(1,180)],now}).targetPowerW,180);
+ const fallback=rideEtaPowerInputs(settings,defaults,{history:[],now});assert.equal(fallback.targetPowerW,170);assert.equal(fallback.estimateBasis,'ftp');assert.equal(rideEtaPowerInputs(defaults,defaults).targetPowerW,undefined);assert.equal(rideEtaPowerInputs(defaults,defaults).estimateBasis,'standard');
+});
+test('sample coverage is time weighted, retains measured zeros, rejects sparse telemetry',()=>{
+ const samples=Array.from({length:481},(_,i)=>({elapsed:i*5,power:i<96?0:200}));const r=row(1,180,{workKj:null,rideEnergy:null,samples});const i=rideEtaPowerInputs(settings,defaults,{history:[r],now});assert.ok(i.targetPowerW>=159&&i.targetPowerW<=161);const bad={...r,samples:[{elapsed:0,power:200},{elapsed:2400,power:200}]};assert.equal(rideEtaPowerInputs(settings,defaults,{history:[bad],now}).targetPowerW,170);
+});
+test('exact complete comparable lap only, route identity/revision/direction/distance/elevation preserved',()=>{
+ const good=completed(2,180),other=completed(1,190,{worldCircuit:{...completed(1,190).worldCircuit,courseRevision:'r0',recordKey:'synthetic-course@r0'}}),manual=completed(3,185,{lapGoalFinished:false}),partial=completed(4,178,{distanceMeters:12000}),multi=completed(5,190,{lapGoal:2,distanceMeters:24900,ascentMeters:600,durationSeconds:4700}),badAscent=completed(6,180,{ascentMeters:600});
+ const rider=rideEtaPowerInputs(settings,defaults,{history:[good,other,manual,partial,multi,badAscent],now});const summary=estimateRouteSummary(route,rider);assert.equal(summary.estimateBasis,'same-course');assert.equal(summary.estimatedSeconds,2400);
+ const estimate=estimateRideEta({profile:route.profile,distanceMeters:route.distanceMeters,routeId:route.id,recordKey:route.recordKey,courseRevision:route.courseRevision,routeAscentMeters:route.ascentMeters,laps:2,...rider});assert.equal(estimate.estimatedSeconds,4800);assert.equal(estimate.stations.at(-1).seconds,2400);assert.equal(createRideEtaTracker(estimate).update({distanceMeters:0,movingSeconds:0}).etaSeconds,4800);
+ for(const r of [{...route,courseRevision:'r2',recordKey:'synthetic-course@r2'},{...route,id:'synthetic-course-reverse',recordKey:'synthetic-course-reverse@r1'},{...route,distanceMeters:15100},{...route,distanceMeters:18000},{...route,ascentMeters:500}])assert.notEqual(estimateRouteSummary(r,rider).estimateBasis,'same-course');
+ for(const r of [manual,partial,multi,badAscent,other])assert.notEqual(estimateRouteSummary(route,rideEtaPowerInputs(settings,defaults,{history:[r],now})).estimateBasis,'same-course');
+});
+test('worker and fallback yield the same summary and translate the real basis',async()=>{
+ const rider=rideEtaPowerInputs(settings,defaults,{history:[completed(1,180)],now});let workerPayload;class Worker{postMessage(p){workerPayload=p;queueMicrotask(()=>this.onmessage({data:{summaries:p.routes.map(r=>estimateRouteSummary(r,p.rider))}}));}terminate(){}}
+ const w=await estimateCatalogueRows([route],rider,{WorkerClass:Worker}),f=await estimateCatalogueRows([route],rider,{WorkerClass:null});assert.deepEqual(w,f);assert.equal(w[0].estimateBasis,'same-course');assert.equal(workerPayload.routes[0].recordKey,route.recordKey);assert.doesNotMatch(JSON.stringify(workerPayload.rider),/startedAt|rideEnergy|samples|ride-[0-9]/);for(const l of ['nl','en','de'])assert.ok(etaBasisLabel('same-course',l)&&etaBasisLabel('recent-power',l)&&etaBasisLabel('ftp',l));
+});
+
+test('owner-ready gate, invalidation and scope switch never reuse prior owner data',()=>{
+ let owner='a',ready=null,reads=0,rows={a:[row(1,182)],b:[row(1,160)]};const source=createRideEtaSource({getOwner:()=>owner,getReadyOwner:()=>ready,readHistory:id=>{reads++;return rows[id];},clock:()=>now});
+ assert.equal(source.get(settings,defaults).rider.targetPowerW,170);assert.equal(reads,0);ready='a';assert.equal(source.get(settings,defaults).rider.targetPowerW,182);assert.equal(source.get(settings,defaults).rider.targetPowerW,182);assert.equal(reads,1);rows.a=[row(1,190)];source.invalidate();assert.equal(source.get(settings,defaults).rider.targetPowerW,190);assert.equal(reads,2);owner='b';assert.equal(source.get(settings,defaults).rider.targetPowerW,170);assert.equal(reads,2);ready='b';assert.equal(source.get(settings,defaults).rider.targetPowerW,160);assert.equal(reads,3);
+});
+
+test('actual cockpit plan calls the same calibrated inputs and never invents ETA for free mode',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');const code=await readFile(new URL('../ride.html',import.meta.url),'utf8'),a=code.indexOf('function etaHudPlan(activity)'),b=code.indexOf('function etaHudValue(',a);assert.ok(a>=0&&b>a);
+ const rider=rideEtaPowerInputs(settings,defaults,{history:[completed(1,180)],now}),ctx={WORLD_ROUTE:true,worldSelectedCircuit:{id:route.id,recordKey:route.recordKey,courseRevision:route.courseRevision,ascentMeters:300},LOOP_ROUTE:false,selectedWorldItinerary:()=>({distanceMeters:15000,surface:'road'}),worldTrialTimed:false,window:{},COURSE:'world',readCircuitGoal:()=>1,sampleRideEtaProfile:()=>route.profile,estimateRideEta,etaRiderSnapshot:()=>({rider})};const plan=runInNewContext(code.slice(a,b)+';etaHudPlan',ctx);assert.equal(plan({lapGoal:1,lapGoalEnabled:true}).estimatedSeconds,estimateRouteSummary(route,rider).estimatedSeconds);assert.equal(plan({lapGoalEnabled:false}),null);ctx.worldSelectedCircuit=null;ctx.selectedWorldItinerary=()=>null;assert.equal(plan({}),null);assert.match(code,/readRideList\(localStorage,RIDE_KEY\)/);assert.match(code,/etaRiderSnapshot\(\).scopeKey/);assert.match(code,/if\(etaRiderSnapshot\(\).scopeKey!==key\)return estimatedLibraryRows\(rows\)/);
+});
+
+test('multiple exact course records use representative time, not the best or latest single ride',()=>{
+ const rides=[completed(1,180,{durationSeconds:2400}),completed(3,180,{durationSeconds:2300}),completed(5,180,{durationSeconds:2000})];for(const ride of rides){ride.rideEnergy.covered=ride.durationSeconds;ride.workKj=180*ride.durationSeconds/1000;}const rider=rideEtaPowerInputs(settings,defaults,{history:rides,now});const result=estimateRouteSummary(route,rider);assert.equal(result.estimateBasis,'same-course');assert.equal(result.estimatedSeconds,2300);
+});
