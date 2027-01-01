@@ -21,6 +21,8 @@ import {createNativeStartReadiness,nativePlacementTilesSettled} from './native-s
 import {contextWoodlandView} from '../landscape-objects/context-woodland-lod.mjs';
 import {createStaticInstancedShadowCompactor} from '../landscape-objects/static-instanced-shadow-compaction.mjs';
 import {makeTerrainTransition} from './terrain-transition.mjs';
+import {retessellateNativeVerticalEdge} from './native-terrain-edge.mjs';
+import {ALBULA_SUMMIT_EDGE,albulaSummitEdgeSide,verifyAlbulaSummitEdge,albulaSummitEdgeForTile} from '../albula-runtime/summit-edge.mjs';
 import {createVentouxSky} from './ventoux-sky.mjs';
 import {makeAlpineTreeAsset} from '../simulated-alpine-tree-assets.mjs';
 import {makeAlpineSurfaceMaterial} from '../simulated-alpine-tree-surface.mjs';
@@ -984,7 +986,26 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const colour=new THREE.Color(),soil=new THREE.Color(0x899160),grass=new THREE.Color(0x72874f),
     forest=new THREE.Color(0x4f6941),rock=new THREE.Color(0xbab8ae);
   function overlaps(b,x0,z0,x1,z1){return b[0]<=x1&&b[2]>=x0&&b[1]<=z1&&b[3]>=z0;}
-  function buildTile(spec,heights,stride=1,gridStep=step,canopy=null){
+  // One measured off-road pair, validated together before either tile can
+  // retessellate. Both consume a fixed source boundary even when the neighbour
+  // is not resident. No late geometry/reservation/prop mutation.
+  let summitEdgeVerification=null;
+  function summitEdgeSourceClear(scope){
+    if(region!=='albula'||origin[0]!==2780000||origin[1]!==1167000||!tileProvider)return false;
+    for(let dz=0;dz<=1000;dz+=5)for(let dx=-20;dx<=20;dx+=5){
+      const x=scope.x+dx,z=scope.z+dz,nr=nearest(x,z);
+      if(nr.distance<35||roadGroundWeight(x,z,nr.distance)!==0||railDistance(x,z)<35||railEarthworks?.coversCell(x,z,20))return false;
+    }
+    return true;
+  }
+  async function summitEdgeFor(spec,buf,stride,gridStep){
+    if(region!=='albula'||!albulaSummitEdgeSide(spec.id))return null;
+    const expected=spec.id===ALBULA_SUMMIT_EDGE.west?[2782000,1162000,2783000,1163000]:[2783000,1162000,2784000,1163000];
+    if(spec.bounds.length!==4||!expected.every((v,i)=>spec.bounds[i]===v))return null;
+    summitEdgeVerification??=verifyAlbulaSummitEdge(async id=>(await tileProvider(id)).height,{clear:summitEdgeSourceClear});
+    return albulaSummitEdgeForTile(await summitEdgeVerification,spec.id,buf,{stride,gridStep});
+  }
+  function buildTile(spec,heights,stride=1,gridStep=step,canopy=null,nativeEdge=null){
     const step=gridStep,N=1000/step+1;
     const group=new THREE.Group(),[east,,east1,north1]=spec.bounds;
     const architecture=frenchArchitecture(group);
@@ -1037,10 +1058,24 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     g.setAttribute('terrainRock',new THREE.BufferAttribute(rockWeights,1));
     g.setAttribute('terrainGrass',new THREE.BufferAttribute(grassWeights,1));g.setIndex(idx);g.computeVertexNormals();
     if(patchCells.length)g.setIndex(visibleIdx);
+    const seam=nativeEdge?retessellateNativeVerticalEdge({...nativeEdge,stride,gridStep:step,M,positions:pos,colors,rock:rockWeights,grass:grassWeights,visibleIndices:patchCells.length?visibleIdx:idx,patchMask,x0,z0}):null;
+    if(seam){
+      const originalNormals=g.attributes.normal.array.slice(),touched=new Set(seam.faces.flat(2));
+      g.setAttribute('position',new THREE.BufferAttribute(seam.positions,3));
+      g.setAttribute('color',new THREE.BufferAttribute(seam.colors,3));
+      g.setAttribute('terrainRock',new THREE.BufferAttribute(seam.rock,1));
+      g.setAttribute('terrainGrass',new THREE.BufferAttribute(seam.grass,1));g.setIndex(seam.indices);g.deleteAttribute('normal');g.computeVertexNormals();
+      const n=g.attributes.normal;
+      for(let i=0;i<M*M;i++)if(!touched.has(i))n.setXYZ(i,originalNormals[i*3],originalNormals[i*3+1],originalNormals[i*3+2]);
+      // The exact same source-derived normal is used on both border vertices,
+      // independent of adjacent tile residency or the current LOD stride.
+      seam.edgeIndices.forEach((id,j)=>n.setXYZ(id,seam.edgeNormals[j*3],seam.edgeNormals[j*3+1],seam.edgeNormals[j*3+2]));n.needsUpdate=true;
+    }
     surfaceUV(THREE,g,'ground',32);
     if(orthoTiles.has(spec.id)){
-      const uv=new Float32Array(M*M*2);
-      for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*2;uv[k]=i/(M-1);uv[k+1]=1-j/(M-1);}
+      const uv=new Float32Array(g.attributes.position.count*2);
+      if(seam){const a=g.attributes.position;for(let i=0;i<a.count;i++){uv[i*2]=(a.getX(i)-x0)/1000;uv[i*2+1]=1-(a.getZ(i)-z0)/1000;}}
+      else for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*2;uv[k]=i/(M-1);uv[k+1]=1-j/(M-1);}
       g.setAttribute('orthoUv',new THREE.BufferAttribute(uv,2));
     }
     const groundMesh=new THREE.Mesh(g,tileMaterial(spec,g,stride,shadeTexture,x0,z0));groundMesh.receiveShadow=true;groundMesh.userData.placementGround=true;group.add(groundMesh);
@@ -1068,6 +1103,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       {dx:0,dy:1,out:[0,-1],indices:Array.from({length:M},(_,i)=>i)},
       {dx:0,dy:-1,out:[0,1],indices:Array.from({length:M},(_,i)=>(M-1)*M+i)}
     ];
+    if(seam)transitionSides[seam.side==='west'?0:1].indices=seam.edgeIndices;
     // Building footprints follow OSM. Heights without height/levels tags are estimates.
     const windows=[],frames=[],shutters=[],slats=[],verticalBars=[],horizontalBars=[],sills=[],doors=[],
       balconySlabs=[],balconyRails=[],balconyBars=[],downpipes=[],lintels=[],shopFrames=[],shopGlass=[],
@@ -1487,6 +1523,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const u=clamp((x-x0)/(step*stride),0,M-1),v=clamp((z-z0)/(step*stride),0,M-1);
       const i=Math.min(M-2,Math.floor(u)),j=Math.min(M-2,Math.floor(v)),a=j*M+i,fx=u-i,fy=v-j;
       if(patchMask?.[j*(M-1)+i])return railPatch.heightAtCell(i,j,fx,fy);
+      const stitched=seam?.heightAt(x,z);if(Number.isFinite(stitched))return stitched;
       const y00=pos[a*3+1],y10=pos[(a+1)*3+1],y01=pos[(a+M)*3+1],y11=pos[(a+M+1)*3+1];
       return triangleHeight(y00,y10,y01,y11,fx,fy);
     }
@@ -2026,7 +2063,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     function pathBlocked(x,z,ignore){return (region==='albula'&&railDistance(x,z)<3)||pavedPlacementBlocked(placementPaths,x,z,ignore);}
     scene.add(group);return {spec,heights,group,wildlifeSites,stride,step,N,transitionSides,
       heightAt:tileHeight,habitatAt,pathBlocked,terraceTables,mappedLand:land,
-      terrainGeometry:g,terrainColors:colors,terrainRock:rockWeights,terrainGrass:grassWeights,transitions:[]};
+      terrainGeometry:g,terrainColors:seam?.colors??colors,terrainRock:seam?.rock??rockWeights,terrainGrass:seam?.grass??grassWeights,transitions:[],nativeEdge:seam?{side:seam.side,addedTriangles:seam.addedTriangles,edgeSamples:seam.edgeIndices.length}:null};
   }
   function refreshTransitions(){
     const id=(x,y)=>String(x).padStart(4,"0")+"_"+String(y).padStart(4,"0");
@@ -2085,11 +2122,11 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       }
       const count=1000/gridStep+1;
       if(buf.byteLength!==count*count*2)throw Error('Onjuiste tegelgrootte');
-      const [canopy]=await Promise.all([canopyPromise,flora.ready]);
+      const [canopy,,nativeEdge]=await Promise.all([canopyPromise,flora.ready,summitEdgeFor(spec,buf,stride,gridStep)]);
       if(!wanted.has(spec.id))return;
       const view=new DataView(buf),h=new Uint16Array(count*count);for(let i=0;i<h.length;i++)h[i]=view.getUint16(i*2,true);
       if(packedImage&&orthoTiles.has(spec.id))tileImages.set(spec.id,URL.createObjectURL(packedImage));
-      loaded.set(spec.id,buildTile(spec,h,stride,gridStep,canopy));
+      loaded.set(spec.id,buildTile(spec,h,stride,gridStep,canopy,nativeEdge));
       context.setTile(spec,true);refreshTransitions();renderer.shadowMap.needsUpdate=true;needsRender=true;treeLayoutChanged=true;
     }catch(error){console.error(error);}finally{const unused=tileImages.get(spec.id);if(unused){URL.revokeObjectURL(unused);tileImages.delete(spec.id);}pending.delete(spec.id);pump();}
   }
