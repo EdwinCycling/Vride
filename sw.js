@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v576';
+const CACHE = 'icsa-shell-v577';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -154,11 +154,11 @@ const SHELL = [
   '/assets/scenery-density.mjs?v=2', '/assets/flora-library.mjs?v=1',
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
-  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/i18n.js?v=37', '/locales.json?v=44',
+  '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
   '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
-  '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/ride-auto-pause.mjs',
+  '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',
   '/assets/indiana-countries.mjs',
   '/assets/history-reverse-geo-job.mjs',
@@ -738,6 +738,7 @@ const SHELL = [
   '/assets/race-simulation.js?v=6',
   '/assets/race-simulation.js?v=7',
   '/assets/race-simulation.js?v=8',
+  '/assets/race-simulation.js?v=9',
   '/assets/world-tuesday-loop.js?v=1',
    '/assets/mountain-death-cliff-material.mjs?v=3',
   '/assets/native-mountain-death-world.mjs',

@@ -1,6 +1,9 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-export const CORNER_PLANNING_DECEL=1.4;
+export const CORNER_PLANNING_DECEL=1.1;
+export const CORNER_LATERAL_ACCEL=6.5;
+export const CORNER_MAX_NET_DECEL=1.6;
+const cornerTargetSpeed=curve=>Math.max(4.5,Math.sqrt(CORNER_LATERAL_ACCEL/Math.abs(curve)));
 const STRIDE=4;
 function curvature(a,b,c){
   if(!a||!b||!c)return 0;
@@ -12,7 +15,7 @@ function curvature(a,b,c){
 /** Limit lateral acceleration (v²/r). Slow hairpins need no braking when
  * already below the limit. Plan along the approach, then release at the apex. */
 export function previewRideCorner(sample,station,speed){
-  const look=clamp(Math.max(0,speed)**2/(2*CORNER_PLANNING_DECEL)+25,35,180);
+  const look=clamp(Math.max(0,speed)**2/(2*CORNER_PLANNING_DECEL)+25,35,300);
   let a=sample(station-STRIDE),b=sample(station),here=0,ahead=0,limit=Infinity;
   const brakeConstraints=[];
   for(let distance=0;distance<=look;distance+=STRIDE){
@@ -21,7 +24,7 @@ export function previewRideCorner(sample,station,speed){
     if(distance===0)here=curve;
     else if(distance<=32&&Math.abs(curve)>Math.abs(ahead))ahead=curve;
     if(Math.abs(curve)<.006)continue;
-    const targetSpeed=Math.max(4.5,Math.sqrt(5.2/Math.abs(curve)));
+    const targetSpeed=cornerTargetSpeed(curve);
     const at=station+distance;
     brakeConstraints.push({station:at,targetSpeed});
     limit=Math.min(limit,Math.sqrt(targetSpeed**2+2*CORNER_PLANNING_DECEL*distance));
@@ -33,8 +36,17 @@ export function previewRideCorner(sample,station,speed){
 export function trimRideCornerSpeed(speed,limit,dt,naturalAcceleration=0){
   if(!(speed>limit)||!Number.isFinite(speed)||!Number.isFinite(limit)||!Number.isFinite(dt)||dt<=0)return speed;
   const natural=Number.isFinite(naturalAcceleration)?clamp(naturalAcceleration,-3,3):0;
-  const trim=clamp(natural+CORNER_PLANNING_DECEL+.8*(speed-limit),0,4);
+  // Ramp the net slowdown smoothly, accounting for coasting and gravity.
+  // A small correction near the limit should never cause a hard brake pulse.
+  const net=Math.min(CORNER_MAX_NET_DECEL,.65+.6*(speed-limit));
+  const trim=Math.max(0,natural+net);
   return speed-Math.min(speed-limit,dt*trim);
+}
+export function cornerBrakeDeceleration(previous,free,limited,dt){
+  if(![previous,free,limited,dt].every(Number.isFinite)||dt<=0)return 0;
+  // Holding a constant speed can require trim on a descent. Only report an
+  // actual slowdown attributable to braking to the rider.
+  return Math.max(0,Math.min(free-limited,previous-limited)/dt);
 }
 // Sample curvature on a fixed distance grid so the same bend keeps the same
 // entry, exit and target speed while the rider moves. Nearby samples in the
@@ -45,7 +57,7 @@ export function createCornerBrakePlanner(sample){
   function point(index){
     if(points.has(index))return points.get(index);
     const at=index*stride,curve=curvature(sample(at-stride),sample(at),sample(at+stride));
-    const value=Math.abs(curve)<.006?null:{direction:Math.sign(curve),speed:Math.max(4.5,Math.sqrt(5.2/Math.abs(curve)))};
+    const value=Math.abs(curve)<.006?null:{direction:Math.sign(curve),speed:cornerTargetSpeed(curve)};
     if(points.size>=8192){points.clear();plans.clear();}
     points.set(index,value);return value;
   }
@@ -70,7 +82,7 @@ export function createCornerBrakePlanner(sample){
   let lastBucket=null,lastLook=null,lastPlans=[];
   function plansAt(station,speed){
     if(!Number.isFinite(station)||!Number.isFinite(speed))return [];
-    const bucket=Math.floor(station/stride),look=Math.ceil(clamp(Math.max(0,speed)**2/(2*CORNER_PLANNING_DECEL)+25,35,180)/16)*4;
+    const bucket=Math.floor(station/stride),look=Math.ceil(clamp(Math.max(0,speed)**2/(2*CORNER_PLANNING_DECEL)+25,35,300)/16)*4;
     if(bucket===lastBucket&&look===lastLook)return lastPlans;
     const found=[];
     for(let i=bucket-1;i<=bucket+look;i++){

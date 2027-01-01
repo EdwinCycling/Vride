@@ -1,4 +1,4 @@
-import { trimRideCornerSpeed } from './ride-cornering.js?v=6';
+import { trimRideCornerSpeed } from './ride-cornering.js?v=7';
 
 const DEFAULT_COURSE_LENGTH_METERS = 10000;
 const AIR_DENSITY_KG_M3 = 1.225;

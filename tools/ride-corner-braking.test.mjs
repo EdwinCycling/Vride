@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCornerBrakePlanner,limitingCornerPlan,trimRideCornerSpeed} from '../assets/ride-cornering.js';
+import {createCornerBrakePlanner,limitingCornerPlan,trimRideCornerSpeed,cornerBrakeDeceleration} from '../assets/ride-cornering.js';
 import {createCornerBrakeCue,forecastCornerPlanBraking} from '../assets/corner-brake-cue.mjs';
 import {rideSpeedStep} from '../assets/cycling-physics.js';
 
@@ -22,8 +22,10 @@ function simulate(sample,{start=40,end=190,speed=17,power=100,grade=0,dt=1/60}={
     const {plan,limit}=limitingCornerPlan(planner.plansAt(station,speed),station);
     const free=speed;
     speed=trimRideCornerSpeed(speed,limit,dt,(speed-previous)/dt);
-    const phase=cue.step({active:true,deceleration:Math.max(0,(free-speed)/dt),forecast:forecastCornerPlanBraking(plan,station,speed),dt,plan,station,speed})?.phase??null;
-    frames.push({station,speed,phase,plan,limit});
+    const trim=Math.max(0,(free-speed)/dt),net=(previous-speed)/dt;
+    const deceleration=cornerBrakeDeceleration(previous,free,speed,dt);
+    const phase=cue.step({active:true,deceleration,forecast:forecastCornerPlanBraking(plan,station,speed,(free-previous)/dt),dt,plan,station,speed})?.phase??null;
+    frames.push({station,speed,phase,plan,limit,trim,net});
     station+=speed*dt;
   }
   return frames;
@@ -32,7 +34,7 @@ function starts(frames,phase){
   return frames.filter((f,i)=>f.phase===phase&&frames[i-1]?.phase!==phase);
 }
 test('one continuous braking action and one completion for a single bend',()=>{
-  const frames=simulate(circularBend(35,Math.PI/2));
+  const frames=simulate(circularBend(20,Math.PI/2),{speed:19,power:350,grade:-4,end:155});
   assert.equal(starts(frames,'braking').length,1,'braking must not restart inside the same bend');
   assert.equal(starts(frames,'finished').length,1,'the cue must finish only once');
 });
@@ -111,4 +113,40 @@ test('a loop or restart clears the completed bend cue',()=>{
   assert.equal(step(120,8,1),'finished');
   assert.equal(step(10,14,0),undefined);
   assert.equal(step(90,14,1),'braking');
+});
+test('ordinary broad bends at moderate speed do not require braking',()=>{
+  for(const [radius,speed,power] of [[45,16,200],[60,18,250],[80,21,250]]){
+    const frames=simulate(circularBend(radius,Math.PI/2),{start:90,end:105+radius*Math.PI/2,speed,power});
+    assert.equal(starts(frames,'braking').length,0,`no brake at radius ${radius} m`);
+  }
+});
+test('braking is gradual even on a steep descent',()=>{
+  const frames=simulate(circularBend(20,Math.PI/2),{start:40,end:140,speed:17,power:300,grade:-4});
+  const braking=frames.filter(f=>f.trim>.08);
+  assert.ok(braking.length>0,'a fast sharp approach still brakes');
+  assert.ok(braking.every(f=>f.net<=1.7),`peak net deceleration ${Math.max(...braking.map(f=>f.net)).toFixed(2)} m/s²`);
+});
+test('holding speed in a bend does not announce a new braking action',()=>{
+  const path=circularBend(20,Math.PI/2),planner=createCornerBrakePlanner(path);
+  const target=limitingCornerPlan(planner.plansAt(105,12),105).plan.targetSpeed;
+  const frames=simulate(path,{start:105,end:125,speed:target,power:350,grade:-4});
+  assert.ok(frames.every(f=>f.phase===null),'holding a steady speed must not show braking or completion');
+});
+test('coasting to a safe speed does not warn about braking',()=>{
+  const plan={entryStation:100,exitStation:150,targetSpeed:12};
+  assert.equal(forecastCornerPlanBraking(plan,40,15,-.8),null);
+  assert.ok(forecastCornerPlanBraking(plan,40,15,0));
+});
+test('brake indication excludes speed holding and unbraked coasting',()=>{
+  assert.equal(cornerBrakeDeceleration(10,10.05,10,.05),0);
+  assert.equal(cornerBrakeDeceleration(10,9.95,9.95,.05),0);
+  assert.ok(cornerBrakeDeceleration(10,10.02,9.95,.05)>.9);
+});
+test('a brake cue ends when the rider has been coasting for a while',()=>{
+  const cue=createCornerBrakeCue(),plan={id:'1:25',entryStation:96,exitStation:150,targetSpeed:8};
+  const step=deceleration=>cue.step({active:true,plan,station:90,speed:14,deceleration,dt:.1})?.phase;
+  assert.equal(step(1),'braking');
+  let phases=Array.from({length:8},()=>step(0));
+  assert.ok(phases.includes('finished'));
+  assert.notEqual(step(1),'braking','the same bend cannot restart the cue');
 });
