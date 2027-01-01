@@ -1,4 +1,4 @@
-import {contextWoodlandLod,contextCellDistance} from '../landscape-objects/context-woodland-lod.mjs';
+import {contextWoodlandLod,contextCellDistance,contextProjectedCrownError,contextUltraCrownLod,CONTEXT_ULTRA_CROWN_ERROR} from '../landscape-objects/context-woodland-lod.mjs';
 import {contextAppearance,terrainAppearance,triangleHeight} from './terrain-style.mjs';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -45,21 +45,23 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
   if(!cells.size)return [];
   let shared=resources.get(T);
   if(!shared){
-  function makeCrown(detail){const crown=new T.IcosahedronGeometry(1,detail),p=crown.attributes.position,
+  function makeCrown(detail,geometry=new T.IcosahedronGeometry(1,detail),scale=1){const crown=geometry,p=crown.attributes.position,
       normals=crown.attributes.normal,cols=[];
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
       const ripple=1+.09*Math.sin(x*11+z*8)*Math.cos(y*7-z*5);
-      p.setXYZ(i,x*ripple,y*(1+.04*Math.sin(z*9)),z*ripple);
+      p.setXYZ(i,scale*x*ripple,scale*y*(1+.04*Math.sin(z*9)),scale*z*ripple);
       const n=Math.hypot(x,y,z);normals.setXYZ(i,x/n,y/n,z/n);
       const s=.68+.32*clamp((y+1)*.5);cols.push(s,s,s);
     }
     crown.setAttribute('color',new T.Float32BufferAttribute(cols,3));crown.userData.ventouxOwned=true;return crown;}
-    const crown=makeCrown(1),farCrown=makeCrown(0),
+    // The octahedron retains 8 closed faces. Scale 1.16 preserves mean
+    // projected canopy area across ellipsoid/yaw samples (unscaled is too sparse).
+    const crown=makeCrown(1),farCrown=makeCrown(0),ultraCrown=makeCrown(0,new T.OctahedronGeometry(1,0),1.16),
       stem=new T.CylinderGeometry(.70,1,1,5),farStem=new T.CylinderGeometry(.70,1,1,3,1,true),leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
       bark=new T.MeshStandardMaterial({color:0x635540,roughness:1});
     stem.userData.ventouxOwned=farStem.userData.ventouxOwned=true;
-    shared={crown,farCrown,stem,farStem,leaf,bark};resources.set(T,shared);
+    shared={crown,farCrown,ultraCrown,stem,farStem,leaf,bark};resources.set(T,shared);
   }
   const {crown,farCrown,stem,farStem,leaf,bark}=shared;
   const o=new T.Object3D(),colour=new T.Color(),warm=new T.Color(0x697940),cool=new T.Color(0x536e45);
@@ -68,10 +70,17 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
     leaves.userData.ventouxOwned=trunks.userData.ventouxOwned=true;
     leaves.name='Ventoux context woodland crown';trunks.name='Ventoux context woodland trunk';
     const bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
+    const crownBox={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};let maxCrownScale=0;
     rows.forEach(({x,y,z,h,width,a,shade,cool:c},i)=>{
       const extent=width*1.1;bounds.minX=Math.min(bounds.minX,x-extent);bounds.maxX=Math.max(bounds.maxX,x+extent);
       bounds.minZ=Math.min(bounds.minZ,z-extent);bounds.maxZ=Math.max(bounds.maxZ,z+extent);
       o.position.set(x,y+h*.68,z);o.rotation.set(0,a,0);o.scale.set(width,h*.34,width*(.82+.14*Math.sin(a)));
+      const scale=Math.max(o.scale.x,o.scale.y,o.scale.z),radius=1.27*scale;maxCrownScale=Math.max(maxCrownScale,scale);
+      // Both regular and compensated proxy crowns fit within this actual-instance
+      // bound (1.27 > measured 1.2644 unit maximum). Stem geometry stays intact.
+      crownBox.minX=Math.min(crownBox.minX,x-radius);crownBox.maxX=Math.max(crownBox.maxX,x+radius);
+      crownBox.minY=Math.min(crownBox.minY,o.position.y-radius);crownBox.maxY=Math.max(crownBox.maxY,o.position.y+radius);
+      crownBox.minZ=Math.min(crownBox.minZ,z-radius);crownBox.maxZ=Math.max(crownBox.maxZ,z+radius);
       o.updateMatrix();leaves.setMatrixAt(i,o.matrix);
       colour.copy(warm).lerp(cool,c).multiplyScalar(shade);leaves.setColorAt(i,colour);
       o.position.set(x,y+h*.29,z);o.scale.set(.18+h*.009,h*.60,.18+h*.009);
@@ -80,15 +89,22 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
     leaves.computeBoundingSphere();trunks.computeBoundingSphere();parent.add(leaves,trunks);
     // Keep exact transforms, instance colours, conservative original bounds and
     // tree count. Only the closed 3D geometry is swapped at distant screen sizes.
-    result.push({leaves,trunks,bounds,lod:'near',geometry:shared});
+    const baseSphere=leaves.boundingSphere,ultraSphere=baseSphere.clone();
+    // The proxy may protrude fractionally past the old hull. Only its sphere
+    // grows by the proven object-space deviation; near/far original bounds remain exact.
+    ultraSphere.radius+=CONTEXT_ULTRA_CROWN_ERROR*maxCrownScale;
+    result.push({leaves,trunks,bounds,crownBox,maxCrownScale,baseSphere,ultraSphere,lod:'near',ultra:false,geometry:shared});
   }
   return result;
 }
-export function updateContextWoodland(cells,x,z,detail){
-  for(const c of cells){const next=contextWoodlandLod(contextCellDistance(c.bounds,x,z),detail,c.lod);
-    if(next===c.lod)continue;c.lod=next;
-    c.leaves.geometry=next==='far'?c.geometry.farCrown:c.geometry.crown;
-    c.trunks.geometry=next==='far'?c.geometry.farStem:c.geometry.stem;
+export function updateContextWoodland(cells,x,z,detail,view=null,updateDistance=true){
+  for(const c of cells){const next=updateDistance?contextWoodlandLod(contextCellDistance(c.bounds,x,z),detail,c.lod):c.lod;
+    const ultra=next==='far'&&contextUltraCrownLod(contextProjectedCrownError(c.crownBox,c.maxCrownScale,view),c.ultra);
+    if(next===c.lod&&ultra===c.ultra)continue;
+    if(next!==c.lod)c.trunks.geometry=next==='far'?c.geometry.farStem:c.geometry.stem;
+    c.lod=next;c.ultra=ultra;
+    c.leaves.geometry=ultra?c.geometry.ultraCrown:next==='far'?c.geometry.farCrown:c.geometry.crown;
+    c.leaves.boundingSphere=ultra?c.ultraSphere:c.baseSphere;
   }
 }
 

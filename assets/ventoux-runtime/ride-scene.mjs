@@ -15,6 +15,7 @@ import {sampleRoute,profileHeight} from './study-model.mjs';
 import {createSurfaceMaps,surfaceUV} from './surface-materials.mjs';
 import {landNoise,terrainAppearance,triangleHeight,roadCutWeight} from './terrain-style.mjs';
 import {createTerrainContext} from './context-scene.mjs';
+import {contextWoodlandView} from '../landscape-objects/context-woodland-lod.mjs';
 import {makeTerrainTransition} from './terrain-transition.mjs';
 import {createVentouxSky} from './ventoux-sky.mjs';
 import {makeAlpineTreeAsset} from '../simulated-alpine-tree-assets.mjs';
@@ -2127,7 +2128,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       sun.position.copy(sun.target.position).add(sunVector);
       renderer.shadowMap.needsUpdate=true;
     }
-    context.updateWoodland(camera.position.x,camera.position.z,nativeWoodlandDetail);
+    context.updateWoodland(camera.position.x,camera.position.z,nativeWoodlandDetail,contextWoodlandView(camera,canvas.width,canvas.height));
     nearTrees.update(camera.position.x,camera.position.z,{force:treeLayoutChanged});treeLayoutChanged=false;
     balanceNearTrees();
     for(const {species,actor} of wildlife){

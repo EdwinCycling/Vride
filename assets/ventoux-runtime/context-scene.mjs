@@ -139,9 +139,12 @@ export function createTerrainContext(T,scene,base,origin,terrainMaterial,tiles=[
         c=contextColour(x,z,g.height,slope,a);
       return {...g,color:[c.r,c.g,c.b],rock:a.rock,grass:(1-a.rock)*.62};
     },
-    updateWoodland(x,z,detail=85){if(!ready||!Number.isFinite(x)||!Number.isFinite(z))return;
-      if(detail===woodlandDetail&&(x-woodlandX)**2+(z-woodlandZ)**2<80**2)return;
-      woodlandX=x;woodlandZ=z;woodlandDetail=detail;updateContextWoodland(woodland,x,z,detail);},
+    updateWoodland(x,z,detail=85,view=null){if(!ready||!Number.isFinite(x)||!Number.isFinite(z))return;
+      const updateDistance=detail!==woodlandDetail||(x-woodlandX)**2+(z-woodlandZ)**2>=80**2;
+      if(updateDistance){woodlandX=x;woodlandZ=z;woodlandDetail=detail;}
+      // Near/far cadence unchanged. Pixel safety is evaluated even on pure
+      // camera rotations or canvas resolution changes, without replanting.
+      updateContextWoodland(woodland,x,z,detail,view,updateDistance);},
     setTile(spec,on){if(on)active.set(spec.id,spec);else active.delete(spec.id);update();}
   };
 }
