@@ -1,5 +1,6 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
-import {createScenicForeground} from './scenic-foreground.mjs?v=3';
+import {createScenicForeground} from './scenic-foreground.mjs?v=4';
+import {MATURE_CONIFER_ROADSIDE_METERS} from './flora-library.mjs?v=2';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=10';
 import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=14';
 import {crownForkWalkActorAllowed} from './crown-fork-sidewalk.mjs?v=1';
@@ -75,6 +76,9 @@ export function planScenicPlacements(s,ground,near){
   const low=Math.min(h,...hs),high=Math.max(h,...hs);
   if(high-low>(hero?Math.max(8,r*.27):tall.has(kind)?Math.max(3,r*.13):2.5))return false;
   const p={kind,area:s.id,x,z,y:tall.has(kind)?low-.15:h-.18,scale,yaw,radius:r,hero};
+  // Capture the nearest roadway once on the immutable placement, not per viewer/LOD.
+  // No change to root position, spacing or the clearance gate.
+  if(s.id==='snowridge'&&kind==='pine')p.roadsideDistance=near(x,z,MATURE_CONIFER_ROADSIDE_METERS)?.d??Infinity;
   result.push(p);const key=ix+':'+iz;if(!occupied.has(key))occupied.set(key,[]);occupied.get(key).push(p);return true;
  }
  const site=scenicLandmarkSites().find(p=>p.id===s.id);

@@ -1,4 +1,4 @@
-import {floraLibrary,treeNames} from './flora-library.mjs?v=1';
+import {floraLibrary,treeNames,matureRoadsideConifer} from './flora-library.mjs?v=2';
 import {cardBounds,habitatTexture} from './landscape-habitats.js?v=4';
 import {buildNearTreeGeometry} from './near-tree-lod.mjs?v=11';
 
@@ -111,10 +111,11 @@ export const SCENIC_TREE_SPECIES={
   redstone:{leaf:[6,7,9,12]},neon:{leaf:[15,14,11]},crown:{leaf:[9,15,6,12,8,5,14]},
   sakura:{leaf:[7,11,15]},azure:{leaf:[4,9,12,15]},arches:{leaf:[4,5]}
  };
-export function scenicTreeSpecies(kind,area,x,z){
+export function scenicTreeSpecies(kind,area,x,z,roadsideDistance=Infinity){
  if(kind==='cherry')return 6;
  const pool=SCENIC_TREE_SPECIES[area]?.[kind]??(kind==='pine'?[0,1,2,3]:[6,7,10,12]);
- return pool[Math.floor(random(Math.round(x*11+z*31))*pool.length)];
+ const seed=Math.round(x*11+z*31),species=pool[Math.floor(random(seed)*pool.length)];
+ return area==='snowridge'&&kind==='pine'?matureRoadsideConifer(species,seed,roadsideDistance):species;
 }
 // These crossed botanical cards have deliberately upright, dome-like normals,
 // not physical plane-face normals. Keep them up-facing from both sides, exactly
@@ -266,7 +267,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
   for(const {kind,p} of candidates.slice(0,max)){
    if(packState==='loading')continue;
    const mats=materials();
-   const species=scenicTreeSpecies(kind,p.area,p.x,p.z),mapKind=species<6?'pine':'leaf';
+   const species=scenicTreeSpecies(kind,p.area,p.x,p.z,p.roadsideDistance),mapKind=species<6?'pine':'leaf';
    if(kind!=='cherry'&&!tex.get(mapKind)?.ready)continue;
    const key=kind+':'+species,b=treeBatch(kind,species);
    const i=counts.get(key)??0,shade=.87+random(Math.round(p.x*19+p.z*23))*.23;

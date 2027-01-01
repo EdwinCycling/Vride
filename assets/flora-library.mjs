@@ -1,4 +1,13 @@
 export const treeNames=['spruce','pine','larch','fir','cedar','cypress','oak','birch','poplar','willow','beech','maple','alder','ash','chestnut','plane'];
+// The measured library spruce/fir have low natural branches. A roadside
+// presentation can opt into mature conifers whose visible bole matches the
+// established distant pine proxy; deep forest trees retain their species.
+export const MATURE_CONIFER_ROADSIDE_METERS=45;
+export function matureRoadsideConifer(species,seed,roadDistance){
+  if(!Number.isFinite(roadDistance)||roadDistance<0||roadDistance>MATURE_CONIFER_ROADSIDE_METERS||![0,3].includes(species))return species;
+  const pool=[1,2,4]; // pine, larch, cedar; existing shared meshes
+  const h=Math.imul(seed^0x9e3779b9,0x85ebca6b);return pool[((h^(h>>>16))>>>0)%pool.length];
+}
 export const shrubNames=['hawthorn','juniper','hazel','elder','broom','dogwood','blackthorn','rhododendron','dwarf-pine'];
 export const grassNames=['fescue','ryegrass','marram','tufted-hairgrass','cocksfoot'];
 
