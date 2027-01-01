@@ -137,6 +137,17 @@ export function scenicPlantFootprintRadius(...geometries){
  }
  return Math.sqrt(r2);
 }
+// The anchored root disc is distinct from the full canopy footprint. The latter
+// still uses the exact fan guard before these short plants can be mounted.
+export function scenicPlantRootRadius(...geometries){
+ const attrs=geometries.map(g=>g?.getAttribute('position')).filter(Boolean);let minY=Infinity,r2=0;
+ for(const a of attrs)for(let i=0;i<a.count;i++)minY=Math.min(minY,a.getY(i));
+ for(const a of attrs)for(let i=0;i<a.count;i++)if(a.getY(i)<=minY+.03)r2=Math.max(r2,a.getX(i)**2+a.getZ(i)**2);
+ return Math.sqrt(r2);
+}
+export function resolveScenicPlantGround(contact,p,rootRadius,offset,fallbackY=p.y){
+ const h=contact?.(p.x,p.z,rootRadius);return h===undefined?fallbackY:h===null||!Number.isFinite(h.y)?null:h.y-offset;
+}
 export function createScenicFanClearance(fans){
  const footprints=[...(fans?.values()??[])].filter(h=>h.patch?.length>=3).map(h=>({h,minX:Math.min(...h.patch.map(p=>p[0])),maxX:Math.max(...h.patch.map(p=>p[0])),minZ:Math.min(...h.patch.map(p=>p[2])),maxZ:Math.max(...h.patch.map(p=>p[2]))}));
  return (x,z,radius)=>{
@@ -153,7 +164,7 @@ export function createScenicFanClearance(fans){
   return true;
  };
 }
-export function createScenicForeground({THREE,scene,ground,near,graph,surface,junctionFans,waterAreas=[],invalidate=()=>{}}){
+export function createScenicForeground({THREE,scene,ground,near,graph,surface,junctionFans,bankPlantContact,waterAreas=[],invalidate=()=>{}}){
  const fanClear=createScenicFanClearance(junctionFans);
  const group=new THREE.Group();group.name='Scenic foreground detail';scene.add(group);
  const trees=new Map(),plants=new Map(),underBatches=new Map(),dummy=new THREE.Object3D(),color=new THREE.Color();
@@ -231,7 +242,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,ju
   const leafMat=index===1||index===8?mats.pineMat:mats.leafMat;
   const trunk=model.trunk.getAttribute('position').count?batch(model.trunk,mats.bark,180):null;
   const crown=batch(model.crown,grass?grassMat:leafMat,180);
-  const b={trunk,crown,radius:scenicPlantFootprintRadius(model.trunk,model.crown)};underBatches.set(index,b);return b;
+  const b={trunk,crown,radius:scenicPlantFootprintRadius(model.trunk,model.crown),rootRadius:scenicPlantRootRadius(model.trunk,model.crown)};underBatches.set(index,b);return b;
  }
  function atlasBatch(){
   if(atlas)return atlas;
@@ -264,7 +275,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,ju
  function plantBatch(kind){
   if(plants.has(kind))return plants.get(kind);
   plantMat??=own(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1}));
-  const g=own(plantGeometry(THREE,kind)),m=batch(g,plantMat,1200);m.userData.plantRadius=scenicPlantFootprintRadius(g);plants.set(kind,m);return m;
+  const g=own(plantGeometry(THREE,kind)),m=batch(g,plantMat,1200);m.userData.plantRadius=scenicPlantFootprintRadius(g);m.userData.rootRadius=scenicPlantRootRadius(g);plants.set(kind,m);return m;
  }
  function put(mesh,i,x,y,z,yaw,sx,sy,sz,tint=1){
   dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
@@ -345,15 +356,17 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,ju
     const species=choices[Math.floor(random(Math.round(p.x*11+p.z*13))*choices.length)];
     const b=underBatch(species),i=uc.get(species)??0;
     const scale=p.s*(arid?.55:chance<shrubLimit?.76:1);
-    if(fanClear(p.x,p.z,b.radius*scale)){
-     if(b.trunk)put(b.trunk,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
-     put(b.crown,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
+    const py=fanClear(p.x,p.z,b.radius*scale)?resolveScenicPlantGround(bankPlantContact,p,b.rootRadius*scale,.05,p.y-.015):null;
+    if(py!==null){
+     if(b.trunk)put(b.trunk,i,p.x,py,p.z,p.yaw,scale,scale,scale);
+     put(b.crown,i,p.x,py,p.z,p.yaw,scale,scale,scale);
      uc.set(species,i+1);detailedPlants++;continue;
     }
    }
    const m=plantBatch(p.kind),i=pc[p.kind]??0;
    if(!fanClear(p.x,p.z,m.userData.plantRadius*p.s))continue;
-   put(m,i,p.x,p.y,p.z,p.yaw,p.s,p.s,p.s);pc[p.kind]=i+1;
+   const py=resolveScenicPlantGround(bankPlantContact,p,m.userData.rootRadius*p.s,.035);if(py===null)continue;
+   put(m,i,p.x,py,p.z,p.yaw,p.s,p.s,p.s);pc[p.kind]=i+1;
   }
   for(const [kind,m] of plants)finish(m,pc[kind]??0);
   for(const [index,b] of underBatches){const n=uc.get(index)??0;if(b.trunk)finish(b.trunk,n);finish(b.crown,n);}
@@ -365,7 +378,8 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,ju
    const kind=p.kind==='agave'?'marram':p.kind==='flower'?'umbels':'hedge';
    const w=kind==='hedge'?1.5:kind==='marram'?1.2:1.15,h=kind==='hedge'?1.0:kind==='marram'?.65:.82;
    if(!fanClear(p.x,p.z,w*p.s*.5))continue;
-   put(am,ac,p.x,p.y-.04,p.z,p.yaw,w*p.s,h*p.s,w*p.s);
+   const py=resolveScenicPlantGround(bankPlantContact,p,w*p.s*.5,.075,p.y-.04);if(py===null)continue;
+   put(am,ac,p.x,py,p.z,p.yaw,w*p.s,h*p.s,w*p.s);
    am.crop.setXYZW(ac,...cardBounds(kind));ac++;
   }
   if(am){am.crop.needsUpdate=true;finish(am,ac);}

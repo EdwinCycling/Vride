@@ -2309,7 +2309,7 @@ import { canAttachStravaOriginal, commitStravaOriginalDetails } from './assets/s
 import { mountStravaOriginalDetail } from './assets/strava-original-detail-ui.mjs?v=4';
 import { removeRideSnapshot } from './assets/ride-history-data.js?v=1';
 import { createRoadsideLife,worldWildlifeRegion,REGIONAL_WILDLIFE } from './assets/ride-roadside-life.js?v=26';
-import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } from './assets/feed-edge.mjs?v=4';
+import { sampleFeedEdge,createFeedPavementGuard,makeFeedVergeHeightSampler } from './assets/feed-edge.mjs?v=5';
 import { canUseWorldWildlifeCrossing } from './assets/ride-wildlife-crossing.js?v=2';
 import { circuitLapInfo, circuitLapCheckpoint, circuitLapGoalReached, normalizeCircuitLapGoal } from './assets/world-circuit-lap-hud.js?v=3';
 import { circuitContinuationIds, establishLapStop, limitLapAdvance,resolveLapPlanSelection,createLapPlanSelection,readRouteLapGoal,writeRouteLapGoal } from './assets/world-lap-plan.mjs?v=5';
@@ -2460,11 +2460,11 @@ import { CAMERA_VIEWS, cameraIndex, cameraLabel, extraCameraPose, parseViewVoice
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=9';
-import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=18';
+import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=19';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
-import { roadsideCandidates, allowModernRoadsideReflector } from './assets/world-roadside.js?v=3';
+import { roadsideCandidates, allowModernRoadsideReflector, allowSnowridgeJunctionReflector, resolveSnowridgeMarkerGround } from './assets/world-roadside.js?v=5';
 import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCreekMask,dressPineStream,mountPineStones} from './assets/world-cut-banks.js?v=21';
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState, indoorProfilePoints, indoorProfileSvg } from './assets/indoor-preparation.mjs?v=3';
@@ -3071,7 +3071,7 @@ const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mj
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateSceneryEnabled=hillGateQA&&localTestParams?.get('qaHillGateMeadow')!=='off';
 const hillGateSceneryModule=hillGateSceneryEnabled?await import('./assets/hill-gate-scenery.mjs?v=2'):null;
-const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=5'):null;
+const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=6'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
 let hillGateWayfinding=null;
 let hillGateGround=null,pineTrailheadGround=null,pineTerrainLedGround=null,pineLedSeamBase=null;
@@ -5759,7 +5759,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
  });
 }
 const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
-let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
+let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanPlantContact=null,snowridgeMarkerHubs=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
 const worldVergeColors=Object.freeze({native:Object.freeze([.42,.43,.33,.31,.43,.22,.28,.45,.20]),standard:Object.freeze([.61,.55,.44,.54,.54,.39,.44,.53,.32])});
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
@@ -5797,15 +5797,17 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   // Native-proven, exact closed Azure/Crown physical itinerary only. The fan
   // keeps the existing support owner; no broad world or race terrain changes.
   let swiftBackingArea=null;
-  if(!worldSelectedTrial&&!window.vrideWorldRaceConfig?.enabled&&worldSelectedCircuit?.legs?.length===3&&['scenicloop-azure-n0','scenicloop-crown-n0'].includes(worldSelectedCircuit.start)){
+  const snowridgeCandidate=worldSelectedCircuit?.start==='scenicloop-snowridge-n3'&&worldSelectedCircuit?.legs?.length===4;
+  if(!worldSelectedTrial&&!window.vrideWorldRaceConfig?.enabled&&(snowridgeCandidate||worldSelectedCircuit?.legs?.length===3&&['scenicloop-azure-n0','scenicloop-crown-n0'].includes(worldSelectedCircuit.start))){
     let candidate=null;
     try{
-      const {planSwiftFanBacking,swiftFanAreaForCircuit}=await import('./assets/swift-fan-backing.mjs?v=4');
-      swiftBackingArea=swiftFanAreaForCircuit(worldSelectedCircuit,worldRouteGraph,{race:window.vrideWorldRaceConfig?.enabled===true,trial:!!worldSelectedTrial});
+      const {planSwiftFanBacking,swiftFanAreaForCircuit,snowridgeFanAreaForCircuit,snowridgeAuditedMarkerHubs}=await import('./assets/swift-fan-backing.mjs?v=7');
+      swiftBackingArea=(snowridgeCandidate?snowridgeFanAreaForCircuit:swiftFanAreaForCircuit)(worldSelectedCircuit,worldRouteGraph,{race:window.vrideWorldRaceConfig?.enabled===true,trial:!!worldSelectedTrial});
+      if(swiftBackingArea==='snowridge-n3')snowridgeMarkerHubs=snowridgeAuditedMarkerHubs(worldRouteGraph,streetFanHubs);
       if(swiftBackingArea)candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{if(testTrainerEnabled)document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
     }catch(error){if(testTrainerEnabled)document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify({reason:'module-or-source',message:String(error)});}
-    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;swiftFanRoadsideContact=candidate.roadsideContact;swiftFanVergeProfile=candidate.vergeProfile;swiftFanVergeClip=candidate.clipVergeGeometry;if(testTrainerEnabled)document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
-    else{swiftBackingArea=null;worldRuntimeInitOptions.swiftBridgeOptical=false;worldRouteRuntime=worldRouteRuntimeModule.createWorldRouteRuntime(worldRuntimeInitOptions);}
+    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;if(swiftBackingArea==='snowridge-n3')swiftFanPlantContact=candidate.plantContact;swiftFanRoadsideContact=candidate.roadsideContact;swiftFanVergeProfile=candidate.vergeProfile;swiftFanVergeClip=candidate.clipVergeGeometry;if(testTrainerEnabled)document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
+    else{swiftBackingArea=null;if(!snowridgeCandidate){worldRuntimeInitOptions.swiftBridgeOptical=false;worldRouteRuntime=worldRouteRuntimeModule.createWorldRouteRuntime(worldRuntimeInitOptions);}}
   }
   if(testTrainerEnabled&&localTestParams?.get('audit')==='physical-contact'){
     const {auditWorldRoadContact}=await import('./assets/world-road-contact-audit.mjs?v=1');
@@ -6117,7 +6119,7 @@ if (landscapeArt) {
     worldTreeLodChunks.push({ center: mesh.boundingSphere.center, fol: mesh, trunk: mesh });
   }
 }
-const scenicLoopScenery=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,junctionFans:streetFanHubs,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
+const scenicLoopScenery=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,junctionFans:streetFanHubs,bankPlantContact:swiftFanPlantContact,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
 if(scenicLoopScenery)addEventListener('pagehide',e=>{if(!e.persisted)scenicLoopScenery.dispose();});
 // The common route, physics and wheel support are not changed: samples are read only.
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
@@ -6863,7 +6865,7 @@ if(F1_NOORD){
 }
 
 let updateWorldRoadStreaming = () => {};
-let worldFeedVergeAt=()=>null;
+let worldFeedVergeAt=()=>null,worldRoadsideVergeAt=()=>null;
 let warmPienzaBank=async()=>{};
 const windyFlags = [], windMarkers = [];
 let dryPalmKit=null;
@@ -7119,24 +7121,28 @@ if (WORLD_ROUTE) {
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
   // the rider; new chunks are built before they enter view and old ones are freed.
-  const worldRoadChunks = [],feedVergeChunks=new Map(),feedVergeGeometry=new WeakMap();
+  const worldRoadChunks = [],feedVergeChunks=new Map(),feedVergeGeometry=new WeakMap(),markerVergeGeometry=new WeakMap();
   // Reuse actual streamed road ownership and immutable verge triangle data.
   // This is queried only while placing a feeder, never for per-frame animation.
+  const sampleMountedVerge=(chunks,x,z,marker=false)=>{
+    const cache=marker?markerVergeGeometry:feedVergeGeometry;let y=null;
+    for(const chunk of chunks){
+      if(!chunk.mesh?.visible||roadChunkDistance(chunk,x,z)>0)continue;
+      const verge=chunk.mesh.children.find(o=>o.name==='World road gravel verge');
+      if(!verge?.visible||!verge.geometry)continue;
+      let sampler=cache.get(verge.geometry);
+      if(!sampler){sampler=makeFeedVergeHeightSampler(verge.geometry,marker?{doubleSided:true,minUp:.68}:{});cache.set(verge.geometry,sampler);}
+      const h=sampler(x,z);if(Number.isFinite(h)&&h>=meshH(x,z)-.03)y=y===null?h:Math.max(y,h);
+    }
+    return y;
+  };
+  worldRoadsideVergeAt=(center,x,z)=>{const chunks=feedVergeChunks.get(center.segmentId);return chunks?sampleMountedVerge(chunks,x,z,true):null;};
   worldFeedVergeAt=(center,x,z,side)=>{
     const chunks=feedVergeChunks.get(center.id);if(!chunks)return null;
     const segment=chunks[0]?.layout?.segment;
     if(!segment||segment.scenicBridge||segment.scenicOverpass||segment.hillRoundaboutPhysical||segment.pineRoundaboutPhysical||segment.kind==='trail'||segment.kind==='sand'||segment.kind==='deck')return null;
     if(scenicLoopScenery?.walkOpen&&!scenicLoopScenery.walkOpen(center.id,center.segmentProgressMeters,side*(center.canonicalDirection??1)))return null;
-    let y=null;
-    for(const chunk of chunks){
-      if(!chunk.mesh?.visible||roadChunkDistance(chunk,x,z)>0)continue;
-      const verge=chunk.mesh.children.find(o=>o.name==='World road gravel verge');
-      if(!verge?.visible||!verge.geometry)continue;
-      let sampler=feedVergeGeometry.get(verge.geometry);
-      if(!sampler){sampler=makeFeedVergeHeightSampler(verge.geometry);feedVergeGeometry.set(verge.geometry,sampler);}
-      const h=sampler(x,z);if(Number.isFinite(h)&&h>=meshH(x,z)-.03)y=y===null?h:Math.max(y,h);
-    }
-    return y;
+    return sampleMountedVerge(chunks,x,z);
   };
   const windyBayPinnedChunks=new Set();
   let roadStreamNextScan=0, roadStreamQueue=[];
@@ -7889,8 +7895,9 @@ if (WORLD_ROUTE) {
       // Skip conflicting switchbacks and cliffs: never put a prop on the road or in mid-air.
       if(!near || near.d<4 || Math.abs(ground-road.y)>1.5) continue;
       const contact=swiftFanRoadsideContact?.(px,pz,-road.tz*side,road.tx*side),postX=contact?.x??px,postZ=contact?.z??pz;
-      if(allowModernRoadsideReflector(road)&&contact!==null&&(!contact||!localBackedPosts.some(p=>Math.hypot(postX-p.x,postZ-p.z)<.35))){
-        position.set(postX,(contact?.y??ground)-.05,postZ);if(contact)localBackedPosts.push({...contact,instanceId:count});orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
+      const markerGround=contact===undefined?resolveSnowridgeMarkerGround({road,hubs:snowridgeMarkerHubs,x:postX,z:postZ,groundAt:meshH,vergeAt:(x,z)=>worldRoadsideVergeAt(road,x,z)}):undefined;
+      if(allowModernRoadsideReflector(road)&&allowSnowridgeJunctionReflector(road,snowridgeMarkerHubs,postX,postZ)&&contact!==null&&markerGround!==null&&(!contact||!localBackedPosts.some(p=>Math.hypot(postX-p.x,postZ-p.z)<.35))){
+        position.set(postX,(contact?.y??markerGround??ground)-.05,postZ);if(contact)localBackedPosts.push({...contact,instanceId:count});orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
         matrix.compose(position,orientation,scale);posts.setMatrixAt(count,matrix);reflectors.setMatrixAt(count,matrix);count++;
       }
       // Small irregular stones mark the verge; snow tint follows local altitude.

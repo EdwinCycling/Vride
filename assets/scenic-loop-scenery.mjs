@@ -1,5 +1,5 @@
 import {azureBridgeRailMidpoint} from './azure-rail-clearance.mjs?v=1';
-import {createScenicForeground} from './scenic-foreground.mjs?v=5';
+import {createScenicForeground} from './scenic-foreground.mjs?v=6';
 import {MATURE_CONIFER_ROADSIDE_METERS} from './flora-library.mjs?v=2';
 import {mountScenicLandforms,applyScenicSurface} from './scenic-landforms.mjs?v=10';
 import {mountScenicRoadDetails} from './scenic-road-details.mjs?v=14';
@@ -232,7 +232,7 @@ function bridgeFurniture(THREE,scene,graph,ground,surface){
  return {update(x,z){for(const m of meshes){const c=m.boundingSphere.center;m.visible=Math.hypot(c.x-x,c.z-z)<1700+m.boundingSphere.radius;}},
   dispose(){for(const m of meshes){scene.remove(m);m.dispose();}geometry.dispose();material.dispose();}};
 }
-export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,junctionFans,rockMap=null}){
+export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,junctionFans,bankPlantContact,rockMap=null}){
  const walkOpen=createSwiftJunctionWalkGuard(graph,surface);
  const landforms=mountScenicLandforms({THREE,scene,ground,near,rockMap});
  const water=scenicWaterAreas().map(a=>makeWater(THREE,scene,a));
@@ -269,7 +269,7 @@ export function mountScenicLoopScenery({THREE,scene,ground,near,graph,surface,ju
   lastX=x;lastZ=z;lastDetail=detail;dirty=false;
   const active=SCENIC_LOOPS.some(s=>Math.hypot((x-s.x)/s.rx,(z-s.z)/s.rz)<1.9);
   landforms.update(x,z);
-  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,junctionFans,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground,surface);if(surface){roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,walkOpen,texture:landforms.texture});
+  if(active){foreground??=createScenicForeground({THREE,scene,ground,near,graph,surface,junctionFans,bankPlantContact,waterAreas:scenicWaterAreas(),invalidate:()=>{dirty=true;}});bridge??=bridgeFurniture(THREE,scene,graph,ground,surface);if(surface){roadDetails??=mountScenicRoadDetails({THREE,scene,graph,surface,ground,walkOpen,texture:landforms.texture});
    districts??=mountSwiftDistricts({THREE,scene,graph,surface,ground,near,existing:plans,texture:landforms.texture,
     water:(x,z)=>waterAreas.some(w=>((x-w.x)/w.rx)**2+((z-w.z)/w.rz)**2<1.05&&ground(x,z)<w.level+.2)});}}
   bridge?.update(x,z);roadDetails?.update(x,z);

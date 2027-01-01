@@ -36,14 +36,14 @@ export function createFeedPavementGuard(surface,index,lengthById){
 }
 // Exact mounted gravel triangle sampler. Geometry is static, local coordinates
 // are world coordinates for World road batches. Grid avoids per-frame raycasts.
-export function makeFeedVergeHeightSampler(geometry){
+export function makeFeedVergeHeightSampler(geometry,{doubleSided=false,minUp=.85}={}){
  const p=geometry?.attributes?.position?.array,ids=geometry?.index?.array;
  if(!p||!ids)return ()=>null;
  const step=2,grid=new Map(),cell=(x,z)=>Math.floor(x/step)+':'+Math.floor(z/step);
  for(let i=0;i+2<ids.length;i+=3){
   const a=ids[i]*3,b=ids[i+1]*3,c=ids[i+2]*3,ax=p[a],ay=p[a+1],az=p[a+2],bx=p[b]-ax,by=p[b+1]-ay,bz=p[b+2]-az,cx=p[c]-ax,cy=p[c+1]-ay,cz=p[c+2]-az;
   const nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx,len=Math.hypot(nx,ny,nz);
-  if(!Number.isFinite(len)||len<1e-8||ny/len<=.85)continue; // actual upward support only
+  if(!Number.isFinite(len)||len<1e-8||(doubleSided?Math.abs(ny):ny)/len<=minUp)continue; // actual upward support only
   const minX=Math.floor((Math.min(ax,ax+bx,ax+cx)-1e-5)/step),maxX=Math.floor((Math.max(ax,ax+bx,ax+cx)+1e-5)/step),minZ=Math.floor((Math.min(az,az+bz,az+cz)-1e-5)/step),maxZ=Math.floor((Math.max(az,az+bz,az+cz)+1e-5)/step);
   const triangle={ax,ay,az,bx,by,bz,cx,cy,cz,det:-ny};
   for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){const k=x+':'+z;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(triangle);}

@@ -4,6 +4,16 @@
 import {subtractPavementTriangle} from './road-corridor.js?v=7';
 import {triangleHeightAt} from './ride-surface.js?v=35';
 const SPECS={azure:{x:12608.007625797622,z:-20819.15724313433,y:7.2375892414068455,bridge:9450.910463547767,shore:5508.242628829396,middle:5385.10670696998,arm:5336.057062813597,patchFingerprint:"f39c770b",counts:[3494,1881,1932,1863]},crown:{x:-5406.804833913164,z:-20838.08915930496,y:14.22505797325897,bridge:9040.233084347308,shore:5477.515256734044,middle:5508.693725425382,arm:5145.099680348219,patchFingerprint:"99075b82",counts:[3233,1922,1905,1816]}};
+const SNOWRIDGE_N0={x:-4937.505934874057,z:-13329.902212111028,y:398.8618358601791,patchFingerprint:'e72e8c16'};
+const SNOWRIDGE_N3={x:-9028.598967999651,z:-16168.984311109607,y:364.59116624270666,patchFingerprint:'51699f63',maxGap:2.0};
+const SNOWRIDGE_EDGES=[
+ ['scenicloop-snowridge-3',5310.08030174778,1855,'scenicloop-snowridge-n3','scenicloop-snowridge-n0','snowridge'],
+ ['scenicloop-snowridge-0',5742.1668233407545,2001,'scenicloop-snowridge-n0','scenicloop-snowridge-n1','snowridge'],
+ ['scenicloop-snowridge-1',5534.03087708573,1924,'scenicloop-snowridge-n1','scenicloop-snowridge-n2','snowridge'],
+ ['scenicloop-snowridge-2',5315.127304898352,1849,'scenicloop-snowridge-n2','scenicloop-snowridge-n3','snowridge'],
+ ['sceniclink-snowridge-mirage-north',9039.997149072533,3089,'scenicloop-snowridge-n3','scenicloop-mirage-n3',undefined],
+ ['sceniclink-snowridge-crown-east',7828.159388627261,2838,'scenicloop-snowridge-n0','scenicloop-crown-n0',undefined]
+];
 const LIFT=.105,MAX_TOE=3.6,MAX_GAP=2.4,EPS=1e-6;
 const xyz=(x,y,z)=>[x,y,z,x/4,z/4,0];
 const area=(a,b,c)=>(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
@@ -34,10 +44,34 @@ export function swiftFanAreaForCircuit(circuit,graph,{race=false,trial=false}={}
  const reverse=circuit.legs.every((l,i)=>l.edgeId===ids[2-i]&&l.reverse===true&&l.fromNodeId===node[3-i]&&l.toNodeId===node[2-i]&&(l.routeLengthMeters===undefined||l.routeLengthMeters===lengths[2-i]));
  return forward||reverse?area:null;
 }
+// The n3 backing is a separately audited physical owner; n0 is deliberately
+// absent because the observed source terrain exceeds this two-metre guard.
+export function snowridgeFanAreaForCircuit(circuit,graph,{race=false,trial=false}={}){
+ const start='scenicloop-snowridge-n3';if(race||trial||circuit?.closed!==true||circuit.start!==start||circuit.finishNodeId!==start||circuit.legs?.length!==4||!Array.isArray(graph?.segments))return null;
+ const rows=SNOWRIDGE_EDGES.slice(0,4);if(!rows.every(row=>edgeMatches(graph.segments.find(e=>e.id===row[0]),...row))||Math.abs(circuit.distanceMeters-rows.reduce((sum,r)=>sum+r[1],0))>1e-7||!Number.isFinite(circuit.distanceMeters))return null;
+ const f=circuit.legs.every((l,i)=>l.edgeId===rows[i][0]&&l.reverse===false&&l.fromNodeId===rows[i][3]&&l.toNodeId===rows[i][4]&&(l.routeLengthMeters===undefined||l.routeLengthMeters===rows[i][1]));
+ const r=circuit.legs.every((l,i)=>l.edgeId===rows[3-i][0]&&l.reverse===true&&l.fromNodeId===rows[3-i][4]&&l.toNodeId===rows[3-i][3]&&(l.routeLengthMeters===undefined||l.routeLengthMeters===rows[3-i][1]));
+ return f||r?'snowridge-n3':null;
+}
+// Marker-only n0 and physical n3 are separately validated against the actual
+// native-proven fan vertices and all connected road owners. A different graph
+// or shaped apron cannot inherit these local placement corrections.
+export function snowridgeAuditedMarkerHubs(graph,hubs){
+ const result=new Map();if(!Array.isArray(graph?.segments))return result;
+ for(const [id,spec] of [['scenicloop-snowridge-n0',SNOWRIDGE_N0],['scenicloop-snowridge-n3',SNOWRIDGE_N3]]){
+  const hub=hubs?.get(id);if(!hub?.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)continue;
+  const rows=SNOWRIDGE_EDGES.filter(r=>r[3]===id||r[4]===id),incident=graph.segments.filter(e=>e.from===id||e.to===id);
+  if(incident.length===rows.length&&rows.every(row=>edgeMatches(incident.find(e=>e.id===row[0]),...row)))result.set(id,hub);
+ }
+ return result;
+}
 export function planSwiftFanBacking({area:which,graph,hubs,supports,index,groundHeight,onReject=()=>{}}){
  const reject=(reason,detail)=>{onReject({reason,...detail});return null;};
- const spec=SPECS[which],id='scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
- const ids=new Set(['scenicloop-'+which+'-0','scenicloop-'+which+'-3','scenicloop-'+which+'-water-bridge',...(which==='crown'?['sceniclink-snowridge-crown-east']:[])]),incident=graph.segments.filter(e=>e.from===id||e.to===id);if(incident.length!==ids.size||!incident.every(e=>ids.has(e.id))||which==='crown'&&Math.abs(incident.find(e=>e.id==='sceniclink-snowridge-crown-east')?.lengthMeters-7828.159388627261)>1e-7)return reject('incident');const p='scenicloop-'+which+'-',bridge=incident.find(e=>e.id===p+'water-bridge'),shore=incident.find(e=>e.id===p+'3'),arm=incident.find(e=>e.id===p+'0'),extra=incident.find(e=>e.id==='sceniclink-snowridge-crown-east');if(!edgeMatches(bridge,p+'water-bridge',spec.bridge,spec.counts[0],id,p+'n2',which)||!edgeMatches(shore,p+'3',spec.shore,spec.counts[2],p+'n3',id,which)||!edgeMatches(arm,p+'0',spec.arm,spec.counts[3],id,p+'n1',which)||!bridge?.[which+'SupportedBridge']||which==='crown'&&!edgeMatches(extra,'sceniclink-snowridge-crown-east',7828.159388627261,2838,'scenicloop-snowridge-n0',id,undefined))return reject('bridge');
+ const snow=which==='snowridge-n3',spec=snow?SNOWRIDGE_N3:SPECS[which],id=snow?'scenicloop-snowridge-n3':'scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
+ let ids;
+ if(snow){const rows=SNOWRIDGE_EDGES.filter(r=>r[3]===id||r[4]===id),incident=graph.segments.filter(e=>e.from===id||e.to===id);ids=new Set(rows.map(r=>r[0]));if(incident.length!==rows.length||!rows.every(row=>edgeMatches(incident.find(e=>e.id===row[0]),...row)))return reject('snowridge-incident');}
+ else { ids=new Set(['scenicloop-'+which+'-0','scenicloop-'+which+'-3','scenicloop-'+which+'-water-bridge',...(which==='crown'?['sceniclink-snowridge-crown-east']:[])]);const incident=graph.segments.filter(e=>e.from===id||e.to===id);if(incident.length!==ids.size||!incident.every(e=>ids.has(e.id))||which==='crown'&&Math.abs(incident.find(e=>e.id==='sceniclink-snowridge-crown-east')?.lengthMeters-7828.159388627261)>1e-7)return reject('incident');const p='scenicloop-'+which+'-',bridge=incident.find(e=>e.id===p+'water-bridge'),shore=incident.find(e=>e.id===p+'3'),arm=incident.find(e=>e.id===p+'0'),extra=incident.find(e=>e.id==='sceniclink-snowridge-crown-east');if(!edgeMatches(bridge,p+'water-bridge',spec.bridge,spec.counts[0],id,p+'n2',which)||!edgeMatches(shore,p+'3',spec.shore,spec.counts[2],p+'n3',id,which)||!edgeMatches(arm,p+'0',spec.arm,spec.counts[3],id,p+'n1',which)||!bridge?.[which+'SupportedBridge']||which==='crown'&&!edgeMatches(extra,'sceniclink-snowridge-crown-east',7828.159388627261,2838,'scenicloop-snowridge-n0',id,undefined))return reject('bridge');
+ }
  const original=hub.patch.map(p=>p.slice(0,3)),center=xyz(hub.x,hub.y-LIFT,hub.z),base=subdivide(original),ring=[];let maxRaise=0,maxReach=0;
  // All near-road geometry is source-certified. Any unrelated road within the
  // bounded fan/shoulder envelope means this is not the known dry junction.
@@ -47,7 +81,7 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
  // The top is literally the existing fan cap minus the exact .105m layer
  // used by ordinary arm support. At the outer toe, match existing arm support
  // where present; otherwise enter real ground below its visible surface.
- for(const a of base){const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z);if(!Number.isFinite(g)||top-g>MAX_GAP||g>top+.15)return reject('fan-ground',{x,z,g,top});maxRaise=Math.max(maxRaise,top-g);const dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),reach=Math.min(MAX_TOE,Math.max(2.8,(top-g)*1.8));const ox=x+dx/d*reach,oz=z+dz/d*reach,og=groundHeight(ox,oz),old=oldHeight(ox,oz);if(!Number.isFinite(og)||Number.isFinite(old)&&old>hub.y-.04)return reject('outer-support',{ox,oz,og,old,cap:hub.y});let y=Math.max(og-.045,old??-Infinity);if(y>hub.y-.04)return reject('outer-ground',{ox,oz,y,cap:hub.y});maxReach=Math.max(maxReach,reach);const originalAppearance=oldAt(ox,oz),outer=xyz(ox,y,oz);if(originalAppearance&&Math.abs(y-originalAppearance[1])<.001){outer[5]=originalAppearance[5];outer.push(...unit(originalAppearance.slice(6,9)));}ring.push({inner:xyz(x,top,z),outer});}
+ for(const a of base){const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z);if(!Number.isFinite(g)||top-g>(spec.maxGap??MAX_GAP)||g>top+.15)return reject('fan-ground',{x,z,g,top});maxRaise=Math.max(maxRaise,top-g);const dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),reach=Math.min(MAX_TOE,Math.max(2.8,(top-g)*1.8));const ox=x+dx/d*reach,oz=z+dz/d*reach,og=groundHeight(ox,oz),old=oldHeight(ox,oz);if(!Number.isFinite(og)||Number.isFinite(old)&&old>hub.y-.04)return reject('outer-support',{ox,oz,og,old,cap:hub.y});let y=Math.max(og-.045,old??-Infinity);if(y>hub.y-.04)return reject('outer-ground',{ox,oz,y,cap:hub.y});maxReach=Math.max(maxReach,reach);const originalAppearance=oldAt(ox,oz),outer=xyz(ox,y,oz);if(originalAppearance&&Math.abs(y-originalAppearance[1])<.001){outer[5]=originalAppearance[5];outer.push(...unit(originalAppearance.slice(6,9)));}ring.push({inner:xyz(x,top,z),outer});}
  const footprint=ring.map(p=>p.outer),footFaces=footprint.map((p,i)=>[center,p,footprint[(i+1)%footprint.length]]),footBoxes=footFaces.map(box),faces=[];
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];faces.push([center,a.inner,b.inner],[a.inner,a.outer,b.outer],[a.inner,b.outer,b.inner]);}
  // The old supports and new patch must have disjoint projected ownership.
@@ -96,6 +130,15 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
   }
   return hi-lo<=maxRelief?{y:lo,clearance,relief:hi-lo}:null;
  }
+ function plantContact(x,z,rootRadius){
+  if(x<patchBox[0]||x>patchBox[2]||z<patchBox[1]||z>patchBox[3])return undefined;
+  const y=heightAt(x,z);if(!Number.isFinite(y))return undefined;
+  if(!Number.isFinite(rootRadius)||rootRadius<0||rootRadius>.45)return null;
+  const contact=vergeContact(x,z,rootRadius,.40);if(!contact)return null;
+  // Plant origins use the actual cap height at their existing root, unlike the
+  // conservative lower edge used for roadside props. No offset or relocation.
+  return {...contact,y:Math.max(y,groundHeight(x,z))};
+ }
  function roadsideContact(x,z,dx,dz){
   const initial=vergeContact(x,z);if(initial===undefined)return undefined;
   if(initial)return {...initial,x,z,shift:0};
@@ -105,5 +148,5 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
   for(let shift=.25;shift<=2;shift+=.25){const px=x+dx*shift,pz=z+dz*shift,c=vergeContact(px,pz);if(c)return {...c,x:px,z:pz,shift};}
   return null;
  }
- return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,roadsideContact,vergeProfile,clipVergeTriangle,clipVergeGeometry,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
+ return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,plantContact,roadsideContact,vergeProfile,clipVergeTriangle,clipVergeGeometry,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
 }

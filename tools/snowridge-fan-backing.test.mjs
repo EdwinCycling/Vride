@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {WORLD_CIRCUITS,compileWorldCircuit} from '../assets/world-circuits.js';import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';import {createElevationProfileSampler} from '../assets/world-route-runtime.js';import {connectStreetFanLevels,pointOnStreetFan} from '../assets/world-junctions.js';import {makeRoadSamples,makeRoadIndex} from '../assets/world-roadbed.js';import {buildStelvioRoadSupports} from '../assets/stelvio-road-support.js';import {planSwiftFanBacking,snowridgeFanAreaForCircuit} from '../assets/swift-fan-backing.mjs';
+import {subtractPavementTriangle} from '../assets/road-corridor.js';
+const tri=s=>Array.from({length:s.indices.length/3},(_,i)=>[0,1,2].map(j=>{const k=s.indices[i*3+j]*3;return [...s.positions.slice(k,k+3)];})),area=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])),box=t=>[Math.min(...t.map(p=>p[0])),Math.min(...t.map(p=>p[2])),Math.max(...t.map(p=>p[0])),Math.max(...t.map(p=>p[2]))],intersects=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),map=new WeakMap();harmonizeWorldRouteElevations(graph);const h=(p,m)=>{if(!map.has(p))map.set(p,createElevationProfileSampler(p));return map.get(p)(m)};const hubs=connectStreetFanLevels(graph,h),hub=hubs.get('scenicloop-snowridge-n3'),ids=new Set(graph.segments.filter(e=>e.from===hub.id||e.to===hub.id).map(e=>e.id)),samples=makeRoadSamples(graph.segments.filter(e=>ids.has(e.id)),h),index=makeRoadIndex(samples),local=samples.filter(p=>Math.hypot(p.x-hub.x,p.z-hub.z)<60);
+// Bounded plane fitted to the measured native ground; this is a CPU geometry
+// stress fixture, not a substitute for the actual runtime terrain/owner rays.
+const plane=(x,z)=>363.201845+.011356141*(x-hub.x)+.0410695362*(z-hub.z), supports=buildStelvioRoadSupports({samples:local,index,groundHeight:plane,dryLandAt:()=>true});
+test('n3 exact single fan creates one continuous cap, preserves source roads, rejects >2m or foreign geometry',()=>{
+ const raw=JSON.stringify(hub.patch),a=planSwiftFanBacking({area:'snowridge-n3',graph,hubs,supports,index,groundHeight:plane});assert.ok(a);assert.equal(JSON.stringify(hub.patch),raw);assert.equal(a.stats.roadChanged,false);assert.equal(a.stats.terrainChanged,false);assert.ok(a.stats.maxRaise<2&&a.stats.maxReach<=3.6&&a.stats.maxSlope<=1.45&&a.stats.changed===3&&a.stats.scopeRadius<18);
+ let hits=0;for(let x=hub.x-14;x<hub.x+14;x+=.5)for(let z=hub.z-14;z<hub.z+14;z+=.5)if(pointOnStreetFan(hub,x,z)){assert.ok(Math.abs(hub.y-a.heightAt(x,z)-.105)<.001);hits++;}assert.ok(hits>350);
+ for(const [x,z,r] of [[-9028.8525390625,-16174.7841796875,.20],[-9028.2392578125,-16162.9931640625,.25]]){const c=a.plantContact(x,z,r);assert.ok(c&&Math.abs(c.y-a.heightAt(x,z))<.001&&c.relief<=.4);}
+ assert.equal(a.plantContact(hub.x,hub.z,.1),null);assert.equal(a.plantContact(hub.x+100,hub.z,.1),undefined);
+
+ const outer=a.footprint,foot=outer.map((p,i)=>[[hub.x,hub.y,hub.z],p,outer[(i+1)%outer.length]]),boxes=foot.map(box),scope=box(outer);let maxOverlap=0,checked=0;
+ for(const support of a.supports){if(support===a.patch)continue;for(const t of tri(support)){const b=box(t);if(!intersects(b,scope))continue;let pieces=[t];for(let j=0;j<foot.length;j++)if(intersects(b,boxes[j]))pieces=pieces.flatMap(p=>subtractPavementTriangle(p,foot[j],false));const remainder=pieces.reduce((v,p)=>v+p.slice(1,-1).reduce((q,r,k)=>q+area(p[0],r,p[k+2]),0),0);maxOverlap=Math.max(maxOverlap,(area(...t)-remainder)/2);checked++;}}
+ assert.ok(maxOverlap<.005&&checked>0);assert.equal(planSwiftFanBacking({area:'snowridge-n3',graph,hubs,supports:[...supports,{...a.patch,segmentId:'foreign'}],index,groundHeight:plane}),null);
+ console.log({hits,maxOverlap,checked,...a.stats});
+ assert.equal(planSwiftFanBacking({area:'snowridge-n3',graph,hubs,supports,index,groundHeight:(x,z)=>plane(x,z)-1}),null);assert.equal(planSwiftFanBacking({area:'snowridge-n0',graph,hubs,supports,index,groundHeight:plane}),null);
+ const changed={...hub,patch:hub.patch.map((p,i)=>i===0?[p[0]+.02,p[1],p[2]]:p)};assert.equal(planSwiftFanBacking({area:'snowridge-n3',graph,hubs:new Map(hubs).set(hub.id,changed),supports,index,groundHeight:plane}),null);
+});
+test('n3 private source guard accepts only exact authored closed Snowridge loop, both directions',()=>{
+ const source=WORLD_CIRCUITS.find(c=>c.id==='scenicloop-snowridge'),direct=compileWorldCircuit(graph,source),reverse=compileWorldCircuit(graph,{...source,edges:[...source.edges].reverse().map(e=>'-'+e)});
+ assert.equal(snowridgeFanAreaForCircuit(direct,graph),'snowridge-n3');assert.equal(snowridgeFanAreaForCircuit(reverse,graph),'snowridge-n3');assert.equal(snowridgeFanAreaForCircuit(direct,graph,{race:true}),null);assert.equal(snowridgeFanAreaForCircuit(direct,graph,{trial:true}),null);assert.equal(snowridgeFanAreaForCircuit({...direct,legs:direct.legs.slice(1)},graph),null);
+});

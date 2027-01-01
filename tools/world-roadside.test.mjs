@@ -28,7 +28,7 @@ test('renderer gates both reflector meshes and their count, keeping the natural 
  const end=ride.indexOf('/* ---------- 19th-century touches',start);
  assert.ok(start>=0&&end>start);
  const block=ride.slice(start,end);
- assert.match(block,/if\(allowModernRoadsideReflector\(road\)\)\s*\{[^}]*posts\.setMatrixAt\(count,matrix\);reflectors\.setMatrixAt\(count,matrix\);count\+\+;\s*\}\s*\/\/ Small irregular stones/);
+ assert.match(block,/if\(allowModernRoadsideReflector\(road\)&&allowSnowridgeJunctionReflector\(road,snowridgeMarkerHubs,postX,postZ\)&&contact!==null[^\n]*\{[\s\S]*?posts\.setMatrixAt\(count,matrix\);reflectors\.setMatrixAt\(count,matrix\);count\+\+;\s*\}\s*\/\/ Small irregular stones/);
  assert.match(block,/stones\.setMatrixAt\(stoneCount/);
  assert.match(block,/posts\.count=reflectors\.count=Math\.round\(count\*activeGraphicsProfile\.propDensity\)/);
 });

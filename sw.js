@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v588';
+const CACHE = 'icsa-shell-v589';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -31,7 +31,7 @@ const SHELL = [
   '/assets/route-catalogue-worker.mjs?v=24',
   '/assets/route-library.mjs?v=43',
   '/assets/scenic-landforms.mjs?v=10',
-  '/assets/scenic-loop-scenery.mjs?v=18',
+  '/assets/scenic-loop-scenery.mjs?v=19',
   '/assets/scenic-loop-world.mjs?v=9',
   '/assets/scenic-road-details.mjs?v=14',
   '/assets/simulated-coast-kijkduin-owner.mjs?v=3',
@@ -71,7 +71,7 @@ const SHELL = [
   '/assets/world-map-graph.js?v=65',
   '/assets/world-roadbed.js?v=11',
   '/assets/world-route-geometry.js?v=36',
-  '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1','/assets/swift-fan-backing.mjs?v=4',
+  '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1','/assets/swift-fan-backing.mjs?v=7',
   '/assets/world-time-trials.js?v=46',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 
@@ -144,7 +144,7 @@ const SHELL = [
 
 
 
-  '/assets/scenic-foreground.mjs?v=5',
+  '/assets/scenic-foreground.mjs?v=6',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
 
   '/assets/spectator-studio.mjs?v=2',
@@ -684,7 +684,7 @@ const SHELL = [
   '/assets/viaduct-surface.mjs?v=1',
   '/assets/ride-load-transition.js?v=2',
   '/assets/world-road-streaming.js?v=1',
-  '/assets/world-roadside.js?v=3',
+  '/assets/world-roadside.js?v=5',
 
 
 
@@ -708,7 +708,7 @@ const SHELL = [
   '/assets/jungle-fauna.mjs?v=2', '/assets/expedition-forest.mjs?v=2',  '/assets/expedition-junction-trajectory.mjs?v=5', '/assets/bay-hill-return-trajectory.mjs?v=2', '/assets/hill-gate-wayfinding.mjs?v=1','/assets/hill-gate-scenery.mjs?v=2','/assets/hill-gate-climb-group.mjs?v=1', '/assets/track-alpine-trajectory.mjs?v=1', '/assets/leuven-flanders-trajectory.mjs?v=1', '/assets/greenfell-summit-trajectory.mjs?v=2', '/assets/pine-hill-gate-trajectory.mjs?v=1', '/assets/stelvio-gate-trajectory.mjs?v=1', '/assets/valley-junction-trajectory.mjs?v=1',  '/assets/pine-meadow-verge.mjs?v=1', '/firebase/companion-desktop.js?v=4', '/firebase/companion-route-choices.mjs', '/assets/expedition-scene.mjs?v=12', '/assets/coral-berm.mjs?v=1',
   '/assets/reef-scene.mjs?v=4', '/assets/jungle-scene.mjs?v=5', '/assets/fjord-scene.mjs?v=9', '/assets/fjord-crest-rounding.mjs', '/assets/fjord-tree-contact.mjs', '/assets/expedition-ground-sampling.mjs',
   '/assets/route-climate.mjs?v=4', '/assets/snow-cover.mjs?v=2', '/assets/alpine-natural-visibility.mjs?v=1',
-  '/assets/feed-edge.mjs?v=4', '/assets/wildlife-studio.mjs?v=2',
+  '/assets/feed-edge.mjs?v=5', '/assets/wildlife-studio.mjs?v=2',
   '/assets/ride-roadside-life.js?v=26', '/assets/ride-roadside-models.js?v=9',
   '/assets/ride-roadside-life.js?v=15', '/assets/sheep-visual-kit.mjs?v=2',
   '/assets/roadside-human-lod.mjs?v=3',
