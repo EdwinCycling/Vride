@@ -2418,7 +2418,8 @@ import { createPassSeries, mountainWorldOptions, mountainTuesdayOptions, passGro
 import { mountRaceHud } from './assets/race-hud.js?v=4';
 import { mountRaceSteeringUI } from './assets/ride-race-steer-ui.js?v=2';
 import { mountRideControlCenter, normalizePacerPercent, scaledPacerWatts } from './assets/ride-control-center.mjs?v=2';
-import { createRaceSimulation, getRaceStandings, stepRaceSimulation, raceFieldFtpScale } from './assets/race-simulation.js?v=8';
+import { createRaceSimulation, getRaceStandings, stepRaceSimulation, raceFieldFtpScale } from './assets/race-simulation.js?v=9';
+import { stepRacePedaling } from './assets/race-pedaling.mjs?v=1';
 import {buildPineStream,pineBridgeAbutments,createPineBridgeDeck,pineBridgeDeckTexture} from './assets/pine-stream.js?v=4';
 import {applyOwnedBrookRipples} from './assets/landscape-objects/route-life.mjs?v=owned-brook-1';
 import { encodeTacxTrackResistance, encodeTacxUserConfiguration } from './assets/tacx-fec.mjs?v=2';
@@ -3788,7 +3789,7 @@ function ensureWorldRaceActors(count = WORLD_RACE_AI_RIDER_COUNT) {
     const kit = KIT_OPTIONS[(raceNumber - 2) % KIT_OPTIONS.length];
     const model = makePacerCyclist(`race-field-${index + 1}`, kit.id);
     const nameTag = createWorldRaceNameTag(model, raceNumber);
-    worldRaceActors.push({ model, nameTag, riderId: null, raceNumber: null, phase: 0 });
+    worldRaceActors.push({ model, nameTag, riderId: null, raceNumber: null, pedaling: null });
   }
 }
 function updateWorldRaceActors(dt, paused) {
@@ -3813,9 +3814,12 @@ function updateWorldRaceActors(dt, paused) {
     if (actor.model.kitId !== kit.id) applyRiderKit(actor.model, kit.id);
     actor.model.root.visible = true;
     if (!placeRiderOnRoad(actor.model, worldRaceOriginMeters + rider.distanceMeters, rider.lateralMeters)) continue;
-    if (!paused) actor.phase += Math.max(0, dt) * (rider.powerWatts > 5 ? Math.PI * 2 * 78 / 60 : 0);
-    riderStudio.poseTorso(actor.model,actor.phase,rider.powerWatts/340);
-    updatePacerLegs(actor.model, actor.phase); updatePacerDrivetrain(actor.model, actor.phase);
+    actor.pedaling=stepRacePedaling(actor.pedaling,{riderId:rider.id,dtSeconds:dt,paused,
+      speedMps:rider.speedMps,powerWatts:rider.powerWatts,gradeRatio:rider.roadGradeRatio,
+      ftpWatts:rider.profile.ftpWatts,elapsedSeconds:worldRaceSimulation.elapsedSeconds,cornerBraking:rider.cornerBraking});
+    const phase=actor.pedaling.phase, effort=Math.max(rider.powerWatts/340,actor.pedaling.cadenceRpm>0 ? .06 : 0);
+    riderStudio.poseTorso(actor.model,phase,effort);
+    updatePacerLegs(actor.model, phase); updatePacerDrivetrain(actor.model, phase);
     actor.model.steering.rotation.y = Math.max(-.075, Math.min(.075, (rider.lateralMeters - rider.lane * 1.35) * .045));
     updatePacerArms(actor.model);
     for (const wheel of actor.model.wheels) wheel.rotation.x = rider.distanceMeters / .337;
@@ -3903,6 +3907,7 @@ function beginWorldRaceSession() {
   const aiRiders = worldRaceSimulation.riders.filter(rider => !rider.isPlayer);
   for (let index = 0; index < worldRaceActors.length; index++) {
     worldRaceActors[index].riderId = aiRiders[index]?.id || null;
+    worldRaceActors[index].pedaling = null;
   }
   document.body.classList.add('world-race-active');
   for (const actor of worldRaceActors) actor.model.root.visible = false;

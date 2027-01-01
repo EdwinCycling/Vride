@@ -126,7 +126,7 @@ function makeRider({ id, name, isPlayer, profile, startDistanceMeters, lane, lat
   const dayForm = isPlayer ? 1 : 1 - formVariance / 2 + (random ? random() : 0.5) * formVariance;
   return {
     id, name, isPlayer, profile: { ...profile }, distanceMeters: startDistanceMeters,
-    speedMps: 0, powerWatts: 0, energy: 1, dayForm, lane, lateralMeters,
+    speedMps: 0, powerWatts: 0, roadGradeRatio: 0, energy: 1, dayForm, lane, lateralMeters,
     attacking: false, attackSecondsRemaining: 0, finishSprintUsed: false, totalWorkJoules: 0, place: 0,
     finished: false, finishTimeSeconds: null, draftFactor: 1, attackCooldownSeconds: 0,
     chaseCooldownSeconds: 0, chaseSecondsRemaining: 0, chasing: false, followingAttackId: null,
@@ -774,6 +774,7 @@ export function stepRaceSimulation(simulation, {
     rider.powerWatts = powerWatts;
     rider.speedMps = speedMps;
     rider.draftFactor = entry.draftFactor ?? 1;
+    if(Number.isFinite(entry.grade))rider.roadGradeRatio=entry.grade;
     if (!entry.external) rider.distanceMeters += speedMps * dt;
     rider.totalWorkJoules += powerWatts * dt;
     const normalizedEffort = powerWatts / rider.profile.ftpWatts;
