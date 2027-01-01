@@ -1,5 +1,5 @@
-import {createPlacementPlan} from './placement-coordinator.mjs';
-import {createPlacementStream} from './placement-stream.mjs';
+import {createPlacementPlan} from './placement-coordinator.mjs?v=12';
+import {createPlacementStream} from './placement-stream.mjs?v=7';
 import {placementIdentity,placementConfigIdentity} from './placement-engine.mjs';
 
 // Rendering uses a local origin. Object identities remain in world metres when
@@ -9,9 +9,16 @@ export function nativePlacementIdentity(p,origin){
     x:p.x+origin[0],z:p.z+origin[1]});
 }
 
+// Exact config + every resident tile stride. A ready plan from a different
+// lap choice, source window or origin must not start a new ride.
+export function nativePlacementWindowKey(config,tiles,origin){
+  if(!config||!tiles.length)return '';
+  return [placementConfigIdentity(config),...tiles.map(t=>t.spec.id+':'+t.stride).sort(),origin.join(',')].join('|');
+}
+
 // The Ventoux renderer uses a local origin and its own streamed terrain tiles.
-export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
-  let key='',stream=null,plan=null,changed=0,configRef=null,converted=null;
+export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest,now=()=>performance.now()}){
+  let key='',stream=null,plan=null,changed=0,configRef=null,converted=null,builds=0;
   let origin=offset;
   let storage=null;try{storage=globalThis.localStorage??null;}catch{}
   const local=p=>({...p,x:p.x-origin[0],z:p.z-origin[1]});
@@ -30,10 +37,9 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
     if(!input?.config){if(key){dispose();key='';}return;}
     const {config,frameAt,progress,detail,time,wind}=input;
     const loaded=[...tiles.values()];
-    const next=[placementConfigIdentity(config),
-      ...loaded.map(t=>t.spec.id+':'+t.stride).sort()].join('|');
-    if(next!==key){dispose();key=next;changed=performance.now();}
-    if(!stream&&loaded.length&&performance.now()-changed>700){
+    const next=nativePlacementWindowKey(config,loaded,origin);
+    if(next!==key){dispose();key=next;changed=now();}
+    if(!stream&&loaded.length&&now()-changed>700){
       const c=convert(config);
       const near=p=>!!tileAt(p.x,p.z);
       const frame=s=>{
@@ -94,10 +100,12 @@ export function createVentouxPlacements(T,scene,{offset,tileAt,tiles,nearest}){
         anchors:[...c.anchors.filter(near),...terraces],land,forest:[...c.forest.filter(near),...nativeForest],
         habitats:[...c.habitats.filter(near),...nativeHabitats],blocks:c.blocks.filter(near),storage});
       plan.items=plan.items.map(p=>({...p,...nativePlacementIdentity(p,origin)}));
-      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
+      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength,routeId:config.routeId});builds++;
     }
     stream?.update(camera.position,progress,detail,time,wind,camera);
   }
   function setOffset(next){if(origin[0]!==next[0]||origin[1]!==next[1]){dispose();key='';configRef=null;origin=next;}}
-  return {update,dispose,setOffset,audit:()=>({key,probeStats:plan?.probeStats??null,items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null})};
+  const windowKey=config=>nativePlacementWindowKey(config,[...tiles.values()],origin);
+  const readyFor=config=>!!stream&&!!config&&key===windowKey(config);
+  return {update,dispose,setOffset,windowKey,readyFor,audit:()=>({key,builds,probeStats:plan?.probeStats??null,items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null})};
 }

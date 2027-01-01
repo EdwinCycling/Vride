@@ -12,6 +12,7 @@ import { pienzaForwardCourse } from './pienza-forward.js?v=3';
 import { WORLD_GPX_ROUTES } from './world-gpx-route-data.js?v=4';
 import { borderlandsConnectorPolyline, simplifyBorderlandsConnectorMap } from './borderlands-pienza-links.js?v=1';
 import { installVentouxWorld } from './ventoux-runtime/world-install.mjs';
+import { installAlbulaWorld } from './albula-runtime/world-install.mjs';
 import {addFlandersNetworkGraph} from './flanders-network.mjs';
 
 function pineHollowSwitchbackPoints() {
@@ -442,6 +443,11 @@ const ventouxWorld=installVentouxWorld(WORLD_MAP_GRAPH);
 export const VENTOUX_WORLD_CIRCUITS=ventouxWorld.circuits;
 export const VENTOUX_WORLD_TRIALS=ventouxWorld.trials;
 export const VENTOUX_WORLD_OFFSET=ventouxWorld.offset;
+const albulaWorld=installAlbulaWorld(WORLD_MAP_GRAPH);
+Object.assign(WORLD_MAP_GRAPH,albulaWorld.graph);
+export const ALBULA_WORLD_CIRCUITS=albulaWorld.circuits;
+export const ALBULA_WORLD_TRIALS=albulaWorld.trials;
+export const ALBULA_WORLD_OFFSET=albulaWorld.offset;
 
 // The launcher mounts only the requested expedition scenery and its roads.
 // Remove the corresponding unused fork nodes and junction references too: the
@@ -475,6 +481,7 @@ const ROUTE_STYLE = {
   'gpx-descent': { color: '#7d8a54', width: 8, dash: '' },
   'gpx-route': { color: '#6b61a8', width: 7, dash: '' },
   'gpx-connector': { color: '#bb725d', width: 6, dash: '7 5' },
+  'rail-route': { color: '#ad4134', width: 3, dash: '4 2' },
   trail: { color: '#73533a', width: 4, dash: '2 6' }
 };
 
@@ -485,6 +492,7 @@ export function renderWorldMapPreview() {
 const WORLD_MAP_STARTS = [
  ...HERRIOT_NODES.filter(n=>n.id==='herriot-darrowby'||n.id==='herriot-hawes').map(n=>({id:n.id,label:n.name+' · Herriot Country',x:n.x,y:n.y,note:'Virtueel Yorkshire-netwerk met gedeelde wegen en passen.'})),
  ...ventouxWorld.starts,
+ ...albulaWorld.starts,
  ...SCENIC_LOOPS.map(s=>{const n=SCENIC_LOOP_GRAPH.nodes.find(n=>n.id==='scenicloop-'+s.id+'-n3');return {id:n.id,label:s.name,x:n.x,y:n.y,note:s.description};}),
  ...DEATH_NODES.filter(n=>n.id==='mountain-death-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Original RGT virtual spiral, 11 increasingly short steep ramps and track access.'})),
  ...LECK_NODES.filter(n=>n.id==='leckhampton-a').map(n=>({id:n.id,label:n.name,x:n.x,y:n.y,note:'Measured original Leckhampton loop; connected through Alpine Valley.'})),
@@ -518,6 +526,7 @@ export function renderWorldAtlas(selectedStart = 'coast-start',graph=WORLD_MAP_G
     const fallbackLabel = { x: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][0], y: segment.mapPoints[Math.floor(segment.mapPoints.length / 2)][1] - 13, text: roadLabels[segment.id] || segment.name };
     const label = segment.hillRoundaboutPhysical || segment.scenicLoop || segment.mountainCatalogueManaged || segment.kind === 'gpx-connector' ? null : segment.mapLabel || fallbackLabel;
     const labelMarkup = label ? `<text class="atlas-road-label" x="${label.x}" y="${label.y}">${label.text}</text>` : '';
+    if(segment.kind==='rail-route')return `<polyline class="atlas-rail" data-world-segment="${segment.id}" points="${points}"/>`;
     return `<polyline class="atlas-road-underlay" points="${points}"/><polyline class="atlas-road ${segment.kind}" data-world-segment="${segment.id}" points="${points}"/>${labelMarkup}`;
   }).join('');
   // Only label the selected marker: the separate start list supplies the full

@@ -140,8 +140,9 @@ export function createVentouxFlora(T,base){
       // Distant models share the botanical silhouettes, using fewer and larger
       // leaf sprays. Close trees switch to the full library in the rider LOD.
       trunk=distantStem(T,raw.height,raw.width,pine,plant);
-      crown=reduceFloraCrown(T,raw.crown,plant?(level==='far'?.12:.27):(level==='far'?.045:.16),
-        plant?(level==='far'?1.9:1.5):(level==='far'?2.4:1.9),variant);
+      crown=reduceFloraCrown(T,raw.crown,plant?(level==='far'?.12:.27):
+        level==='distant'?.012:level==='far'?.045:.16,
+        plant?(level==='far'?1.9:1.5):level==='distant'?3.5:level==='far'?2.4:1.9,variant);
       raw.trunk.dispose();raw.crown.dispose();
     }
     own(trunk);own(crown);

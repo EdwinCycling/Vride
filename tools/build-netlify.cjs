@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'netlify-public');
-// Only the fully verified, source-attributed Ventoux runtime may ship.
+// Only verified source-attributed native runtimes may ship.
+for(const [tool,args] of [['albula/verify_runtime.mjs',[]],['albula/manifest.mjs',['--check']],['albula/build_rail_network.mjs',['--check']],['landscape-objects/verify.mjs',[]],['landscape-objects/manifest.mjs',['--check']]])require('node:child_process').execFileSync(process.execPath,[path.join(root,'tools',tool),...args],{stdio:'inherit'});
 require('node:child_process').execFileSync(process.execPath, [path.join(root, 'tools', 'ventoux', 'verify_runtime.mjs')], {stdio:'inherit'});
 require('node:child_process').execFileSync(process.execPath, [path.join(root,'tools','verify-windy-bay-public.mjs')], {stdio:'inherit'});
 const windyBayRoot=path.join(root,'assets','windy-bay-owned');

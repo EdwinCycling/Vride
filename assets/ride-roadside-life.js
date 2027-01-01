@@ -49,7 +49,7 @@ export function worldWildlifeRegion(id=''){
  if(/sahara/.test(id))return 'desert';if(/windy|canyon/.test(id))return 'canyon';
  if(/track|velodrome|athlet/.test(id))return 'track';if(/leuven|urban|city/.test(id))return 'urban';
  if(/flanders|vlaanderen/.test(id))return 'flanders';if(/pienza|toscana|tuscan/.test(id))return 'tuscan';if(/leck/.test(id))return 'cotswold';
- if(/alpine-valley|greenfell|valley/.test(id))return 'valley';if(/stelvio|alpine/.test(id))return 'alpine';
+ if(/alpine-valley|greenfell|valley/.test(id))return 'valley';if(/stelvio|alpine|albula/.test(id))return 'alpine';
  if(/tuesday-border|borderlands|grens/.test(id))return 'borderlands';if(/pine|forest|mtb/.test(id))return 'woodland';
  if(/coast|bay/.test(id))return 'coastal';return 'flat';
 }

@@ -1,6 +1,6 @@
 // Azure and Crown are authored virtual landscapes, not surveyed bridges. Keep the
 // existing logical route and all shoreline axes, correct only two split ramps.
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 import {createElevationProfileSampler} from './world-route-runtime.js?v=45';
 import {subtractPavementTriangle} from './road-corridor.js?v=7';
 export const AZURE_BRIDGE='scenicloop-azure-water-bridge', AZURE_LENGTH=9450.910463547767;

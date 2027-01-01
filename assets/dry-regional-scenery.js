@@ -84,7 +84,7 @@ function rockGeometry(THREE,variant){
  geo.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));geo.computeBoundingSphere();return geo;
 }
 export function mountDryRegionalRocks(THREE,scene,texture,rocks){
- const root=new THREE.Group();root.name='Dry-biome grounded sandstone clusters';scene.add(root);
+ const root=new THREE.Group();root.name=rocks.every(p=>p.biome==='alpine')?'Alpine grounded stone clusters':'Dry-biome grounded sandstone clusters';scene.add(root);
  const cell=210,buckets=new Map();
  for(const p of rocks){const gx=Math.floor(p.x/cell),gz=Math.floor(p.z/cell),key=`${gx},${gz}`;if(!buckets.has(key))buckets.set(key,{gx,gz,variant:Math.floor(rand(gx,gz,71)*3),items:[]});buckets.get(key).items.push(p);}
  const mat=new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:.96,vertexColors:true}),geos=[0,1,2].map(n=>rockGeometry(THREE,n));
@@ -93,9 +93,9 @@ export function mountDryRegionalRocks(THREE,scene,texture,rocks){
   const n=g.items.length,mesh=new THREE.InstancedMesh(geos[g.variant],mat,n);g.items.sort((a,b)=>a.rank-b.rank);
   for(let i=0;i<n;i++){
    const p=g.items[i];q.setFromAxisAngle(axis,p.rotation);mesh.setMatrixAt(i,m.compose(v.set(p.x,p.y,p.z),q,sc.set(p.width,p.height,p.length)));
-   const tone=p.tone;col.setRGB(...(p.biome==='sand'?[.93+.18*tone,.72+.15*tone,.48+.14*tone]:[.67+.17*tone,.61+.12*tone,.52+.11*tone]));mesh.setColorAt(i,col);
+   const tone=p.tone;col.setRGB(...(p.biome==='sand'?[.93+.18*tone,.72+.15*tone,.48+.14*tone]:p.biome==='alpine'?[.62+.17*tone,.63+.15*tone,.61+.14*tone]:[.67+.17*tone,.61+.12*tone,.52+.11*tone]));mesh.setColorAt(i,col);
   }
-  mesh.name='Grounded dry stone';mesh.visible=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);b.push({...g,mesh});
+  mesh.name=g.items[0]?.biome==='alpine'?'Grounded Alpine stone':'Grounded dry stone';mesh.visible=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.computeBoundingSphere();root.add(mesh);b.push({...g,mesh});
  }
  let detail=100,lastX=Infinity,lastZ=Infinity;
  function setDetail(d){detail=d;lastX=Infinity;const {rank}=dryRockBudget(d);for(const g of b)g.mesh.count=g.items.filter(p=>p.rank<=rank).length;}

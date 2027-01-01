@@ -422,3 +422,6 @@
 .atlas-destination-picker .atlas-pan button{font-size:20px;line-height:1}
 #worldAtlasCanvas.atlas-pannable .world-atlas{cursor:grab}
 #worldAtlasCanvas.atlas-dragging .world-atlas{cursor:grabbing;user-select:none}
+
+/* Albula spoor apart van de berijdbare weg. */
+.atlas-rail{fill:none;stroke:#ad4134;stroke-width:3;stroke-dasharray:4 2;stroke-linecap:round;stroke-linejoin:round}

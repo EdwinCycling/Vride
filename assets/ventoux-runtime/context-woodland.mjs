@@ -10,7 +10,7 @@ function random(x,z){
 }
 // Outside the surveyed tiles, small woodland stands are a visual inference
 // from the background terrain. They never influence road or ride heights.
-export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundAt,centre=[9000,-2500]}){
+export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundAt,centre=[9000,-2500],region="ventoux"}){
   const radius=17500;
   if(Math.hypot((x0+x1)/2-centre[0],(z0+z1)/2-centre[1])>radius+6000)return [];
   const cells=new Map(),spacing=38;
@@ -24,8 +24,8 @@ export function addContextWoodland(T,parent,{x0,z0,x1,z1,origin,tileKeys,groundA
       const distance=Math.hypot(cx-centre[0],cz-centre[1]);
       if(distance>radius)continue;
       const g=groundAt(cx,cz);if(!g)continue;
-      const look=terrainAppearance(cx,cz,g.height,Math.hypot(g.dx,g.dz),null);
-      const cover=contextAppearance(cx,cz,g.height,Math.hypot(g.dx,g.dz),look);
+      const look=terrainAppearance(cx,cz,g.height,Math.hypot(g.dx,g.dz),null,region);
+      const cover=contextAppearance(cx,cz,g.height,Math.hypot(g.dx,g.dz),look,region);
       const fade=1-clamp((distance-14000)/3500);
       if(random(ix+27,iz-41)>cover.woodland*fade*.87||look.rock>.72)continue;
       const count=3+Math.floor(random(iz-8,ix+4)*3);

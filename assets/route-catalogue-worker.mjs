@@ -12,9 +12,9 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
  const [{WORLD_MAP_GRAPH:raw},{WORLD_CIRCUITS,compileWorldCircuit,isWorldRoadCircuit},
   {WORLD_TIME_TRIALS,compileWorldTimeTrial},{summarizeWorldCircuit},
   {worldLibraryRoutes}]=await Promise.all([
-   import('./world-map-graph.js?v=65'),import('./world-circuits.js?v=70'),
-   import('./world-time-trials.js?v=46'),import('./world-route-comparison.js?v=3'),
-   import('./route-library-data.mjs?v=25')
+   import('./world-map-graph.js?v=66'),import('./world-circuits.js?v=71'),
+   import('./world-time-trials.js?v=47'),import('./world-route-comparison.js?v=3'),
+   import('./route-library-data.mjs?v=26')
   ]);
  const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=36'),import('./windy-bay-graph-provider.mjs?v=3')]);
  const physical=geometry.buildWorldRouteGeometry(raw);harmonizeWorldRouteElevations(physical);
@@ -29,7 +29,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
     const definition=definitions.find(d=>d.id===row.id);
     const special=section==='base'&&hillGateQA&&isWindyBayNamed(row.id)?windy.preparePublicWindyBay({graph:rendered,circuit:definition}):null;
     const course=special?.compiled??compile(rendered,definition);
-    const source=special?.graph??(section==='trials'?(await import('./world-time-trials.js?v=46')).withWorldMountainSlice({...rendered,nodes:[...rendered.nodes],segments:[...rendered.segments]},course):rendered);
+    const source=special?.graph??(section==='trials'?(await import('./world-time-trials.js?v=47')).withWorldMountainSlice({...rendered,nodes:[...rendered.nodes],segments:[...rendered.segments]},course):rendered);
     if(section==='base'){const eta=worldCircuitEtaIdentity(source,course);if(eta){row.etaCourseRevision=eta.courseRevision;row.etaRecordKey=eta.recordKey;}}
     const profiles=worldClimbCoverage(source,course.legs,{loop:section==='base'}).generated
       .filter(c=>!(row.climbs??[]).some(n=>c.startMeters<n.end&&c.summitMeters>n.start));

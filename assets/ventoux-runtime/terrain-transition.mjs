@@ -43,5 +43,7 @@ export function makeTerrainTransition(T,edge,out,surface,material,adjust){
   endsNormals.forEach(([a,b],i)=>{
     n.setXYZ(i*rows,...a);n.setXYZ(i*rows+rows-1,...b);
   });
-  return new T.Mesh(g,material);
+  // Transition strips are visual ground between surveyed and background tiles.
+  // The actual placement ground provider only accepts resident survey tiles.
+  const mesh=new T.Mesh(g,material);mesh.userData.placementGround=true;return mesh;
 }

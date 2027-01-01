@@ -1,4 +1,4 @@
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 
 // Authored short, intermittent cypress rows evoking the Val d'Orcia field
 // boundaries. These are additions to the fictional Pienza return road only,

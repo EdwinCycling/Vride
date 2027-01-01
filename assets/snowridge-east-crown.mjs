@@ -3,7 +3,7 @@ import {CROWN_TERRAIN_WITNESS} from './snowridge-east-crown-terrain-witness.mjs?
 // Existing fictional connector from Snowridge to Crown. Only the two proven
 // same-side separation windows change. No recorded road, logical station,
 // source incline, middle overpass or neighbouring arm is changed.
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 export const SNOWRIDGE_EAST='sceniclink-snowridge-crown-east',SNOWRIDGE_EAST_LENGTH=7828.159388627261;
 const length=p=>p.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
 const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.00001;

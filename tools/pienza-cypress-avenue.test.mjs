@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
-import {createPolylineSampler} from '../assets/world-scenery.js?v=7';
+import {createPolylineSampler} from '../assets/world-scenery.js?v=8';
 let P;try{P=await import('../assets/pienza-cypress-avenue.mjs')}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e}
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),edge=graph.segments.find(e=>e.id==='pienza-close');
 // CPU source XY from the actual physical loop. Ground here is explicitly a unit fixture;

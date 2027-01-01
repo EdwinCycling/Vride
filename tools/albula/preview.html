@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl"><meta charset="utf-8"><title>Albula scènecontrole</title>
+<style>html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;display:block}#status{position:fixed;top:8px;left:8px;color:white;background:#202020b0;font:14px sans-serif;padding:6px;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/0.160.0/build/three.module.js","three/addons/":"/assets/vendor/three/0.160.0/examples/jsm/"}}</script>
+<canvas id="canvas"></canvas><div id="status">Laden</div>
+<script type="module">
+import * as T from 'three';
+import {createLandscapeObjectLibrary} from '/assets/landscape-objects/catalog.mjs';
+import {ALBULA_OBJECT_IDS} from '/assets/albula-runtime/object-ids.mjs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createRideScene} from '/assets/ventoux-runtime/ride-scene.mjs';
+import {createAlbulaTileProvider,createAlbulaCanopyProvider} from '/assets/albula-runtime/terrain-packs.mjs';
+import {createAlbulaRailway,railPoseAt} from '/assets/albula-runtime/railway.mjs';
+import {createAlbulaWater,createAlbulaLandmarks} from '/assets/albula-runtime/environment.mjs';
+const base=new URL('/assets/albula-runtime/',location.href),shared=new URL('/assets/ventoux-runtime/',location.href);
+const data=await fetch(new URL('compiled/compiled.json',base)).then(r=>r.json());
+data.canopy=await fetch(new URL('compiled/canopy.json',base)).then(r=>r.json());
+const library=createLandscapeObjectLibrary(new GLTFLoader()),kinds=Object.keys(ALBULA_OBJECT_IDS);
+const models=Object.fromEntries(await Promise.all(kinds.map(k=>library.load(ALBULA_OBJECT_IDS[k]).then(model=>[k,model]))));
+const params=new URLSearchParams(location.search);
+const highQuality=params.get('quality')==='4k';
+let railway;
+const scene=createRideScene(document.querySelector('canvas'),data,new URL('compiled/',base),shared,{
+ region:'albula',contextBase:base,canopyProvider:createAlbulaCanopyProvider(base),graphics:{antialias:highQuality,shadows:highQuality,pixelRatioCap:1,streamRadius:1},tileProvider:createAlbulaTileProvider(new URL('compiled/',base)),
+ makeEnvironment(T,world){
+  const water=createAlbulaWater(T,world,data.water,data.streams);
+  const landmarks=createAlbulaLandmarks(T,models);
+  railway=createAlbulaRailway(T,world,data.rail,k=>Promise.resolve(models[k]),{initialSeconds:Number(params.get('train')||5285)});
+  return {addBuilding:landmarks.add,finishBuildings:landmarks.finish,update(now,playing,position){water.update(now);railway.update(now,playing,position);},
+    suspend:railway.suspend,setTrainView:railway.setCabMode};
+ }
+});
+function seek(edge=0,fraction=0,reverse=false){
+ const e=data.edges[edge],d=e.lengthMeters*Math.max(0,Math.min(1,reverse?1-fraction:fraction));
+ scene.resetLook();scene.seek({lengthMeters:e.lengthMeters,legs:[{edge:e,reverse,start:0}]},d);
+}
+function seekRail(distance=0,reverse=false){
+ const stations=railway.stations,length=stations.at(-1).d,d=reverse?length-distance:distance;
+ scene.resetLook();scene.seekRail(railPoseAt(stations,d),railPoseAt(stations,d+(reverse?-18:18)),reverse);
+}
+scene.show();
+if(params.get('trainView')==='1')seekRail(Number(params.get('distance')||0),params.get('reverse')==='1');
+else seek(Number(params.get('edge')||0),Number(params.get('fraction')||0),params.get('reverse')==='1');
+window.preview={seek,seekRail,setTrainTime:t=>railway.setTime(t),look:(a,b)=>scene.look(a,b),ready:()=>scene.ready(),draw:()=>scene.render(true),diagnostics:()=>scene.diagnostics()};
+</script></html>

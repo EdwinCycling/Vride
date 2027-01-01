@@ -114,3 +114,15 @@ assets/simulated-routes/d1091-metadata.json -text whitespace=-trailing-space,-cr
 
 # The Ventoux manifest verifies exact file bytes on every platform.
 assets/ventoux-runtime/** -text whitespace=-trailing-space,-cr-at-eol
+
+# Preserve Albula and its catalogue models byte-for-byte on every checkout.
+assets/albula-runtime/** -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/catalog.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/building-kit.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/model-revisions.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/railway-kit.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/railway-tunnel.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/train-cab.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/water-surfaces.mjs -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/manifest.json -text whitespace=-trailing-space,-cr-at-eol
+assets/landscape-objects/models/*.glb -text

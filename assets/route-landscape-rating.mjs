@@ -15,6 +15,7 @@ export function worldLandscapeFeatures(edge){
   neon:['built','heritage'],crown:['water','heritage','built'],sakura:['forest','heritage','hills'],
   azure:['water','alpine','forest'],arches:['dunes','alpine']};
  if(edge?.scenicArea&&scenic[edge.scenicArea])return scenic[edge.scenicArea];
+ if(/albula/.test(id))return ['alpine','forest','water','hills','heritage'];
 
  if(/sahara/.test(id))return ['dunes','fields'];
  if(/pine-hollow|pine-trailhead/.test(id))return ['forest','hills'];

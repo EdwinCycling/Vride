@@ -8,7 +8,7 @@ from pathlib import Path
 from pack_canopy import pack_canopy
 
 MODULES = ('study-model.mjs', 'world-adapter.mjs', 'world-scene.mjs', 'world-install.mjs',
-           'world-catalogue.mjs', 'ride-scene.mjs', 'french-architecture.mjs',
+           'world-catalogue.mjs', 'ride-scene.mjs', 'native-start-readiness.mjs', 'french-architecture.mjs',
            'context-scene.mjs', 'horizon-scene.mjs', 'road-curve.mjs', 'road-markers.mjs', 'surface-materials.mjs', 'terrain-style.mjs', 'ventoux-sky.mjs', 'provence-trees.mjs', 'provence-ecology.mjs', 'provence-groundcover.mjs', 'landscape-surface.mjs',
            'context-woodland.mjs', 'terrain-transition.mjs', 'ventoux-flora.mjs', 'pavement-strip.mjs',
            'karst-patches.mjs', 'canopy-data.mjs')

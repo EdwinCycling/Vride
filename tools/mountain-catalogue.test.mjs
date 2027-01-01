@@ -5,7 +5,7 @@ import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {WORLD_TIME_TRIALS,compileWorldTimeTrial,withWorldMountainSlice} from '../assets/world-time-trials.js';
 import {buildWorldRouteGeometry} from '../assets/world-route-geometry.js';
 import {createWorldRouteRuntime} from '../assets/world-route-runtime.js';
-import {worldLibraryRoutes,filterLibraryRoutes,isRideSelectionOption} from '../assets/route-library-data.mjs';
+import {worldLibraryRoutes,filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute} from '../assets/route-library-data.mjs';
 import {routeCountries,routeFlagMarkup,worldRouteCountries} from '../assets/route-countries.mjs';
 import {groupLibraryRoutes} from '../assets/route-library.mjs';
 import {SIMULATED_EXTRA_ROUTES,simulatedClimbParts} from '../assets/simulated-route-catalogue.mjs';
@@ -68,9 +68,10 @@ test('countries, flags, time trials and filters share the same library',()=>{
  assert(filterLibraryRoutes(items,{q:'italie'}).includes(italy));
  assert(items.filter(isRideSelectionOption).length===items.length);
  const grouped=groupLibraryRoutes(items);
- assert.deepEqual(grouped.find(g=>g.key==='time-trials').rows,rows);
+ const eligible=rows.filter(isTimeTrialRoute);
+ assert.deepEqual(grouped.find(g=>g.key==='time-trials').rows.map(r=>r.id),eligible.map(r=>r.id));
  const timed={id:'tt-test',type:'time-trial',originKey:'time-trial'};
- assert.deepEqual(groupLibraryRoutes([...items,timed]).find(g=>g.key==='time-trials').rows,[...rows,timed]);
+ assert.deepEqual(groupLibraryRoutes([...items,timed]).find(g=>g.key==='time-trials').rows.map(r=>r.id),[...eligible,timed].map(r=>r.id));
 });
 
 test('all simulated combinations and climb halves load from the reviewed local sources',async()=>{

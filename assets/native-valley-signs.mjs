@@ -1,5 +1,5 @@
 // Blue roadside signs for both approaches to the new physical gateways.
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 const ids=new Set(['alpine-valley-a','alpine-valley-b','valley-junction','hill-summit','leckhampton-a','leckhampton-b']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function poseAt(edge,m){if(edge.nativePoseAt)return edge.nativePoseAt(m);const f=createPolylineSampler(edge.mapPoints),s=m/edge.lengthMeters,p=f(clamp(s,0,1)),a=f(clamp(s-.001,0,1)),b=f(clamp(s+.001,0,1)),n=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return {x:p[0],z:p[1],tx:(b[0]-a[0])/n,tz:(b[1]-a[1])/n};}

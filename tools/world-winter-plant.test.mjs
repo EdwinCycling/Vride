@@ -58,5 +58,5 @@ test('actual habitat short Lambert crop hook keeps stones/tall cards unchanged w
 });
 test('production wiring is WORLD-only, preserves Christmas, uniform already driven by real regionalSnowCover, cache pins agree',()=>{
  const ride=source('ride.html'),sw=source('sw.js');assert.match(ride,/function configureWorldWinterPlant\(mat,kind,options\)\{if\(WORLD_ROUTE&&!XMAS\)bindWorldWinterPlant\(mat,winterDepth,plantWinterStrength,kind,options\);\}/);assert.match(ride,/winterDepth.value=regionalSnowCover\(/);assert.match(ride,/configureWorldWinterPlant\(mat,'grass',\{meadow:true\}\)/);
- for(const pin of ['world-winter-plant.mjs?v=1','roadside-detail.mjs?v=7','landscape-habitats.js?v=6'])assert(ride.includes(pin)&&sw.includes('/assets/'+pin));
+ for(const pin of ['world-winter-plant.mjs?v=1','roadside-detail.mjs?v=7','landscape-habitats.js?v=7'])assert(ride.includes(pin)&&sw.includes('/assets/'+pin));
 });

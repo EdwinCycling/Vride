@@ -1,4 +1,4 @@
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 
 // Small, separated copses on the virtual rural connections. Surveyed regions
 // keep their own planting. Existing trees, settlements and road surfaces win.

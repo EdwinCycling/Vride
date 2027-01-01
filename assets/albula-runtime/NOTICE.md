@@ -1,0 +1,7 @@
+# Albulapas — bronvermelding en licenties
+
+- Weg- en spoorlijnen, gebouwen en landgebruik zijn afgeleid van **© OpenStreetMap contributors**, ODbL 1.0. De gebruikte [bronexport](compiled/osm-source.json.gz) is beschikbaar onder ODbL 1.0. Zie [OpenStreetMap-auteursrecht en licentie](https://www.openstreetmap.org/copyright) en het [bronmanifest](compiled/source-manifest.json).
+- Hoogtegegevens zijn afgeleid van swissALTI3D en beeldtegels van SWISSIMAGE, **© swisstopo**. Tegelversies, URL's en controlesommen staan in het [bronmanifest](compiled/source-manifest.json). Zie [swisstopo](https://www.swisstopo.admin.ch/) voor de gebruiksvoorwaarden en originele datasets.
+- Boomkandidaten zijn afgeleid van swissSURFACE3D Raster, **© swisstopo**. URL's, jaartallen en SHA-256-hashes staan in het [vegetatiemanifest](compiled/canopy.json). Boomsoorten en kroonbreedtes zijn interpretaties.
+- De verre achtergrond gebruikt Mapzen Terrain Tiles via AWS, met bronvermelding in de context- en horizonmanifesten. Zie [AWS-bronregistratie](https://registry.opendata.aws/terrain-tiles/) en [Mapzen-attributie](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- De trein en gebouwen zijn originele Blender-modellen voor vRide, met een RhB-geïnspireerde rode trein. Dienstregeling, gebouwen en brugconstructies zijn visuele interpretaties. De modellen zijn geen officiële modellen van Rhätische Bahn. De treinrit en aansluiting op andere wereldroutes zijn niet selecteerbaar.

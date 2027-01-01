@@ -11,6 +11,9 @@ export function createSharedSceneWeather({hostScene,group,objects,worldOffset}){
   throw new TypeError('Expected empty weather group and distinct original objects');
  if(!objects.every(o=>o?.isObject3D&&owns(hostScene,o))||!finitePosition(worldOffset))throw new TypeError('Expected unique host objects and mutable Vector3 weather offset');
  group.name='Shared sky, weather and celestial presentation';hostScene.add(group);group.add(...objects);
+ // Only the explicit original atmosphere objects are visual-only. A later
+ // unrelated prop parented to the weather group must remain a physical probe.
+ for(const object of objects)object.userData.placementVisualOnly=true;
  let owner=hostScene,transfers=0;
  function restore(){
   const changed=group.parent!==hostScene||owner!==hostScene;
@@ -20,6 +23,9 @@ export function createSharedSceneWeather({hostScene,group,objects,worldOffset}){
   group.position.set(0,0,0);worldOffset.set(0,0,0);
   return owns(hostScene,group)&&objects.every(o=>owns(group,o));
  }
+ // Native controllers may release only their own exact scene. An inactive
+ // controller must never reclaim another region's original atmosphere.
+ function release(scene){if(!sceneValid(scene)||owner!==scene)return false;return restore();}
  function present(scene,localCamera,hostCamera){
   if(!sceneValid(scene)||!cameraValid(localCamera)||!cameraValid(hostCamera)||!owns(owner,group)||!objects.every(o=>owns(group,o))){restore();return false;}
   if(scene===hostScene)return restore();
@@ -36,5 +42,5 @@ export function createSharedSceneWeather({hostScene,group,objects,worldOffset}){
   try{temporaryScene.add(...borrowed);return fn();}
   finally{for(const object of borrowed)if(object.parent!==group)group.add(object);}
  }
- return {present,restore,withHostObjects,diagnostics:()=>({owner:owner===hostScene?'host':'native',transfers,valid:owns(owner,group)&&objects.every(o=>owns(group,o)),count:objects.length,offset:worldOffset.toArray()})};
+ return {present,restore,release,withHostObjects,diagnostics:()=>({owner:owner===hostScene?'host':'native',transfers,valid:owns(owner,group)&&objects.every(o=>owns(group,o)),count:objects.length,offset:worldOffset.toArray()})};
 }

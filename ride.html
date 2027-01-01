@@ -220,6 +220,9 @@ try {
   [hidden] { display:none !important; }
   body.clean #hud, body.clean #ctl, body.clean #credit { display: none; }
   body.clean { cursor: none; }
+  #albulaRideCredit {position:fixed;right:14px;bottom:7px;z-index:6;background:rgba(15,24,29,.82);padding:3px 6px;border-radius:4px;color:#fff;font-size:10px;line-height:1.3;max-width:95vw;text-align:right;}
+  #albulaRideCredit[hidden] {display:none;}
+  #albulaRideCredit a {color:inherit;text-decoration:underline;}
   #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px rgba(0,0,0,.7); max-width: 46vw; text-align: right; }
   #panelSources #credit {position:static;max-width:none;opacity:1;text-align:left;text-shadow:none;font-size:13px;overflow-wrap:anywhere}
   body.clean #panelSources #credit {display:block}
@@ -1483,6 +1486,7 @@ if(window.__vrideIndoorReload) {
 </script>
 <script src="/assets/indoor-route-loading.js?v=1"></script>
 <canvas id="c"></canvas>
+<aside id="albulaRideCredit" role="note" aria-label="Route source attribution" hidden></aside>
 <div id="rideDraftBadge" role="status" hidden></div>
 <div id="cornerBrakeHud" aria-live="off" hidden><span class="corner-brake-title"></span><span class="corner-brake-time"></span><span class="corner-brake-track" aria-hidden="true"><i></i></span></div>
 <div id="windStreaks" aria-hidden="true" hidden><i style="left:10%;top:12%;animation-delay:-0.2s"></i><i style="left:32%;top:24%;animation-delay:-0.8s"></i><i style="left:60%;top:36%;animation-delay:-1.2s"></i><i style="left:88%;top:45%;animation-delay:-0.5s"></i><i style="left:21%;top:61%;animation-delay:-1.5s"></i><i style="left:48%;top:75%;animation-delay:-1s"></i><i style="left:77%;top:89%;animation-delay:-0.35s"></i><i class="windStreakExtra" style="left:14%;top:38%;animation-delay:-1.35s"></i><i class="windStreakExtra" style="left:83%;top:17%;animation-delay:-0.65s"></i><i class="windStreakExtra" style="left:68%;top:67%;animation-delay:-1.13s"></i></div>
@@ -2320,7 +2324,7 @@ import { createRiderStudio, pruneRiderCache, ONLINE_RIDER_LIMIT } from './assets
 import { makeOpenSky } from './assets/landscape-sky.js?v=7';
 import {installWorldDirectionalHaze,worldDirectionalHazeEnabled,worldDirectionalHazeStrength} from './assets/world-directional-haze.mjs?v=5';
 import { renderDirectWithDisplayFog } from './assets/simulated-france-atmosphere.mjs?v=1';
-import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=6';
+import { planHabitatStations, habitatTexture, mountHabitatLayer } from './assets/landscape-habitats.js?v=7';
 import { planCoastalMarram } from './assets/coastal-habitat.mjs?v=1';
 import { planBorderlandsFieldMargins } from './assets/borderlands-field-margins.mjs?v=1';
 import { planTuscanGatewayPlantings } from './assets/tuscan-gateway-plantings.mjs?v=1';
@@ -2333,7 +2337,7 @@ import { planLeuvenLandmarks, mountLeuvenLandmarks } from './assets/leuven-landm
 import { planLeuvenNeighborhood, mountLeuvenNeighborhood, softenLeuvenTerrain } from './assets/leuven-neighborhood.js?v=7';
 import { blendLeuvenDistantSkirts } from './assets/leuven-distant-skirts.js?v=2';
 import { createDatePalmKit } from './assets/dry-date-palm.js?v=1';
-import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=3';
+import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=4';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=4';
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
 import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=14';
@@ -2351,7 +2355,8 @@ import {chooseRideWeather} from './assets/ride-weather-selection.mjs?v=2';
 import {createLensPrecipitation} from './assets/ride-lens-precipitation.mjs';
 import {createRoadPuddles} from './assets/ride-road-puddles.mjs?v=2';
 import { createRideWeatherEffects } from './assets/ride-weather-effects.mjs?v=2';
-import { createSharedSceneWeather } from './assets/shared-scene-weather.mjs?v=1';
+import { createSharedSceneWeather } from './assets/shared-scene-weather.mjs?v=3';
+import {ALBULA_ATTRIBUTION_HTML,isAlbulaGeographicSource} from './assets/albula-runtime/attribution.mjs';
  import { createRideRenderGuard } from './assets/ride-render-guard.mjs?v=3';
  import { patchFiniteBloomPass } from './assets/finite-bloom-pass.mjs?v=1';
 import { createFjordCircuitView } from './assets/fjord-circuit-view.mjs?v=1';
@@ -2461,7 +2466,7 @@ import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=9';
 import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=19';
-import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
+import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=8';
 import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
 import { roadsideCandidates, allowModernRoadsideReflector, allowSnowridgeJunctionReflector, resolveSnowridgeMarkerGround } from './assets/world-roadside.js?v=5';
@@ -2469,9 +2474,10 @@ import {pineCuts,mountCuts,pineBridgeBanks,regionalBanks,coastPools, coastalCree
 import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, windHeadingUp, unwrapWindAngle, windRouteSummary } from './assets/world-windy.js?v=6';
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState, indoorProfilePoints, indoorProfileSvg } from './assets/indoor-preparation.mjs?v=3';
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=2';
+import {albulaBufferTransition,albulaDeferredStart,albulaInitialPlacementScope} from './assets/albula-runtime/lifecycle.mjs';
 import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=2';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=8';
-import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=70';
+import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=71';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=3';
 import { createWorldCoastline, coastalDuneRise, patchCoastalWater } from './assets/world-coast.js?v=7';
 import { patchSimulatedNorthSeaColor } from './assets/simulated-coast-sea-color.mjs?v=1';
@@ -2813,6 +2819,10 @@ const cameraDialog = $('rideCameraDialog');
 const cameraChoices = $('rideCameraChoices');
 function setCameraView(index) {
   if (!Number.isInteger(index)) return false;
+  if (isAlbulaCabinRide()) {
+    cameraViewIndex=0;cameraModeButton.disabled=true;cameraModeButton.textContent='Camera: Treincabine';
+    cameraModeButton.title='Vast cabineperspectief';if(cameraDialog.open)cameraDialog.close();return index===0;
+  }
   cameraViewIndex = ((index % CAMERA_VIEWS.length) + CAMERA_VIEWS.length) % CAMERA_VIEWS.length;
   const view = CAMERA_VIEWS[cameraViewIndex], language = window.ICSA_I18N?.language || 'en';
   cameraModeButton.textContent = 'Camera: ' + cameraLabel(view, language);
@@ -2831,7 +2841,7 @@ for (const view of CAMERA_VIEWS) {
   button.addEventListener('click', () => { setCameraView(cameraIndex(view.id)); cameraDialog.close(); });
   cameraChoices.append(button);
 }
-cameraModeButton.addEventListener('click', () => { setCameraView(cameraViewIndex); cameraDialog.showModal(); });
+cameraModeButton.addEventListener('click', () => { if(isAlbulaCabinRide())return;setCameraView(cameraViewIndex); cameraDialog.showModal(); });
 $('closeRideCamera').addEventListener('click', () => cameraDialog.close());
 window.vrideCompanionSetCamera = view => !!window.icsaActivity && cameraIndex(view) >= 0 && setCameraView(cameraIndex(view));
 
@@ -3091,7 +3101,26 @@ let worldSelectedTrial = null, worldTrialTimed = false;
 let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModule = null, worldRouteGeometryModule = null, worldElevationSamplers = null, worldRouteRuntime = null, worldRouteRuntimeGraph = null, worldRouteGraph = null, worldRouteSamples = [], worldTourMarkTextures = [], worldRouteChoice = { startId: 'coast-start', direction: 'forward' };
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
 let expeditionIds=new Set();
-let ventouxWorldScene=null;
+let ventouxWorldScene=null,albulaWorldScene=null;
+let albulaLoadNotice=null,albulaStartRequested=false;
+const isAlbulaCabinRide=()=>worldSelectedTrial?.viewMode==='train';
+// Only the selected, independently curated Swiss road itineraries use the
+// pre-start placement gate. Rail and all unrelated native/generic routes do not.
+function albulaInitialPlacementRequired(){
+  return albulaInitialPlacementScope({state:worldRouteRuntime?.getState(),itinerary:selectedWorldItinerary(),active:!!window.icsaActivity,cabin:isAlbulaCabinRide()});
+}
+function albulaPlacementPreviewEnabled(){
+  return albulaInitialPlacementRequired()&&!document.hidden&&landing.classList.contains('hidden')&&!routePickerOpening&&!$('routeLibraryDialog')?.open&&!$('indoorRideSetupDialog')?.open&&!window.vrideIndoorLoad?.open;
+}
+function albulaInitialStartStatus(){
+  if(!albulaWorldScene?.contains(worldRouteRuntime?.getState()))return null;
+  const required=albulaInitialPlacementRequired(),config=required&&placementApi&&albulaPlacementPreviewEnabled()?placementRouteConfig(placementApi):null;
+  return albulaWorldScene.startStatus(config,required);
+}
+function invalidateAlbulaPlacementStartup(){
+  if(!albulaInitialPlacementRequired())return;
+  albulaStartRequested=false;placementConfig=null;placementConfigKey='';albulaWorldScene?.invalidatePlacementStart?.();
+}
 const selectedWorldItinerary = () => worldSelectedTrial || worldSelectedCircuit;
 let virtualSaharaRecorder=null;
 function recordVirtualPose(sample) {
@@ -3101,17 +3130,21 @@ function recordVirtualPose(sample) {
 }
 let createWorldRoadSeamClipper, streetFanHubs;
 if (WORLD_ROUTE) {
-  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=65');
+  WORLD_MAP_MODULE = await import('./assets/world-map-graph.js?v=66');
   if(WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET){
     const {createVentouxWorldScene}=await import('./assets/ventoux-runtime/world-scene.mjs');
     ventouxWorldScene=createVentouxWorldScene({renderer,offset:WORLD_MAP_MODULE.VENTOUX_WORLD_OFFSET,
       base:new URL('./assets/ventoux-runtime/',location.href)});
   }
+  if(WORLD_MAP_MODULE.ALBULA_WORLD_OFFSET){
+    const {createAlbulaWorldScene}=await import('./assets/albula-runtime/world-scene.mjs');
+    albulaWorldScene=createAlbulaWorldScene({renderer,offset:WORLD_MAP_MODULE.ALBULA_WORLD_OFFSET,connector:WORLD_MAP_MODULE.WORLD_MAP_GRAPH.segments.find(s=>s.id==='albula-world-approach'),base:new URL('./assets/albula-runtime/',location.href),sharedBase:new URL('./assets/ventoux-runtime/',location.href)});
+  }
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=45');
   worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=36');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
-  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=46');
+  worldTimeTrialModule = await import('./assets/world-time-trials.js?v=47');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
@@ -3135,7 +3168,7 @@ if (WORLD_ROUTE) {
     return sampler(distance);
   };
   for (const segment of worldRouteGraph.segments) {
-    if (segment.kind !== 'gpx-route' || segment.nativeRouteSection) continue;
+    if (segment.kind !== 'gpx-route' || segment.nativeRouteSection || segment.id.startsWith('albula-road-')) continue;
     const corridor = createSharedRoadCorridor(segment.mapPoints,
       ratio => heightAt(segment.elevationProfile, ratio * segment.lengthMeters), sharedRoadOptionsFor(segment));
     if (corridor.ranges.length) segment.sharedRoad = corridor;
@@ -3186,6 +3219,7 @@ if (WORLD_ROUTE) {
   worldRuntimeInitOptions = { swiftBridgeOptical:true, graph: worldRouteRuntimeGraph, startNodeId: startApproach?.startNodeId || startId, direction: circuit || trial ? 'forward' : direction, itinerary: trial?.legs || circuit?.legs, finite: !!trial, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',pienzaFanCircuitId:circuit?.id,borderClosureCircuitId:circuit?.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:circuit?.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:circuit?.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off',leuvenFlandersCircuitId:circuit?.id,leuvenFlandersOptical:!testTrainerEnabled||localTestParams?.get('qaLeuvenFlandersOptical')!=='off',greenfellSummitCircuitId:circuit?.id,greenfellSummitOptical:!testTrainerEnabled||localTestParams?.get('qaGreenfellSummitOptical')!=='off',pineHillGateCircuitId:circuit?.id,pineHillGateOptical:!testTrainerEnabled||localTestParams?.get('qaPineHillGateOptical')!=='off',stelvioGateCircuitId:circuit?.id,stelvioGateOptical:!testTrainerEnabled||localTestParams?.get('qaStelvioGateOptical')!=='off',valleyJunctionCircuitId:circuit?.id,valleyJunctionOptical:!testTrainerEnabled||localTestParams?.get('qaValleyJunctionOptical')!=='off' };
   worldRouteRuntime = (windyBayPlan?.createRuntime??worldRouteRuntimeModule.createWorldRouteRuntime)(worldRuntimeInitOptions);
   worldRouteChoice = { startId, direction: circuit || trial ? 'forward' : direction, routeId: trial?.id || circuit?.id || null, race: window.vrideWorldRaceConfig };
+  if(isAlbulaGeographicSource(trial||circuit)){const credit=$('albulaRideCredit');credit.innerHTML=ALBULA_ATTRIBUTION_HTML;credit.hidden=false;$('credit').insertAdjacentHTML('beforeend',ALBULA_ATTRIBUTION_HTML);}
 }
 const trackLapHud = TRACK_ROUTE ? mountTrackLapHud() : null;
 const standaloneClimbRoute=GARDENA||WORLD_TUESDAY||COURSE==='leckhampton'||COURSE==='valley'||(COURSE==='custom'&&!courseParams.has('simRoute'));
@@ -4001,7 +4035,7 @@ function finishWorldRaceSession() {
   targetLaneOffset = LANE_OFFSETS[settings.lanePosition];
   return worldRaceResult;
 }
-function enabledPacerProfiles(profiles) { return window.vrideWorldRaceConfig?.enabled||settings.pacersEnabled===false ? [] : profiles.filter(pacer=>pacer.enabled); }
+function enabledPacerProfiles(profiles) { return isAlbulaCabinRide()||window.vrideWorldRaceConfig?.enabled||settings.pacersEnabled===false ? [] : profiles.filter(pacer=>pacer.enabled); }
 function syncPacerActors() {
   const configured = normalizePacerProfiles(settings.pacers);
   settings.pacers = configured;
@@ -4693,7 +4727,7 @@ const bourgTiles = BOURG ? bourgModule.makeBourgTiles(THREE,bourgContext,baseMes
 let croixRoundaboutTerrain=null;
 let galibierGroundPlan=null,galibierShelfPlan=null;
 let simulatedGlandonRelief=null,simulatedHuezRelief=null,simulatedSellaRidge=null,simulatedSellaRoadside=null,simulatedSellaEastFlank=null,simulatedSellaNearCutDatum=null,simulatedSellaHairpinTerrain=null;
-let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,flandersNetworkTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastSourceDuneRelief=null,coastNearDuneRelief=null,coastDryWaterMask=null,herriotWaterTerrain=null;
+let sellaFineTerrainAt=()=>null,sellaUrbanTerrainAt=()=>null,sellaForestDetail=null,sellaSceneryLayer=null,updateSellaScenery=()=>{},nativeValleyTerrain=null,nativeLeckTerrain=null,flandersCorridorTerrain=null,flandersNetworkTerrain=null,coastalReliefTerrain=null,simulatedDuneRelief=null,coastSourceDuneRelief=null,coastNearDuneRelief=null,coastDryWaterMask=null,herriotWaterTerrain=null,albulaConnectorGround=null;
 let tuesdaySpiralTerrain=WORLD_TUESDAY?(await import('./assets/tuesday-spiral-terrain.mjs?v=4')).buildTuesdaySpiralTerrain({THREE,points:P,rights:R,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},coarseHeightAt:baseMeshH,fbm}):null;
 if(tuesdaySpiralTerrain&&testTrainerEnabled)document.documentElement.dataset.tuesdaySpiralTerrain=JSON.stringify(tuesdaySpiralTerrain.audit);
 const tIdx = new Uint32Array(TG * TZ * 6);
@@ -4711,6 +4745,7 @@ let coralBathymetry=null,coralBathymetryGroup=null,coralBathymetryModule=null,co
 function coralBathymetryRequested(world,expeditions,itinerary,testTrainer,qaFlag){return !!(world&&expeditions?.has('coral-passage')&&itinerary?.legs?.some(leg=>leg.edgeId==='coral-passage')&&(!testTrainer||qaFlag!=='off'));}
 function coralWetLand(x,z){const y=coralBathymetry?.heightAt(x,z);return y!==null&&y!==undefined&&y<coralBathymetry.sea+.08;}
 function meshH(x,z,excludeSellaHairpin=false){
+ if(albulaConnectorGround){const y=albulaConnectorGround.heightAt(x,z);if(y!==null)return y;}
  if(herriotWaterTerrain){const y=herriotWaterTerrain.heightAt(x,z);if(y!==null)return y;}
  if(pineTerrainLedGround){const y=pineTerrainLedGround.heightAt(x,z);if(y!==null)return y;}
  if(pineTrailheadGround){const y=pineTrailheadGround.heightAt(x,z);if(y!==null)return y;}
@@ -5255,6 +5290,16 @@ if(coralBathymetryRequested(WORLD_ROUTE,expeditionIds,selectedWorldItinerary(),t
   const started=performance.now();coralBathymetryGroup=coralBathymetryModule.mountCoralBathymetry(THREE,scene,terrainMat,tGeo,coralBathymetry);coralBathymetryBoot.mountMs=performance.now()-started;
  }catch(e){if(coralBathymetryGroup){coralBathymetryGroup.removeFromParent();coralBathymetryGroup.traverse(o=>o.geometry?.dispose());}coralBathymetryGroup=null;coralBathymetry=null;if(testTrainerEnabled)document.documentElement.dataset.coralBathymetryError=String(e?.message??e);console.warn('Coral bathymetry unavailable; retaining original ground',e);}
 }
+// Authored connector replaces only its own procedural WORLD cells. Existing
+// terrain owners, including source-derived terrain, retain precedence.
+if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT&&worldRouteGraph.segments.some(s=>s.id==='albula-world-approach')&&(!selectedWorldItinerary()?.legs?.length||selectedWorldItinerary().legs.some(l=>l.edgeId==='albula-world-approach'))&&(!testTrainerEnabled||localTestParams?.get('qaAlbulaConnectorGround')!=='off')){
+ try{
+  const api=await import('./assets/albula-runtime/connector-ground.mjs');
+  const protectedCell=(i,j)=>[herriotWaterTerrain,pineTerrainLedGround,pineTrailheadGround,hillGateGround,nativeValleyTerrain,nativeLeckTerrain,tuesdaySpiralTerrain,flandersCorridorTerrain,flandersNetworkTerrain,coastalReliefTerrain].some(owner=>owner?.hole.contains(i,j))||!!coralBathymetry?.overlaps(X0+(i+.5)*TC,Z0+(j+.5)*TC,TC);
+  const candidate=api.planAlbulaConnectorGround({samples:worldRouteSamples,grid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},baseHeight:baseMeshH,protectedCell});
+  if(candidate){api.mountAlbulaConnectorGround(THREE,scene,terrainMat,tGeo,candidate);albulaConnectorGround=candidate;if(testTrainerEnabled)document.documentElement.dataset.albulaConnectorGround=JSON.stringify(candidate.audit);}
+ }catch(error){console.warn('Albula authored connector terrain candidate unavailable',error);}
+}
 if (FRANCE_QA) {
   // The full-route French candidate is streamed around the rider, never allocated as a route-wide raster.
   terrain = new THREE.Group(); terrain.visible=false;
@@ -5265,7 +5310,7 @@ if (FRANCE_QA) {
     const x1=Math.min(TG,x0+tileSize),z1=Math.min(TZ,z0+tileSize);
     const indices=new Uint32Array((x1-x0)*(z1-z0)*6); let write=0,minY=Infinity,maxY=-Infinity;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const h=H[z*TW+x];minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(herriotWaterTerrain?.hole.contains(x,z)||pineTerrainLedGround?.hole.contains(x,z)||pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedSellaHairpinTerrain?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
+    for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++) {if(albulaConnectorGround?.hole.contains(x,z)||herriotWaterTerrain?.hole.contains(x,z)||pineTerrainLedGround?.hole.contains(x,z)||pineTrailheadGround?.hole.contains(x,z)||hillGateGround?.hole.contains(x,z)||galibierShelfPlan?.contains(x,z)||galibierGroundPlan?.contains(x,z)||lowerPordoiCandidate?.terrain.contains(x,z)||gardenaCandidate?.terrain.contains(x,z)||d1091Runtime?.contains(x,z)||croixRoundaboutTerrain?.contains(x,z)||simulatedGlandonRelief?.contains(x,z)||simulatedHuezRelief?.contains(x,z)||simulatedSellaRidge?.contains(x,z)||simulatedSellaRoadside?.contains(x,z)||simulatedSellaEastFlank?.contains(x,z)||simulatedSellaNearCutDatum?.contains(x,z)||simulatedSellaHairpinTerrain?.contains(x,z)||simulatedDuneRelief?.contains(x,z)||coastSourceDuneRelief?.contains(x,z)||coastNearDuneRelief?.contains(x,z)||coastKijkduin?.terrain.contains(x,z)||b3TerrainPlan?.contains(x,z)||nativeValleyTerrain?.hole.contains(x,z)||nativeLeckTerrain?.hole.contains(x,z)||tuesdaySpiralTerrain?.hole.contains(x,z)||flandersCorridorTerrain?.hole.contains(x,z)||coastalReliefTerrain?.hole.contains(x,z))continue;const a=z*TW+x,b=a+TW,c=b+1,d=a+1;indices.set([a,b,d,b,c,d],write);write+=6;}
     const geo=new THREE.BufferGeometry();
     for(const name of ['position','normal','uv','color','aMix','aShade']) geo.setAttribute(name,tGeo.getAttribute(name));
     if(simulatedSea)geo.setAttribute('aSimSand',tGeo.getAttribute('aSimSand'));
@@ -6176,7 +6221,7 @@ if(leuvenNeighborhood && localTestParams?.get('audit')==='leuven'){
  document.documentElement.dataset.leuvenSkirt=JSON.stringify(leuvenSkirtAudit);
  document.documentElement.dataset.leuven=JSON.stringify({houses:leuvenNeighborhood.buildings.length,facades:leuvenNeighborhood.buildings.filter(a=>a.station<1200).map(a=>({m:+a.station.toFixed(1),kind:a.design.profile,roof:a.design.roof,stories:a.design.stories,x:a.x,z:a.z})),branches:leuvenNeighborhood.branches,lamps:leuvenNeighborhood.lamps.length,squares:leuvenNeighborhood.squares.length,places:[...leuvenNeighborhood.villageNodes,...leuvenNeighborhood.secondary].map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z})),animals:leuvenNeighborhood.animals.map(a=>({type:a.kind,station:a.station,x:a.x,z:a.z}))});
 }
-let nextHabitatLayer = null, regionalWoodlandLayer=null, pienzaAvenueLayer=null, worldHabitatTexture=null, worldHabitatPlacements=[], regionalFieldMarginMeshes=[];
+let nextHabitatLayer = null, albulaApproachLayer=null,albulaApproachRockLayer=null,regionalWoodlandLayer=null, pienzaAvenueLayer=null, worldHabitatTexture=null, worldHabitatPlacements=[], regionalFieldMarginMeshes=[];
 function updateRegionalFieldMargins(x,z){
   for(const mesh of regionalFieldMarginMeshes){
     const b=mesh.boundingSphere,dx=b.center.x-x,dz=b.center.z-z;
@@ -6202,7 +6247,7 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
   const [habitatMap,herriotTreeImpostors]=await Promise.all([habitatTexture(THREE),WORLD_ROUTE&&!XMAS&&herriotFrames.length?import('./assets/herriot-tree-impostor-runtime.mjs').then(m=>m.loadHerriotTreeImpostors(THREE)).catch(()=>null):null]);
   if(habitatMap){
    worldHabitatTexture=habitatMap;
-   let placements=planHabitatStations({segments:localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||pinePondContains(x,z,2)||herriotWaterProtection(herriotFrames,x,z,4)>.03)});
+   let placements=planHabitatStations({segments:WORLD_ROUTE?localRoute.filter(s=>!s.id.startsWith('albula-')):localRoute,nearRoad:lookup,groundHeight:meshH,water:(x,z)=>WORLD_ROUTE && (coralWetLand(x,z)||pinePondContains(x,z,2)||herriotWaterProtection(herriotFrames,x,z,4)>.03)});
    if(drySceneryPlan)placements=placements.filter(p=>p.edge!=='sahara-dunes'&&p.edge!=='windy-canyon');
    const cuts=WORLD_ROUTE&&!pineTerrainLedQA?pineCuts(worldRouteSamples,meshH,nearRoad,pineBridges.filter(b=>!bridgeBanks.water.has(b.at))):null;
    if(cuts){
@@ -6243,6 +6288,13 @@ if (!XMAS && !FJORD_CIRCUIT && (WORLD_ROUTE || COURSE === 'valley')) {
    }
    placements=placements.filter(p=>!herriotPadClearance(p.x,p.z,p.radius??p.width/2,activeHerriotPads));
    worldHabitatPlacements=placements;
+   if(WORLD_ROUTE&&!XMAS&&albulaConnectorGround){
+    const {planAlbulaApproachScenery}=await import('./assets/albula-runtime/approach-scenery.mjs');
+    const approach=planAlbulaApproachScenery({segment:worldRouteGraph.segments.find(s=>s.id==='albula-world-approach'),samples:worldRouteSamples,offset:WORLD_MAP_MODULE.ALBULA_WORLD_OFFSET,owner:albulaConnectorGround,ground:meshH,nearest:nearRoad,existing:[...placements,...settlementFootprints,...sharedLandscapeOccupancy],protectedLand:(x,z)=>coralWetLand(x,z)||pinePondContains(x,z,4)||settlementCreek?.(x,z)||herriotWaterProtection(herriotFrames,x,z,4)>.03});
+    albulaApproachLayer=mountHabitatLayer(THREE,scene,habitatMap,approach.plants,{registerTree:(mesh,index,p,matrix)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix),shortPlantFinish:mat=>configureWorldWinterPlant(mat,'habitat')});
+    albulaApproachRockLayer=approach.rocks.length?mountDryRegionalRocks(THREE,scene,rockMap,approach.rocks):null;albulaApproachLayer.setDetail(settings.graphicsDetail);albulaApproachRockLayer?.setDetail(settings.graphicsDetail);
+    if(testTrainerEnabled)window.__qaAlbulaApproachScenery=()=>({...approach.audit,plants:approach.plants,rocks:approach.rocks,rockStats:albulaApproachRockLayer?.stats()??null});
+   }
    nextHabitatLayer=mountHabitatLayer(THREE,scene,habitatMap,placements,{herriotImpostors:herriotTreeImpostors,registerTree:(mesh,index,p,matrix,presentation)=>nearTreeLOD.registerHabitat(mesh,index,p,matrix,presentation),shortPlantFinish:WORLD_ROUTE&&!XMAS?mat=>configureWorldWinterPlant(mat,'habitat'):null});
   }
 }
@@ -6304,7 +6356,7 @@ if (WORLD_ROUTE) {
     }
     if(herriotDetailSuppressed){herriotDetailSuppressed=false;detailVisibility.setSuppressed(false,detailMesh);}
     if(coralBathymetry&&coralBathymetry.overlaps(x,z,cfg.halfSize+16)){detailVisibility.setSuppressed(true,detailMesh);return;}
-    if(pineTerrainLedGround?.near(x,z,cfg.halfSize)||pineTrailheadGround&&x>=pineTrailheadGround.hole.x0-cfg.halfSize&&x<=pineTrailheadGround.hole.x1+cfg.halfSize&&z>=pineTrailheadGround.hole.z0-cfg.halfSize&&z<=pineTrailheadGround.hole.z1+cfg.halfSize||hillGateGround&&x>=hillGateGround.hole.x0-cfg.halfSize&&x<=hillGateGround.hole.x1+cfg.halfSize&&z>=hillGateGround.hole.z0-cfg.halfSize&&z<=hillGateGround.hole.z1+cfg.halfSize||tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
+    if(albulaConnectorGround?.near(x,z,cfg.halfSize)||pineTerrainLedGround?.near(x,z,cfg.halfSize)||pineTrailheadGround&&x>=pineTrailheadGround.hole.x0-cfg.halfSize&&x<=pineTrailheadGround.hole.x1+cfg.halfSize&&z>=pineTrailheadGround.hole.z0-cfg.halfSize&&z<=pineTrailheadGround.hole.z1+cfg.halfSize||hillGateGround&&x>=hillGateGround.hole.x0-cfg.halfSize&&x<=hillGateGround.hole.x1+cfg.halfSize&&z>=hillGateGround.hole.z0-cfg.halfSize&&z<=hillGateGround.hole.z1+cfg.halfSize||tuesdaySpiralTerrain&&x>=tuesdaySpiralTerrain.ox-cfg.halfSize&&x<=tuesdaySpiralTerrain.ox+tuesdaySpiralTerrain.size+cfg.halfSize&&z>=tuesdaySpiralTerrain.oz-cfg.halfSize&&z<=tuesdaySpiralTerrain.oz+tuesdaySpiralTerrain.size+cfg.halfSize||nativeValleyTerrain&&nativeValleyContains(x,z,cfg.halfSize+150)||nativeLeckTerrain&&nativeLeckContains(x,z,cfg.halfSize+150)||flandersCorridorTerrain?.near(x,z,cfg.halfSize)||coastalReliefTerrain&&x>=coastalReliefTerrain.hole.x0-cfg.halfSize&&x<=coastalReliefTerrain.hole.x1+cfg.halfSize&&z>=coastalReliefTerrain.hole.z0-cfg.halfSize&&z<=coastalReliefTerrain.hole.z1+cfg.halfSize){if(detailMesh)detailMesh.visible=false;worldTerrainCut.value.z=0;detailCenter=null;return;}
     if(!detailVisibility.update(detailMesh,detailCenter,x,z))return;
     const now=performance.now();
     if(detailCenter && Math.hypot(x-detailCenter.x,z-detailCenter.z)<cfg.updateDistance) return;
@@ -7380,7 +7432,7 @@ if (WORLD_ROUTE) {
   const summitNode = worldRouteGraph.nodes.find(node => node.id === 'hill-summit');
   if (summitNode) pavedNodes.set(summitNode.id, summitNode);
   for (const node of pavedNodes.values()) {
-    if(node?.id.startsWith('ventoux-node-')||node?.hillRoundaboutNode||node?.pineRoundaboutNode||node?.id.startsWith('hill-rb-')||node?.id.startsWith('pine-rb-'))continue;
+    if(node?.id.startsWith('ventoux-node-')||node?.id.startsWith('albula-node-')||node?.id.startsWith('albula-rail-')||node?.hillRoundaboutNode||node?.pineRoundaboutNode||node?.id.startsWith('hill-rb-')||node?.id.startsWith('pine-rb-'))continue;
     if(FJORD_CIRCUIT&&!['fjord-frost-fork','hill-summit','hill-gate'].includes(node?.id))continue;
     if (!node) continue;
     const edge = worldRouteGraph.segments.find(segment => segment.from === node.id || segment.to === node.id);
@@ -8366,7 +8418,7 @@ reportBootProgress('trees', 84, 'Planting trees');
   const worldShrubs = [], worldRocks = [], worldFlowers = [];
   const flowerCap = Math.round(160 + sceneQuality * 440);
   if (WORLD_ROUTE) for (const segment of herriotScenerySegments(worldRouteGraph.segments,herriotTerrainDemand)) {
-    if (segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand' || segment.nativeRegion==='leckhampton') continue;
+    if (segment.id.startsWith('albula-') || segment.logicalOnly || segment.kind === 'trail' || segment.kind === 'sand' || segment.nativeRegion==='leckhampton') continue;
     const scenery = worldSceneryProfile(segment), alpine = scenery.biome === 'alpine';
     const sample = createPolylineSampler(segment.mapPoints);
     for (let ratio = .005; ratio < .995; ratio += scenery.sampleStep) {
@@ -9683,7 +9735,7 @@ function applyGraphicsDetail(value = settings.graphicsDetail, { commitShadowMap 
   const profile = graphicsProfile(detail, { devicePixelRatio: window.devicePixelRatio || 1, worldRoute: WORLD_ROUTE });
   nextHabitatLayer?.setDetail(detail);
   regionalWoodlandLayer?.setDetail(detail);pienzaAvenueLayer?.setDetail(detail);
-  dryStoneLayer?.setDetail(detail);
+  dryStoneLayer?.setDetail(detail);albulaApproachLayer?.setDetail(detail);albulaApproachRockLayer?.setDetail(detail);
   tuscanScreeLayer?.setDetail(detail);
   dryPalmKit?.setDetail(detail);
   for(const material of regionalRoadDressing.values())material.setDetail(detail);
@@ -10088,7 +10140,10 @@ function updateRouteStartPrompt() {
   action.disabled = !connected && (!navigator.bluetooth || bike.busyJoin);
 }
 function updateRideActionLabels() {
-  $('pauseRide').textContent = window.icsaActivity?.paused && window.icsaActivity?.pauseReason==='auto' ? (window.ICSA_I18N?.language==='nl'?'Automatisch gepauzeerd · Hervat':'Auto-paused · Resume') : rideUiText(window.icsaActivity?.paused ? 'Resume ride' : 'Pause');
+  const pauseButton=$('pauseRide'),nativeBuffering=window.icsaActivity?.paused&&window.icsaActivity?.pauseReason==='native-loading';
+  if(nativeBuffering){pauseButton.dataset.albulaBuffering='1';pauseButton.disabled=true;}
+  else if(pauseButton.dataset.albulaBuffering==='1'){delete pauseButton.dataset.albulaBuffering;pauseButton.disabled=false;}
+  $('pauseRide').textContent = window.icsaActivity?.paused && window.icsaActivity?.pauseReason==='native-loading' ? (window.ICSA_I18N?.language==='nl'?'Albulapas laden…':'Loading Albulapass…') : window.icsaActivity?.paused && window.icsaActivity?.pauseReason==='auto' ? (window.ICSA_I18N?.language==='nl'?'Automatisch gepauzeerd · Hervat':'Auto-paused · Resume') : rideUiText(window.icsaActivity?.paused ? 'Resume ride' : 'Pause');
   $('endRide').textContent = rideUiText('End ride');
 }
 updateRideActionLabels();
@@ -11878,7 +11933,7 @@ function renderWarmupCockpit(){
  if(displayKey!==warmupDisplayedKey){warmupDisplayedKey=displayKey;for(const e of pedalStartPrompt.querySelectorAll('[data-warmup-label]'))e.textContent=tr(e.dataset.warmupLabel);pedalStartPrompt.querySelector('[data-warmup-label="Categorized climbs"]').textContent=lang==='nl'?'Klimmen':lang==='de'?'Anstiege':'Climbs';$('warmupRouteName').textContent=free?(worldRouteRuntimeGraph.nodes.find(n=>n.id===worldRouteChoice.startId)?.label||tr('Free ride')):selectedRouteLabel();$('warmupRouteMode').textContent=free?tr('Free ride'):mode==='tt'?tr('Time trial'):unbounded?tr('Unlimited laps'):laps?`${tr('Laps')}: ${laps} · ${tr(mode==='stop'?'Stop after goal':'Continue after goal')}`:tr('Open route');
  $('warmupRouteDetails').hidden=free||incomplete||unbounded;$('warmupRouteDetails').style.display=free||incomplete||unbounded?'none':'grid';pedalStartPrompt.querySelector('[data-warmup-label="Finish if starting now"]').textContent=tr(mode==='continue'?'Target time if starting now':'Finish if starting now');$('warmupDistance').textContent=data.distanceMeters===null?'—':routeDistanceLabel(data.distanceMeters,lang);$('warmupAscent').textContent=warmupMetric(data.ascentMeters,'m',0,lang);$('warmupDuration').textContent=data.estimatedSeconds===null?'—':fmtTime(data.estimatedSeconds);$('warmupPlanNote').textContent=free||unbounded?tr('No fixed target'):incomplete?tr('Source incomplete'):tr('Goal estimate, not guaranteed finish')+(etaBasisLabel(data.basis,lang)?' · '+etaBasisLabel(data.basis,lang):'');
  $('warmupClimbPanel').hidden=free||incomplete;const list=$('warmupClimbList');list.replaceChildren();if(!data.climbs.length)list.textContent=tr('No verified climb list');else for(const c of data.climbs){const item=document.createElement('span'),category=document.createElement('i');item.textContent=c.name+' ';category.textContent=c.status==='profile'?(lang==='nl'?'(routeprofiel)':'(route profile)'):`Cat. ${c.category}${c.status==='provisional'?'*':c.status==='virtual'?(lang==='nl'?' (virtueel)':' (virtual)'):''}`;item.append(category);list.append(item);}
- $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',noon:'Always daylight (12:00)',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(settings.pacersEnabled===false?'Off':'On')}`;
+ $('warmupSettings').textContent=`${tr('Virtual weather')}: ${tr(weatherLabel(settings.weather))}${simulatedTelegrapheEnabled?(' · '+(lang==='nl'?'Télégraphe-regenscenario':lang==='de'?'Télégraphe-Regenszenario':'Télégraphe rain preset')):''} · ${tr('Wind')}: ${windRouteSummary({itinerary:WORLD_ROUTE?selectedWorldItinerary():null,free,language:lang,globalText:`${settings.windBeaufort} Bft${settings.windBeaufort?' '+tr(({north:'North',east:'East',south:'South',west:'West',random:'Random'})[settings.worldWindFrom]||'Random'):''}`})} · ${tr('Time and light')}: ${tr(({standard:'Current lighting',real:'Route local time',virtual:'vRide day',noon:'Always daylight (12:00)',dark:'Dark Night'})[settings.rideTimeMode]||'Current lighting')} · ${tr('Road realism')}: ${Math.round(HILLS*100)}% · ${tr('Pacers')}: ${tr(isAlbulaCabinRide()||settings.pacersEnabled===false?'Off':'On')}`;
 
  }
  $('warmupFinish').textContent=formatWarmupFinish(data.estimatedSeconds,Date.now(),lang)??'—';renderOutsideWeather();
@@ -11911,8 +11966,23 @@ function renderPedalStartPrompt() {
   startWarmupCrank();
   updateRouteStartPrompt();
 }
+function resetCircuitAtRideStart(){
+  if (worldSelectedCircuit && worldRouteRuntime.getState().progressMeters > 0) {
+    worldRouteRuntime = (windyBayPlan?.createRuntime??worldRouteRuntimeModule.createWorldRouteRuntime)({
+      graph:worldRouteRuntimeGraph, startNodeId:worldSelectedCircuit.start, direction:'forward', itinerary:worldSelectedCircuit.legs, swiftBridgeOptical:worldRuntimeInitOptions?.swiftBridgeOptical!==false, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanCircuitId:worldSelectedCircuit.id,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',borderClosureCircuitId:worldSelectedCircuit.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:worldSelectedCircuit.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:worldSelectedCircuit.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off',leuvenFlandersCircuitId:worldSelectedCircuit.id,leuvenFlandersOptical:!testTrainerEnabled||localTestParams?.get('qaLeuvenFlandersOptical')!=='off',greenfellSummitCircuitId:worldSelectedCircuit.id,greenfellSummitOptical:!testTrainerEnabled||localTestParams?.get('qaGreenfellSummitOptical')!=='off',pineHillGateCircuitId:worldSelectedCircuit.id,pineHillGateOptical:!testTrainerEnabled||localTestParams?.get('qaPineHillGateOptical')!=='off',stelvioGateCircuitId:worldSelectedCircuit.id,stelvioGateOptical:!testTrainerEnabled||localTestParams?.get('qaStelvioGateOptical')!=='off',valleyJunctionCircuitId:worldSelectedCircuit.id,valleyJunctionOptical:!testTrainerEnabled||localTestParams?.get('qaValleyJunctionOptical')!=='off'
+    });
+    st.s = 0;
+  } else if (LOOP_ROUTE) st.s = 0;
+}
 function startActivityNow(trigger = 'button') {
   if (!bike.dev || typeof window.beginIcsActivity !== 'function') return false;
+  if(albulaInitialPlacementRequired()&&worldSelectedCircuit&&worldRouteRuntime.getState().progressMeters>0){resetCircuitAtRideStart();invalidateAlbulaPlacementStartup();}
+  const nativeStart=albulaInitialStartStatus();
+  if(nativeStart&&nativeStart!=='ready'){
+    if(trigger!=='pedal-threshold'){albulaStartRequested=nativeStart!=='error';showAppToast(albulaStartRequested?(nativeStart==='placement'?'Albulapas: aankleding voorbereiden.':'Albulapas: wacht tot het landschap is geladen.'):'Albulapas kon niet worden geladen. Herlaad de pagina.');}
+    return false;
+  }
+  albulaStartRequested=false;
   if(windyBayPlan&&!windyBayMounted?.transaction.isLive()){showAppToast('Windkloof: de gecontroleerde bocht is niet geladen. Vernieuw vRide.');return false;}
   const power = telemetry.trainerPowerSeen ? Number(telemetry.live.power) : 0;
   st.target = st.power = Math.max(0, Number.isFinite(power) ? power : 0);
@@ -11923,12 +11993,7 @@ function startActivityNow(trigger = 'button') {
   st.dist = 0;
   st.v = 0;
   cornerBrakePlanner.reset();sharedCornerLimit.reset();cornerBrakeCue.step({active:false});
-  if (worldSelectedCircuit && worldRouteRuntime.getState().progressMeters > 0) {
-    worldRouteRuntime = (windyBayPlan?.createRuntime??worldRouteRuntimeModule.createWorldRouteRuntime)({
-      graph:worldRouteRuntimeGraph, startNodeId:worldSelectedCircuit.start, direction:'forward', itinerary:worldSelectedCircuit.legs, swiftBridgeOptical:worldRuntimeInitOptions?.swiftBridgeOptical!==false, raceMode:window.vrideWorldRaceConfig?.enabled===true,pienzaFanCircuitId:worldSelectedCircuit.id,pienzaFanTurns:!testTrainerEnabled||localTestParams?.get('qaPienzaFanTurns')!=='off',borderClosureCircuitId:worldSelectedCircuit.id,borderClosureOptical:!testTrainerEnabled||localTestParams?.get('qaBorderClosureOptical')!=='off',bayHillReturnCircuitId:worldSelectedCircuit.id,bayHillReturnOptical:!testTrainerEnabled||localTestParams?.get('qaBayHillReturnOptical')!=='off',trackAlpineCircuitId:worldSelectedCircuit.id,trackAlpineOptical:!testTrainerEnabled||localTestParams?.get('qaTrackAlpineOptical')!=='off',leuvenFlandersCircuitId:worldSelectedCircuit.id,leuvenFlandersOptical:!testTrainerEnabled||localTestParams?.get('qaLeuvenFlandersOptical')!=='off',greenfellSummitCircuitId:worldSelectedCircuit.id,greenfellSummitOptical:!testTrainerEnabled||localTestParams?.get('qaGreenfellSummitOptical')!=='off',pineHillGateCircuitId:worldSelectedCircuit.id,pineHillGateOptical:!testTrainerEnabled||localTestParams?.get('qaPineHillGateOptical')!=='off',stelvioGateCircuitId:worldSelectedCircuit.id,stelvioGateOptical:!testTrainerEnabled||localTestParams?.get('qaStelvioGateOptical')!=='off',valleyJunctionCircuitId:worldSelectedCircuit.id,valleyJunctionOptical:!testTrainerEnabled||localTestParams?.get('qaValleyJunctionOptical')!=='off'
-    });
-    st.s = 0;
-  } else if (LOOP_ROUTE) st.s = 0;
+  resetCircuitAtRideStart();
   window.beginIcsActivity();
   traceRide('ride-started',{trigger:typeof trigger==='string'?trigger:'button',route:traceRoute(location.search)});
   return true;
@@ -12096,8 +12161,8 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=65'), import('./assets/world-route-geometry.js?v=36'),
-      import('./assets/world-time-trials.js?v=46')
+      import('./assets/world-map-graph.js?v=66'), import('./assets/world-route-geometry.js?v=36'),
+      import('./assets/world-time-trials.js?v=47')
     ]);
     worldTimeTrialModule = catalog;
     let graph = geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);
@@ -12308,7 +12373,7 @@ try {
   if (WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId)) {
     worldMapCircuitId=savedWorldMap.routeId;
     const route=WORLD_CIRCUITS.find(item=>item.id===worldMapCircuitId);
-    import('./assets/world-map-graph.js?v=65').then(async map=>{const info=worldSelectedCircuit?.id===route.id?worldSelectedCircuit:compileWorldCircuit(await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
+    import('./assets/world-map-graph.js?v=66').then(async map=>{const info=worldSelectedCircuit?.id===route.id?worldSelectedCircuit:compileWorldCircuit(await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),route);$('worldMapSelectionMeta').textContent=`${info.name} · ${routeDistanceLabel(info.distanceMeters)} · ${Math.round(info.ascentMeters)} hm`;}).catch(()=>{});
   }
   worldRaceEnabled = WORLD_CIRCUITS.some(route=>route.id===savedWorldMap?.routeId) &&
     (typeof savedWorldMap?.race?.enabled==='boolean'?savedWorldMap.race.enabled:/^scenic(?:loop|pair)-/.test(savedWorldMap?.routeId??''));
@@ -12319,7 +12384,7 @@ const WORLD_ATLAS_SELECTION_ENABLED=false;
 if(!WORLD_ATLAS_SELECTION_ENABLED){const legacyAtlasCard=document.querySelector('.route-card[data-route="world-map"]');if(legacyAtlasCard){legacyAtlasCard.hidden=true;legacyAtlasCard.disabled=true;legacyAtlasCard.style.display='none';}}
 async function openWorldMapDialog({renderOnly=false}={}) {
   if(!renderOnly&&!WORLD_ATLAS_SELECTION_ENABLED)return openRouteLibrary(currentLibrarySelection());
-  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=65');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if((worldMapStartId==='pine-trailhead'||worldMapStartId?.startsWith('pine-rb-'))&&atlas.pineTrailheadRoundabout){if(worldMapStartId===atlas.pineTrailheadRoundabout.arms['mtb-finish'].exitId)worldMapDirection='reverse';worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else if(worldMapStartId?.startsWith('pine-rb-'))({startId:worldMapStartId,direction:worldMapDirection}=pineTrailheadModule.pineTrailheadFreeStart(atlas,worldMapStartId,worldMapDirection));}else worldMapUi=map;}
+  if(!worldMapUi){const map=await import('./assets/world-map-graph.js?v=66');if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH),starts=pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas);worldMapUi={...map,WORLD_MAP_GRAPH:atlas,WORLD_MAP_START_OPTIONS:starts,renderWorldAtlas:id=>map.renderWorldAtlas(id,atlas,starts)};if(worldMapStartId==='hill-gate')worldMapStartId=atlas.hillGateRoundabout.freeStart;else if((worldMapStartId==='pine-trailhead'||worldMapStartId?.startsWith('pine-rb-'))&&atlas.pineTrailheadRoundabout){if(worldMapStartId===atlas.pineTrailheadRoundabout.arms['mtb-finish'].exitId)worldMapDirection='reverse';worldMapStartId=atlas.pineTrailheadRoundabout.freeStart;}else if(worldMapStartId?.startsWith('pine-rb-'))({startId:worldMapStartId,direction:worldMapDirection}=pineTrailheadModule.pineTrailheadFreeStart(atlas,worldMapStartId,worldMapDirection));}else worldMapUi=map;}
   worldProfileRuntime ||= await import('./assets/world-route-runtime.js?v=45');
   const dialog = $('worldMapDialog');
   const choices = worldMapUi.WORLD_MAP_START_OPTIONS;
@@ -13196,7 +13261,7 @@ async function showRouteDetails(routeKey) {
   }
   if (routeKey === 'world' || routeKey === 'world-map') {
     if(hillGateCatalogueActive&&($('landingRideSetup').hidden||!$('landingRideSetup').open||!$('routeDetails').closest('details').open))return;
-    const map = await import('./assets/world-map-graph.js?v=65');
+    const map = await import('./assets/world-map-graph.js?v=66');
     if(hillGateCatalogueActive){const atlas=await hillGateCatalogueGraph(map.WORLD_MAP_GRAPH);$('routeMap').innerHTML=map.renderWorldAtlas(worldRouteChoice.startId,atlas,pineTrailheadModule.pineTrailheadAtlasStarts(hillGateProvider.hillGateAtlasStarts(map.WORLD_MAP_START_OPTIONS,atlas),atlas));}else $('routeMap').innerHTML = map.renderWorldAtlas(worldRouteChoice.startId);
     $('detailDistance').textContent = 'Connected network · includes 15 km MTB loop';
     $('detailClimb').textContent = 'Coast · foothills · forest climbs';
@@ -13345,7 +13410,7 @@ async function showRouteDetails(routeKey) {
     WORLD_TUESDAY_DATA = {...routeModule.WORLD_TUESDAY_LOOP,name:"Mountain of Death",climbs:routeModule.WORLD_TUESDAY_LOOP.climbs.map(c=>({...c,name:"Mountain of Death"}))};
   }
   if (routeKey === 'world-tuesday' && WORLD_TUESDAY_DATA) {
-    const worldMapModule = await import('./assets/world-map-graph.js?v=65');
+    const worldMapModule = await import('./assets/world-map-graph.js?v=66');
     const profile = WORLD_TUESDAY_DATA.points.filter((_, index) => index % 24 === 0).map(point => point[1]);
     $('routeMap').innerHTML = worldMapModule.renderWorldMapPreview();
     $('detailDistance').textContent = `${routeDistanceLabel(WORLD_TUESDAY_DATA.sourceLapLengthMeters)} loop`;
@@ -13512,12 +13577,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=25');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
- const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=6');
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=26');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=7');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=25');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=26');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -13536,7 +13601,7 @@ function decorateWorldLibraryRow(route,graph,trial=false){
 function getLibraryCore(){
  if(libraryCorePromise)return libraryCorePromise;
  libraryCorePromise=withLibraryDeadline(Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=65'),importLibraryAsset('./assets/route-library-data.mjs?v=25'),importLibraryAsset('./assets/world-time-trials.js?v=46')
+  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=26'),importLibraryAsset('./assets/world-time-trials.js?v=47')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
@@ -13567,10 +13632,10 @@ async function getInitialLibraryRoutes(){
  if(libraryRows)return estimatedLibraryRows(libraryRows);
  // A released Hill Gate seed already carries authoritative geometry and
  // navigation metadata. No raw graph or transformed geometry on first paint.
- if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=25'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
+ if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=26'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
  // First paint needs only a small, real subset. The rest is built in a worker.
  const [map,data]=await Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=65'),importLibraryAsset('./assets/route-library-data.mjs?v=25')
+  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=26')
  ]);
  const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
  const sourceRows=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
@@ -13675,8 +13740,8 @@ function appendPersonalLibraryTrial(trial,graph,data){
 }
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
-  const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=65'),
-    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=46'),import('./assets/route-library-data.mjs?v=25')]);
+  const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=66'),
+    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=47'),import('./assets/route-library-data.mjs?v=26')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -13737,9 +13802,9 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
     routeCards.forEach(c=>c.classList.remove('selected'));$('startRide').textContent=startRideLabel(!!bike.dev);
     await showRouteDetails(selectedRoute);
   } else if (route.originKey==='world-mountain' || (route.originKey==='time-trial' && route.type==='time-trial')){
-    const catalog=await import('./assets/world-time-trials.js?v=46');if(!isCurrent())return;
+    const catalog=await import('./assets/world-time-trials.js?v=47');if(!isCurrent())return;
     const trial=catalog.findWorldTimeTrial(route.id)??(generatedPersonalTrial?.id===route.id?generatedPersonalTrial:null);if(!trial)return;
-    selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedTimeTrialTimed=options.timeTrial===true&&route.type!=='time-trial';selectedRoute='time-trial';selectedSimulation=null;
+    selectedTimeTrial=trial;selectedTimeTrialId=trial.id;selectedTimeTrialTimed=trial.timeTrialEligible!==false&&options.timeTrial===true&&route.type!=='time-trial';selectedRoute='time-trial';selectedSimulation=null;
     routeCards.forEach(card=>card.classList.toggle('selected',card.dataset.route==='time-trial'));
     $('timeTrialSelectionMeta').textContent=route.name;
   } else if (route.originKey==='world-circuit' && ['circuit','collection'].includes(route.type)){
@@ -13780,8 +13845,8 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   setLapEndSelection(routeId,roundRoute.rideOptions?.canSetRoundGoal ? options.afterGoal : 'continue',roundRoute.rideOptions?.canSetRoundGoal===true&&options.roundGoal!=null);
   const found=effectiveSim||(routeId===route.id?route:(await getLibraryRoutes()).find(r=>r.id===routeId))||route;
   if(!isCurrent())return;
-  const active=found.originKey==='world-mountain'?{...found,timeTrial:options.timeTrial===true}:found;
-  await openIndoorPreparation(active,{...options,origin:{kind:'library',routeId:route.id}});
+  const active=found.originKey==='world-mountain'?{...found,timeTrial:found.timeTrialEligible!==false&&options.timeTrial===true}:found;
+  await openIndoorPreparation(active,{...options,timeTrial:active.timeTrialEligible!==false&&options.timeTrial===true,origin:{kind:'library',routeId:route.id}});
 }
 async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null,view=null){
  const picker=$('routeLibraryDialog');
@@ -13797,7 +13862,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=43');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=45');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -13828,8 +13893,9 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
 const indoorNumber=(x,d=0)=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(x);
 function indoorTime(s){if(!Number.isFinite(s))return 'Onbekend';const minutes=Math.round(s/60);return minutes>=60?`${Math.floor(minutes/60)} u ${minutes%60} min`:`${minutes} min`;}
 function refreshIndoorPreparationDevices(){const dialog=$('indoorRideSetupDialog');if(!dialog?.open)return;updateIndoorSummarySettings();syncIndoorQuickSettings();const connected=!!bike.dev?.gatt?.connected;const transitioning=!$('routeTransition').hidden;$('startRide').disabled=!indoorCanStart({connected,transitioning});$('startRide').textContent=connected?'Naar inrijden':'Koppel eerst je trainer';$('indoorStartGuard').textContent=connected?'Route geladen en trainer verbonden. Ga naar inrijden wanneer je klaar bent.':'Koppel je trainer. Hartslag is optioneel. Er wordt nog geen rit gestart.';}
-function indoorRacing(){return selectedRoute==='world'&&!!worldMapCircuitId&&worldRaceEnabled===true;}
-function indoorPacerState(){return indoorQuickPacerState({racing:indoorRacing(),configured:settings.pacers.some(p=>p.enabled),enabled:settings.pacersEnabled!==false});}
+function indoorCabinSelection(){return selectedRoute==='time-trial'&&selectedTimeTrial?.viewMode==='train';}
+function indoorRacing(){return indoorCabinSelection()||selectedRoute==='world'&&!!worldMapCircuitId&&worldRaceEnabled===true;}
+function indoorPacerState(){if(indoorCabinSelection())return {checked:false,disabled:true,reason:'cabin'};return indoorQuickPacerState({racing:indoorRacing(),configured:settings.pacers.some(p=>p.enabled),enabled:settings.pacersEnabled!==false});}
 function renderIndoorQuickPacers(open=false){const host=$('indoorQuickPacers');host.hidden=indoorRacing();host.innerHTML=host.hidden?'':quickPacerMarkup(settings.pacers,{disabled:false,open});}
 $('indoorQuickPacers').addEventListener('change',e=>{if(!e.target.matches('[data-quick-pacer-field]')||indoorRacing())return;settings.pacers=readQuickPacers($('indoorQuickPacers'));if(e.target.matches('[data-quick-pacer-field=enabled]')&&e.target.checked)settings.pacersEnabled=true;commitPacerProfiles();syncIndoorQuickSettings();updateIndoorSummarySettings();});
 $('indoorQuickPacers').addEventListener('click',e=>{const b=e.target.closest('[data-quick-pacer-add],[data-quick-pacer-remove],[data-quick-pacer-preset]');if(!b||indoorRacing())return;
@@ -13838,7 +13904,7 @@ $('indoorQuickPacers').addEventListener('click',e=>{const b=e.target.closest('[d
  settings.pacersEnabled=settings.pacers.some(p=>p.enabled);commitPacerProfiles();renderIndoorQuickPacers(true);syncIndoorQuickSettings();updateIndoorSummarySettings();});
 
 function syncIndoorQuickSettings(){const weather=$('indoorWeather'),pacers=$('indoorPacers'),note=$('indoorPacersNote'),p=indoorPacerState();if(!weather||!pacers)return;if(LAB&&!weather.querySelector('[value="starry"]')){const o=document.createElement('option');o.value='starry';o.textContent='Sterrennacht';weather.append(o);}if(document.activeElement!==weather)weather.value=settings.weather;if(document.activeElement!==pacers)pacers.checked=p.checked;$('indoorPacerControl').hidden=indoorRacing();$('indoorQuickPacers').hidden=indoorRacing();pacers.disabled=p.disabled;note.hidden=indoorRacing()||!p.reason;note.textContent=p.reason==='not-configured'?'Schakel eerst een pacerprofiel in bij Instellingen.':'';}
-function updateIndoorSummarySettings(){const weather={golden:'Gouden uur',clear:'Onbewolkt',lightCloud:'Licht bewolkt',partlyCloudy:'Half bewolkt',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Willekeurig',cycling:'Afwisselend',starry:'Sterrenhemel'},p=indoorPacerState();const panel=$('indoorSummarySettings');if(panel)panel.textContent=`Weer: ${weather[settings.weather]||settings.weather} · Wind: ${windRouteSummary({itinerary:selectedRoute==='world'?WORLD_CIRCUITS.find(c=>c.id===worldMapCircuitId):selectedRoute==='time-trial'?selectedTimeTrial:null,free:selectedRoute==='world'&&!worldMapCircuitId,language:'nl',globalText:`${settings.windBeaufort||0} Bft${settings.windBeaufort>0?' · Uit '+({north:'noord',east:'oost',south:'zuid',west:'west',random:'wisselend'}[settings.worldWindFrom]||settings.worldWindFrom):''}`})}${indoorRacing()?'':' · Pacers: '+(p.reason==='not-configured'?'niet ingesteld':p.checked?'aan':'uit')}${selectedRoute==='world'&&worldMapCircuitId?' · Peloton: '+(worldRaceEnabled?'aan':'uit'):''}`;}
+function updateIndoorSummarySettings(){const weather={golden:'Gouden uur',clear:'Onbewolkt',lightCloud:'Licht bewolkt',partlyCloudy:'Half bewolkt',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Willekeurig',cycling:'Afwisselend',starry:'Sterrenhemel'},p=indoorPacerState();const panel=$('indoorSummarySettings');if(panel)panel.textContent=`Weer: ${weather[settings.weather]||settings.weather} · Wind: ${windRouteSummary({itinerary:selectedRoute==='world'?WORLD_CIRCUITS.find(c=>c.id===worldMapCircuitId):selectedRoute==='time-trial'?selectedTimeTrial:null,free:selectedRoute==='world'&&!worldMapCircuitId,language:'nl',globalText:`${settings.windBeaufort||0} Bft${settings.windBeaufort>0?' · Uit '+({north:'noord',east:'oost',south:'zuid',west:'west',random:'wisselend'}[settings.worldWindFrom]||settings.worldWindFrom):''}`})}${indoorCabinSelection()?' · Pacers: niet in treincabine':indoorRacing()?'':' · Pacers: '+(p.reason==='not-configured'?'niet ingesteld':p.checked?'aan':'uit')}${selectedRoute==='world'&&worldMapCircuitId?' · Peloton: '+(worldRaceEnabled?'aan':'uit'):''}`;}
 $('indoorWeather').onchange=event=>{overrideSimulatedWeatherByUser();applyLibraryQuickRideSettings({weather:event.target.value});updateIndoorSummarySettings();};
 $('indoorPacers').onchange=event=>{if(!indoorPacerState().disabled)applyLibraryQuickRideSettings({pacers:event.target.checked});syncIndoorQuickSettings();updateIndoorSummarySettings();};
 $('landingWindLevel').addEventListener('change',()=>updateIndoorSummarySettings());$('landingWindCompass').addEventListener('change',()=>updateIndoorSummarySettings());
@@ -14870,7 +14936,7 @@ if (!PRIVATE_SOURCE_QA && navigator.bluetooth?.getDevices) setTimeout(async () =
   }
 }, 800);
 
-let updateAutomaticRidePause=()=>{};
+let updateAutomaticRidePause=()=>{},setAlbulaBuffering=()=>{};
 /* ---------- ICSA activities ---------- */
 {
   const ACTIVITY_KEY=RIDE_KEY, LEGACY_KEY='golden-hour-ride-log';
@@ -15243,7 +15309,12 @@ const rideStravaUploads=createRideStravaUploads({
     }
     updateRideActionLabels();snap();
   }
-  $('pauseRide').onclick=()=>{if(!activity||rideCooldown.active||activity.openCourseFinished)return;autoPause.reset();setRidePaused(!activity.paused,'manual');};
+  setAlbulaBuffering=waiting=>{
+    const action=albulaBufferTransition({waiting,active:!!activity&&!rideCooldown.active&&!activity.openCourseFinished,paused:!!activity?.paused,reason:activity?.pauseReason});
+    if(action==='pause')setRidePaused(true,'native-loading');
+    else if(action==='resume')setRidePaused(false,'native-loading');
+  };
+  $('pauseRide').onclick=()=>{if(!activity||rideCooldown.active||activity.openCourseFinished||activity.pauseReason==='native-loading')return;autoPause.reset();setRidePaused(!activity.paused,'manual');};
   updateAutomaticRidePause=()=>{
     const now=performance.now();
     const action=autoPause.update({now,active:!!activity&&!rideCooldown.active&&!activity.openCourseFinished,paused:!!activity?.paused,
@@ -16777,7 +16848,7 @@ function placementFrame(s){
   return {x:c.x,y:c.y,z:c.z,yaw:Math.atan2(-c.tx,-c.tz),halfWidth,segmentId:ref?.id};
 }
 function placementRouteConfig(api){
-  if(!window.icsaActivity&&!placementQa)return null;
+  if(!window.icsaActivity&&!placementQa&&!albulaPlacementPreviewEnabled())return null;
   const itinerary=WORLD_ROUTE?selectedWorldItinerary():null;
   const routeId=itinerary?.id||(WORLD_ROUTE?'world-free':SIM_ROUTE_ID||COURSE);
   const direction=/reverse/.test(routeId)?'reverse':WORLD_ROUTE?worldRouteChoice.direction:'forward';
@@ -16785,7 +16856,7 @@ function placementRouteConfig(api){
   const season=month>=3&&month<=5?'spring':month>=6&&month<=8?'summer':month>=9&&month<=11?'autumn':'winter';
   const loop=!!worldSelectedCircuit||(!WORLD_ROUTE&&LOOP_ROUTE);
   const lapChoice=window.icsaActivity??readLapSelection();
-  const goalEnabled=placementQa?localTestParams.get('qaUnbounded')!=='1':lapChoice.lapGoalEnabled??lapChoice.goalEnabled??true;
+  const goalEnabled=placementQa?localTestParams.get('qaUnbounded')!=='1':!loop||(lapChoice.lapGoalEnabled??lapChoice.goalEnabled??true);
   const laps=loop&&goalEnabled?Math.max(1,Math.min(99,Number(placementQa?localTestParams.get('qaLaps')||2:lapChoice.lapGoal??lapChoice.goal??1)||1)):1;
   const freeSegment=WORLD_ROUTE&&!itinerary?Array.from(new Set([0,500,1200,2400].map(d=>worldRouteRuntime.sampleAt(st.s+d).segmentId))):[];
   const variant=worldSelectedTrial?.id||worldSelectedCircuit?.id||SIM_ROUTE_ID||COURSE;
@@ -16802,7 +16873,7 @@ function placementRouteConfig(api){
     sources=api.worldPlacementSources({samples:worldRouteSamples,segments,sites:settlementSites,
       leuven:leuvenNeighborhood,habitat:worldHabitatPlacements,nearest:nearRoad,
       nativeEdges:[...new Set(segments.map(id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id)).filter(Boolean)
-        .map(e=>e.sourceEdgeId??e.id))].map(id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id)).filter(e=>e?.mountainCatalogueManaged)});
+        .map(e=>e.sourceEdgeId??e.id))].map(id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id)).filter(e=>e?.mountainCatalogueManaged&&e.kind!=='rail-route')});
     sources.blocks.push(...sharedLandscapeOccupancy);
     const climbsFor=(edge,dir)=>edge.flandersNetwork?[]:[...(! (dir==='reverse')&&edge.climb?[edge.climb]:[]),
       ...getPienzaClimbs(edge,dir),...getConnectorClimbs(edge,dir),...getFlandersClimbs(edge,dir)];
@@ -16823,13 +16894,14 @@ function placementRouteConfig(api){
   placementConfig={routeId,direction,variant,season,laps,version:window.VRIDE_VERSION||'dev',planKey:key,goalEnabled,herriotSamples,herriotFrames:usesHerriot?herriotFrames:[],
     repeatLength:loop&&!goalEnabled?length:0,events,flandersEdges,...sources,
     countryCodes:api.placementCountries({world:WORLD_ROUTE,itinerary,route:{...real,id:routeId,betaPackage:real?.simulation?.region}}),
-    speciesForSegment:id=>REGIONAL_WILDLIFE[!WORLD_ROUTE?(['france','sellaronda'].includes(real?.simulation?.region)?'alpine':real?.simulation?.region==='coast'?'coastal':'legacy-flat'):/^ventoux-/.test(id)?'alpine':worldWildlifeRegion(id)]??[]};
+    speciesForSegment:id=>REGIONAL_WILDLIFE[!WORLD_ROUTE?(['france','sellaronda'].includes(real?.simulation?.region)?'alpine':real?.simulation?.region==='coast'?'coastal':'legacy-flat'):/^(ventoux|albula)-/.test(id)?'alpine':worldWildlifeRegion(id)]??[]};
   return placementConfig;
 }
 function updatePlacements(){
-  if(!window.icsaActivity&&!placementQa){placementRuntime?.update(null,0,0,0,0,null);return;}
+  if(isAlbulaCabinRide()){placementRuntime?.suspend();return;}
+  if(!window.icsaActivity&&!placementQa&&!albulaPlacementPreviewEnabled()){placementRuntime?.update(null,0,0,0,0,null);if(albulaInitialPlacementRequired())invalidateAlbulaPlacementStartup();return;}
   if(!placementRuntime){
-    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=13'),
+    if(!placementLoading)placementLoading=Promise.all([import('./assets/landscape-objects/placement-runtime.mjs?v=15'),
       import('./assets/landscape-objects/placement-context.mjs')]).then(([api,context])=>{
       if(!WORLD_ROUTE){const rows=RIBBON_LOOP?[...P,P[0]]:P;
         placementIndex=makeRoadIndex(rows.map((p,i)=>{const s=i===N?LEN:SIM_ROUTE?simulatedRenderStations.stationAtRow(Math.min(i,N-1)):LEN*i/Math.max(1,N-1);return {x:p.x,y:p.y,z:p.z,segmentId:'local',segmentProgressMeters:/reverse/.test(SIM_ROUTE_ID||'')?LEN-s:s};}));}
@@ -16854,6 +16926,7 @@ function updatePlacements(){
     }).catch(e=>{console.warn('Placement runtime unavailable',e);placementLoading=null;});
     return;
   }
+  if(albulaWorldScene?.contains(worldRouteRuntime?.getState())){placementRuntime.suspend();if(!isAlbulaCabinRide())placementRouteConfig(placementApi);return;}
   if(WORLD_ROUTE&&/^ventoux-(road|stage)-/.test(worldRouteRuntime?.getState().segmentId??'')){
     placementRuntime.suspend();placementRouteConfig(placementApi);return;
   }
@@ -17084,6 +17157,8 @@ function tick() {
   // The landing page and route picker cover the scene. Rendering underneath
   // them can block input while the GPU compiles and uploads scene resources.
   if ((!landing.classList.contains('hidden') || routePickerOpening || $('routeLibraryDialog')?.open || $('indoorRideSetupDialog')?.open || window.vrideIndoorLoad?.open) && !window.icsaActivity) {
+    if(!landing.classList.contains('hidden'))albulaStartRequested=false;
+    if(albulaInitialPlacementRequired())invalidateAlbulaPlacementStartup();
     clock.getDelta();
     if(first&&!interfaceReady){
       interfaceReady=true;
@@ -17095,10 +17170,15 @@ function tick() {
   }
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
+  const albulaStatus=albulaWorldScene?.status(),albulaWaiting=!!albulaWorldScene?.contains(worldRouteRuntime?.getState())&&albulaStatus!=='ready';
+  const deferredAlbula=albulaDeferredStart({requested:albulaStartRequested,connected:!!bike.dev?.gatt?.connected,visible:!document.hidden&&landing.classList.contains('hidden')&&!$('indoorRideSetupDialog').open,active:!!window.icsaActivity,status:albulaInitialStartStatus()});
+  if(deferredAlbula==='cancel')albulaStartRequested=false;
+  else if(deferredAlbula==='start'){albulaStartRequested=false;startActivityNow('native-ready');}
   updatePedalStartThreshold();
+  setAlbulaBuffering(albulaWaiting);
   updateAutomaticRidePause();
   if(windyBayPlan&&!windyBayMounted?.transaction.isLive()){if(window.icsaActivity&&!window.icsaActivity.paused)$('pauseRide').click();if(!windyBayFault){windyBayFault=true;$('pauseRide').disabled=true;showAppToast('Windkloof: wegcontrole verloren. De rit is gepauzeerd.');}}
-  const paused = !!window.icsaActivity?.paused || waitingForPedalStart || windyBayFault;
+  const paused = !!window.icsaActivity?.paused || waitingForPedalStart || windyBayFault || albulaWaiting;
   uTime.value += dt;
   const frameNow=performance.now();
   const onRideScreen = $('landing').classList.contains('hidden');
@@ -17462,7 +17542,7 @@ function tick() {
   regionalWoodlandLayer?.update(camera.position.x,camera.position.z);pienzaAvenueLayer?.update(camera.position.x,camera.position.z);
   updateRegionalFieldMargins(camera.position.x,camera.position.z);
   updateNativeLeckCottages(camera.position.x,camera.position.z,settings.graphicsDetail);
-  dryStoneLayer?.update(camera.position.x,camera.position.z);
+  dryStoneLayer?.update(camera.position.x,camera.position.z);albulaApproachLayer?.update(camera.position.x,camera.position.z);albulaApproachRockLayer?.update(camera.position.x,camera.position.z);
   tuscanScreeLayer?.update(camera.position.x,camera.position.z);
   leuvenNeighborhoodLayer?.update(camera.position.x,camera.position.z);
   leuvenLandmarksLayer?.update(camera.position.x,camera.position.z);
@@ -17519,7 +17599,7 @@ function tick() {
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
-  roadsideLife.update({rideId:insideReef?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,
+  roadsideLife.update({rideId:insideReef||albulaWorldScene?.contains(worldRouteRuntime?.getState())?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,
     sceneKey:(worldSelectedCircuit?.id||worldSelectedTrial?.id||SIM_ROUTE_ID||COURSE).replace(/reverse-|-reverse/g,''),
     placementReady:placementRuntime?.ready()??false,loopLength:WORLD_ROUTE?(worldSelectedCircuit?.distanceMeters??0):LOOP_ROUTE?LEN:0,detail:settings.graphicsDetail,time:uTime.value,
     suppressWildlife:worldRouteRuntime?.getState()?.segmentId==='emerald-canopy',
@@ -17577,8 +17657,25 @@ function tick() {
       fogColor:scene.fog.color,fogDensity:scene.fog.density,weatherPresentation:sharedWeatherPresentation,surfaceWeather:{rough:visualWx.rough,tint:visualWx.tint,ground:visualWx.ground}},
     {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0},worldRouteRuntimeGraph,
     {config:placementConfig,frameAt:placementFrame,progress:st.s,detail:settings.graphicsDetail,time:uTime.value,wind:Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10)});
-  if(!ventouxRendered)sharedWeatherPresentation.restore();
-  if(!ventouxRendered)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
+  const albulaState=worldRouteRuntime?.getState(),albulaOwnsFrame=!!albulaWorldScene?.contains(albulaState);
+  const albulaRendered=albulaWorldScene?.frame(albulaState,camera,playerBike,
+    {sunDirection:sunDir,sunIntensity:sun.intensity,sunColor:sun.color,hemiIntensity:hemi.intensity,
+      hemiSky:hemi.color,hemiGround:hemi.groundColor,night:lights.night,cloudiness:1+1.8*visualWx.dome,
+      headlamp:rideTimeFx.headlampState(),speedMps:st.v,fogColor:scene.fog.color,fogDensity:scene.fog.density,weatherPresentation:sharedWeatherPresentation,surfaceWeather:{rough:visualWx.rough,tint:visualWx.tint,ground:visualWx.ground}},
+    {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0},
+    isAlbulaCabinRide()?null:{config:window.icsaActivity||placementQa||albulaPlacementPreviewEnabled()?placementConfig:null,prepareStart:albulaInitialPlacementRequired(),frameAt:placementFrame,progress:st.s,detail:settings.graphicsDetail,time:uTime.value,wind:Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10)},riding&&!paused);
+  const albulaPending=albulaOwnsFrame&&!albulaRendered;
+  const albulaStartup=albulaInitialStartStatus(),albulaPreparing=albulaOwnsFrame&&!window.icsaActivity&&albulaStartup!=='ready';
+  if(albulaPending||albulaPreparing){
+    const status=albulaPreparing?albulaStartup:albulaWorldScene.status(),message=status==='error'?'Albulapas kon niet worden geladen. Herlaad de pagina.':status==='placement'?'Aankleding voorbereiden…':'Albulapas laden…';
+    if(!albulaLoadNotice){albulaLoadNotice=document.createElement('div');albulaLoadNotice.setAttribute('role','status');albulaLoadNotice.style.cssText='position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:10001;padding:14px 20px;background:#172230;color:#f5f8ff;border-radius:8px;';document.body.append(albulaLoadNotice);}
+    if(albulaLoadNotice.textContent!==message)albulaLoadNotice.textContent=message;
+    if(first)reportBootProgress('native-albula',98,message);
+    if(albulaPending)renderer.clear();
+  }else if(albulaLoadNotice){albulaLoadNotice.remove();albulaLoadNotice=null;}
+  if(testTrainerEnabled&&albulaOwnsFrame)document.documentElement.dataset.albulaNativeStatus=albulaWorldScene.status();
+  if(!ventouxRendered&&!albulaRendered)sharedWeatherPresentation.restore();
+  if(!ventouxRendered&&!albulaOwnsFrame)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();
@@ -17589,7 +17686,7 @@ function tick() {
     document.documentElement.dataset.croixGraphics=JSON.stringify({pixels,contextLost:gl.isContextLost(),composer:activeGraphicsProfile.composerEnabled});
   }
   const frameHudAt=recordPacing?performance.now():0;
-  if (first && window.__ICSA_BOOT) {
+  if (first && !albulaPending && !albulaPreparing && window.__ICSA_BOOT) {
     window.__ICSA_BOOT.firstRenderDurationMs = Math.round(performance.now() - renderStartedAt);
     window.__ICSA_BOOT.firstFrameAt = performance.now();
     reportBootProgress('ride-ready', 100, 'Ready to ride');
@@ -17597,7 +17694,7 @@ function tick() {
   drawRideElevationProfile();
   updateRideGpxMap();
   if(recordPacing)framePacing.endFrame(frameRenderAt-frameNow,frameHudAt-frameRenderAt,performance.now()-frameHudAt,gpuAudit);
-  if (first) {
+  if (first && !albulaPending && !albulaPreparing) {
     first=false;
     const loading=$('loading');
     if(loading){loading.style.opacity=0;setTimeout(()=>loading.remove(),900);}

@@ -1,5 +1,5 @@
 import { farmsteadModel } from './landscape-homestead.js?v=1';
-import { createPolylineSampler, worldSceneryProfile } from './world-scenery.js?v=7';
+import { createPolylineSampler, worldSceneryProfile } from './world-scenery.js?v=8';
 
 const ZONES = ['flanders', 'borderlands', 'tuscan'];
 const CONFIG = {

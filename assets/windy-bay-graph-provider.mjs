@@ -1,9 +1,9 @@
 // Route-specific source overlay. Shared render graph remains unchanged.
 import {windyBayArc,windyBayAuthoredLegs,WINDY_BAY_REVISION} from './windy-bay-authored-owner.mjs?v=1';
-import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=70';
+import {compileWorldCircuit,WORLD_CIRCUITS} from './world-circuits.js?v=71';
 import {windyBayEnabled,isWindyBayNamed} from './windy-bay-mode.mjs?v=1';
 import {createElevationProfileSampler,createWorldRouteRuntime} from './world-route-runtime.js?v=45';
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 import {connectStreetFanLevels} from './world-junctions.js?v=19';
 import {createWorldRoadLayout,createWorldRideSurface} from './ride-surface.js?v=35';
 const WIND='windy-canyon',HILL='hill-to-bay',A='windy-bay-authored-wind-anchor',B='windy-bay-authored-hill-anchor',WS='windy-bay-wind-slice',HS='windy-bay-hill-slice',ARC='windy-bay-hairpin';

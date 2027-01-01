@@ -1,6 +1,6 @@
 // Rider placement in rendered world metres. Nothing here changes recorded grades,
 // route distances, bike physics, or trainer commands.
-import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=7';
+import { createPolylineSampler, worldRoadStep } from './world-scenery.js?v=8';
 import { splitRoadRange } from './world-road-streaming.js?v=1';
 import { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_WHEELBASE, BICYCLE_TIRE_RADIUS } from './bicycle-dimensions.js?v=1';
 export { BICYCLE_REAR_AXLE_Z, BICYCLE_FRONT_AXLE_Z, BICYCLE_TIRE_RADIUS, bicycleProbeStations } from './bicycle-dimensions.js?v=1';

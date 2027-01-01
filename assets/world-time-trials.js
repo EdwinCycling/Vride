@@ -1,7 +1,7 @@
-import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=70';
+import { compileWorldCircuit, WORLD_CIRCUITS } from './world-circuits.js?v=71';
 import {migrateHillGateCircuit} from './hill-gate-roundabout.mjs?v=3';
-import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS } from './world-map-graph.js?v=65';
-import { worldMountainTrials,withWorldMountainSlice,findLegacyWorldMountainCombination } from './world-mountain-catalogue.mjs?v=7';
+import { WORLD_MAP_GRAPH, VENTOUX_WORLD_TRIALS, ALBULA_WORLD_TRIALS } from './world-map-graph.js?v=66';
+import { worldMountainTrials,withWorldMountainSlice,findLegacyWorldMountainCombination } from './world-mountain-catalogue.mjs?v=8';
 export { withWorldMountainSlice };
 import { SCENIC_WORLD_POINTS } from './scenic-world-itineraries.mjs?v=2';
 import { HERRIOT_TIME_TRIALS } from './james-herriot-itineraries.mjs';
@@ -38,7 +38,7 @@ const legacyMoorlandTrials=[...legacyMoorlandIds].map(id=>{
   edges:[(down?'-':'')+slice],mountainSlice:{edgeId:legacyMoorlandSource.id,from:1350,to:legacyMoorlandSource.lengthMeters},mountainRoute:true,
   region:'Yorkshire Dales',countryCodes:['GB'],catalogHidden:true,legacyDistanceMeters:1855.6509156381267};
 });
-export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,...legacyMoorlandTrials,
+export const WORLD_TIME_TRIALS=Object.freeze([...BASE_WORLD_TIME_TRIALS,...VENTOUX_WORLD_TRIALS,...ALBULA_WORLD_TRIALS,...HERRIOT_TIME_TRIALS,...legacyMoorlandTrials,
  ...worldMountainTrials(WORLD_MAP_GRAPH,[...WORLD_CIRCUITS,...BASE_WORLD_TIME_TRIALS]).filter(trial=>!legacyMoorlandIds.has(trial.id))].map(route=>presentFlandersRoute(route,WORLD_MAP_GRAPH)));
 
 export function findWorldTimeTrial(id){
@@ -131,7 +131,7 @@ export function generatePersonalWorldTimeTrial(graph, requestedDistanceMeters, r
   const profileCache = new Map();
   for (const edge of graph.segments) {
     if (!edge?.id || !Number.isFinite(Number(edge.lengthMeters)) || edge.lengthMeters <= 0 ||
-        edge.from === edge.to || ['sand', 'trail'].includes(edge.kind)) continue;
+        edge.from === edge.to || ['sand', 'trail', 'rail-route'].includes(edge.kind)) continue;
     for (const reverse of [false, true]) {
       if(graph.hillGateRoundabout&&edge.allowedDirections&&!edge.allowedDirections[reverse?'reverse':'forward'])continue;
       const from = reverse ? edge.to : edge.from, to = reverse ? edge.from : edge.to;

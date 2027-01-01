@@ -1,6 +1,6 @@
 // Display-only ties at a few known synthetic, at-grade connections.
 // No changes to the GPX, graph lengths, resistance, route geometry or unlisted bridges.
-import { createPolylineSampler } from './world-scenery.js?v=7';
+import { createPolylineSampler } from './world-scenery.js?v=8';
 
 const clamp = (x, lo=0, hi=1) => Math.min(hi,Math.max(lo,x));
 const cubic = x => { x=clamp(x);return x*x*(3-2*x); };

@@ -13,7 +13,7 @@ const edgeCountries=[
  [/^(leuven|tuesday-flanders|flanders-)/,'BE'],
  [/^(pienza-|.*-pienza-|.*-pienza$|border-pienza-|border-start-outbound-to-pienza|border-return-north-branch)/,'IT'],
  [/^leckhampton-|^leck-south-|^valley-north-leck/,'GB'],
- [/^stelvio-/,'IT']
+ [/^stelvio-/,'IT'],[/^albula-(?:road-|rail$)/,'CH']
 ];
 export function worldRouteCountries(legs){
  return [...new Set((legs??[]).flatMap(leg=>{
@@ -24,7 +24,7 @@ export function worldRouteCountries(legs){
 }
 export function routeCountries(route){
  if(Array.isArray(route?.countryCodes))return [...new Set(route.countryCodes.filter(c=>Object.hasOwn(ROUTE_COUNTRIES,c)))];
- const regions={'Vlaanderen':'BE','Nederlandse kust':'NL','Nederland':'NL','Dolomieten':'IT','Franse Alpen':'FR','Engeland':'GB'};
+ const regions={'Vlaanderen':'BE','Nederlandse kust':'NL','Nederland':'NL','Dolomieten':'IT','Franse Alpen':'FR','Engeland':'GB','Graubünden':'CH'};
  const code=packages[route?.betaPackage]??regions[route?.region]??(route?.id==='gardena'?'IT':route?.id==='track-one'?'NL':null);
  return code?[code]:[];
 }

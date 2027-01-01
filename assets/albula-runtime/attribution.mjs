@@ -1,0 +1,3 @@
+// Shared visible source credit for route cards and native ride presentation.
+export const ALBULA_ATTRIBUTION_HTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">© OpenStreetMap contributors</a> · <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">© swisstopo</a> · <a href="/assets/albula-runtime/NOTICE.md" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ODbL / bronvermelding</a>';
+export const isAlbulaGeographicSource=route=>route?.geographicSource==='osm-swisstopo';

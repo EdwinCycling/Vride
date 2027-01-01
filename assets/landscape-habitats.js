@@ -1,6 +1,6 @@
 /** Authored ecological groups. The texture atlas contains original botanical cut-outs;
  * proportions below are physical metres, not billboard aspect ratios. */
-import {createPolylineSampler,worldSceneryProfile} from './world-scenery.js?v=7';
+import {createPolylineSampler,worldSceneryProfile} from './world-scenery.js?v=8';
 import {createHerriotImpostorBatch} from './herriot-tree-impostor-runtime.mjs';
 const FAMILIES={
  flanders:[['willow','oak','pollard'],['umbels','hedge','grass'],1.15],

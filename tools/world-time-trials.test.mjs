@@ -10,12 +10,15 @@ const graph = buildWorldRouteGeometry(WORLD_MAP_GRAPH);
 const trials = compileAllWorldTimeTrials(graph, WORLD_TIME_TRIALS.filter(r=>!r.id.startsWith('tt-mountain-')));
 
 test('all trials are connected, finite routes with graph-derived distance and ascent', () => {
- const legacy = trials.filter(route => !route.id.startsWith('tt-ventoux-'));
+ const legacy = trials.filter(route => !route.id.startsWith('tt-ventoux-')&&!route.id.startsWith('tt-albula-'));
+  const albula = trials.filter(route => route.id.startsWith('tt-albula-'));
   const ventoux = trials.filter(route => route.id.startsWith('tt-ventoux-'));
   assert.equal(legacy.length, 49);
   assert.equal(ventoux.length, 24);
   assert.deepEqual(new Set(ventoux.map(route => route.id)), new Set(['bedoin','malaucene','sault'].flatMap(pass => ['up','down'].flatMap(direction => [`tt-ventoux-${pass}-${direction}`, ...[1,2,3].map(stage => `tt-ventoux-stage-${pass}-${direction}-${stage}`)]))));
-  assert.equal(trials.length, 73);
+  assert.equal(albula.length,12);
+  assert.deepEqual(new Set(albula.map(route => route.id)), new Set(['surava-pass','la-punt-pass','pass-surava','pass-la-punt','surava-la-punt','la-punt-surava','surava-filisur','filisur-bergun','bergun-pass','filisur-surava','bergun-filisur','pass-bergun'].map(id => 'tt-albula-'+id)));
+  assert.equal(trials.length,85);
   assert.deepEqual(Object.fromEntries(['flat', 'hilly', 'mountain'].map(category => [category, legacy.filter(route => route.category === category && !route.challengeTier && !route.id.startsWith('tt-scenic-') && !['tt-greenfell-summit','tt-stelvio-pass','tt-herriot-dales-classic'].includes(route.id)).length])), { flat: 3, hilly: 4, mountain: 1 });
   assert.equal(new Set(trials.map(route => route.id)).size, trials.length);
   for (const route of trials) {

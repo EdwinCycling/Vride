@@ -3,7 +3,7 @@ import {ObjectIndex} from './placement-engine.mjs';
 // These authored surfaces are immutable, identity-transformed triangle meshes.
 // A vertical probe cannot hit a triangle outside its exact X/Z bounds; the
 // bucket is acceleration only, followed by Three's actual ray/triangle test.
-const knownSurface=name=>name==='World road batch'||name==='World road gravel verge'||name==='WORLD terrain detail patch'||name==='Flanders source-traced synthetic corridor terrain'||name.startsWith('Earth and stone road support · ');
+const knownSurface=name=>name==='World road batch'||name==='World road gravel verge'||name==='Native surveyed road ribbon'||name==='Native surveyed shoulder ribbon'||name==='Native surveyed pavement strip'||name==='Native surveyed junction pavement'||name==='Native surveyed junction verge'||name==='Native surveyed road markings'||name==='Native mapped building batch'||name==='Native mapped wall surface'||name==='WORLD terrain detail patch'||name==='Flanders source-traced synthetic corridor terrain'||name.startsWith('Earth and stone road support · ');
 function createVerticalTriangleIndex(T,object){
   const g=object.geometry,p=g.attributes.position,index=g.index,material=object.material;
   const count=index?.count??p.count;
@@ -44,8 +44,9 @@ function createVerticalTriangleIndex(T,object){
 // Snapshot static scene geometry near the proposed sites. Small objects use
 // conservative world bounds, including individual instances. Large merged
 // meshes are tested against their actual triangles.
-export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerate=true,herriotSupport=false}={}) {
-  const snapshotStart=performance.now(),stats={acceleratedMeshes:0,acceleratedQueries:0,triangleTests:0,buildMs:0,queries:0,queryMs:0,snapshotMs:0};
+export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerate=true,herriotSupport=false,profile=false}={}) {
+  const snapshotStart=performance.now(),stats={acceleratedMeshes:0,acceleratedQueries:0,triangleTests:0,buildMs:0,queries:0,queryMs:0,snapshotMs:0,memoHits:0,visualOwnersSkipped:0};
+  const exactMemo=new Map();
   const index=new ObjectIndex(32),large=[],mask=new Set(),skip=new Set(exclude.filter(Boolean));
   const cell=48,mark=(x,z,r)=>{for(let a=Math.floor((x-r)/cell);a<=Math.floor((x+r)/cell);a++)
     for(let b=Math.floor((z-r)/cell);b<=Math.floor((z+r)/cell);b++)mask.add(a+','+b);};
@@ -68,6 +69,7 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
   }
   scene.updateMatrixWorld(true);
   function visit(o){
+    if(o.userData.placementVisualOnly){stats.visualOwnersSkipped++;return;}
     if(skip.has(o)||o.userData.placementGround||o.userData.placementDynamic)return;
     if(o.isMesh&&o.geometry?.attributes?.position){
       const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
@@ -87,14 +89,14 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
         // Only Herriot access can request exact small support surface contact.
         const small=w<=32&&d<=32,exactSupport=herriotSupport&&o.name.startsWith('Earth and stone road support');
         if(small)add(box,o,exactSupport);
-        if(!small||exactSupport)large.push({object:o,box:box.clone(),queries:0,fast:undefined,onlyHerriot:small,herriotGround:!!o.userData.herriotGround});
+        if(!small||exactSupport)large.push({object:o,box:box.clone(),queries:0,fast:undefined,onlyHerriot:small,herriotGround:!!o.userData.herriotGround,profile:profile?{name:o.name||'(unnamed)',parent:o.parent?.name||'(unnamed)',geometry:g.type,material:o.material?.type,triangles:(g.index?.count??g.attributes.position.count)/3,tests:0,ms:0,fastTests:0,fastMs:0}:null});
       }
     }
     for(const child of o.children)visit(child);
   }
   visit(scene);stats.snapshotMs=performance.now()-snapshotStart;
   const ray=new T.Raycaster(),p=new T.Vector3(),hits=[];
-  const obstacleAt=function(x,z,lo,hi,ignore=null){
+  const query=function(x,z,lo,hi,ignore=null){
     const probeStart=performance.now();stats.queries++;try{
     const q={x,z,width:.01,depth:.01,yaw:0};
     for(const b of index.query(q))if(!(herriotSupport&&ignore?.groundContact&&(b.exactSupport||b.herriotGround))&&!(ignore?.table&&b.furniture&&Math.hypot(x-ignore.x,z-ignore.z)<=1.4)&&b!==ignore&&x>=b.x-b.width/2&&x<=b.x+b.width/2&&
@@ -105,17 +107,28 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
       const surface=herriotSupport&&ignore?.groundContact&&b.object.name.startsWith('Earth and stone road support');
       const bottom=surface?Math.max(lo,ignore.groundY+.35):lo;
       if(bottom>hi)continue;
-      if(accelerate&&b.fast===undefined&&++b.queries>=12){
+      // Production-wide immutable markings benefit from the same exact index
+      // on first contact; all guards and fallback remain in its constructor.
+      if(accelerate&&b.fast===undefined&&++b.queries>=(b.object.name==='Native surveyed road markings'?1:12)){
         const start=performance.now();b.fast=createVerticalTriangleIndex(T,b.object);stats.buildMs+=performance.now()-start;
         if(b.fast)stats.acceleratedMeshes++;
       }
-      if(b.fast){stats.acceleratedQueries++;if(b.fast(x,z,bottom,hi,stats))return true;continue;}
+      if(b.fast){stats.acceleratedQueries++;const start=b.profile?performance.now():0,hit=b.fast(x,z,bottom,hi,stats);if(b.profile){b.profile.fastTests++;b.profile.fastMs+=performance.now()-start;}if(hit)return true;continue;}
       ray.set(p.set(x,hi,z),new T.Vector3(0,-1,0));ray.near=0;ray.far=Math.max(.001,hi-bottom);
-      hits.length=0;ray.intersectObject(b.object,false,hits);
+      const start=b.profile?performance.now():0;hits.length=0;ray.intersectObject(b.object,false,hits);
+      if(b.profile){b.profile.tests++;b.profile.ms+=performance.now()-start;}
       if(hits.length)return true;
     }
     return false;
     }finally{stats.queryMs+=performance.now()-probeStart;}
+  };
+  // Only cache exact repeated probes against this immutable scene snapshot.
+  // Table-specific and ground-contact ignore rules are never memoized.
+  const obstacleAt=function(x,z,lo,hi,ignore=null){
+    if(!accelerate||ignore!==null||![x,z,lo,hi].every(Number.isFinite))return query(x,z,lo,hi,ignore);
+    const k=x+'|'+z+'|'+lo+'|'+hi;if(exactMemo.has(k)){stats.memoHits++;return exactMemo.get(k);}
+    if(exactMemo.size>=24000)exactMemo.clear();
+    const result=query(x,z,lo,hi,ignore);exactMemo.set(k,result);return result;
   };
   // A road embankment is walkable soil only where its actual surface has a
   // continuous, gentle grade. Return its top height for the access-path audit.
@@ -139,5 +152,5 @@ export function createScenePlacementProbe(T,scene,{areas=[],exclude=[],accelerat
     }
     return top;
   };
-  obstacleAt.stats=()=>({...stats});return obstacleAt;
+  obstacleAt.stats=()=>({...stats,...(profile?{largeMeshes:large.map(b=>b.profile).filter(Boolean).sort((a,b)=>b.ms-a.ms).slice(0,40)}:{})});return obstacleAt;
 }

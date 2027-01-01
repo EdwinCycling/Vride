@@ -58,6 +58,7 @@ export function worldSceneryProfile(segment={}) {
   else if (/borderlands|border|grens/.test(key)) name='borderlands';
   else if (/pienza|toscana|tuscan/.test(key)) name='tuscan';
   else if (/stelvio-ai-climb|stelvio-ridge-continuation/.test(key)) name='alpine';
+  else if (segment.id==='albula-world-approach') name='alpineValley';
   else if (/stelvio|high alps/.test(key)) name='alpineValley';
   else if (/windy|canyon|storm/.test(key)) name='canyon';
   else if (/coast|coastal|beach|cove/.test(key)) name='coastal';

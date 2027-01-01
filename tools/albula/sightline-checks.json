@@ -1,0 +1,92 @@
+[
+  {
+    "edge": 1,
+    "fraction": 0.012777064843371771,
+    "reverse": false,
+    "distance": 183,
+    "railMeters": 8949,
+    "roadMeters": 8870,
+    "angle": 0.0,
+    "trainSeconds": 842.18
+  },
+  {
+    "edge": 0,
+    "fraction": 0.3093775062003933,
+    "reverse": true,
+    "distance": 188,
+    "railMeters": 2223,
+    "roadMeters": 2710,
+    "angle": 0.0,
+    "trainSeconds": 230.73
+  },
+  {
+    "edge": 2,
+    "fraction": 0.720372831224615,
+    "reverse": true,
+    "distance": 178,
+    "railMeters": 28503,
+    "roadMeters": 21979,
+    "angle": 0.3,
+    "trainSeconds": 2619.82
+  },
+  {
+    "edge": 1,
+    "fraction": 0.7213233879758063,
+    "reverse": false,
+    "distance": 188,
+    "railMeters": 15944,
+    "roadMeters": 14970,
+    "angle": 0.4,
+    "trainSeconds": 1478.09
+  },
+  {
+    "edge": 0,
+    "fraction": 0.012557758554259507,
+    "reverse": false,
+    "distance": 223,
+    "railMeters": 0,
+    "roadMeters": 110,
+    "angle": 4.1,
+    "trainSeconds": 28.64
+  },
+  {
+    "edge": 2,
+    "fraction": 0.2984624962340596,
+    "reverse": true,
+    "distance": 372,
+    "railMeters": 22117,
+    "roadMeters": 19279,
+    "angle": 0.0,
+    "trainSeconds": 2039.27
+  },
+  {
+    "edge": 0,
+    "fraction": 0.6404456862672349,
+    "reverse": true,
+    "distance": 258,
+    "railMeters": 5181,
+    "roadMeters": 5610,
+    "angle": 3.5,
+    "trainSeconds": 499.64
+  },
+  {
+    "edge": 1,
+    "fraction": 0.41932003713247357,
+    "reverse": false,
+    "distance": 406,
+    "railMeters": 13681,
+    "roadMeters": 12370,
+    "angle": 17.8,
+    "trainSeconds": 1272.36
+  },
+  {
+    "edge": 4,
+    "fraction": 0.9767289764716605,
+    "reverse": false,
+    "distance": 285,
+    "railMeters": 43966,
+    "roadMeters": 40178,
+    "angle": 31.5,
+    "trainSeconds": 4025.55
+  }
+]

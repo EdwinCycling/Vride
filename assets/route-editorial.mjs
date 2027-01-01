@@ -71,6 +71,7 @@ export function routeEditorial(r,language='nl'){
  return `${base} ${choose(lang,terrains[r.terrain]??kinds[kind]??kinds.full)}`;
 }
 export function routeProvenance(r,language='nl'){
+ if(r.geographicSource==='osm-swisstopo')return choose(language,{nl:'Wegverloop uit OpenStreetMap; hoogte, luchtfoto’s en boomkandidaten uit swisstopo. Gebouwen en landschap zijn deels geïnterpreteerd. Zelfstandige indoorroute; geen navigatieadvies voor buiten.',en:'Road geometry from OpenStreetMap; elevation, aerial imagery and tree candidates from swisstopo. Buildings and scenery are partly interpreted. Standalone indoor route; not outdoor navigation advice.',de:'Straßenverlauf aus OpenStreetMap; Höhen, Luftbilder und Baumkandidaten von swisstopo. Gebäude und Landschaft sind teilweise interpretiert. Eigenständige Indoor-Strecke, keine Navigationshinweise für draußen.'});
  if(r.geographicSource){
   const connection=r.geographicSource==='ign-osm-with-connection';
   return choose(language,{nl:'Wegverloop uit OpenStreetMap, hoogte uit IGN LiDAR HD. Gebouwen en landschap zijn deels geïnterpreteerd.'+(connection?' De aansluiting op de wereldroute is ontworpen.':''),en:'Road geometry from OpenStreetMap, elevation from IGN LiDAR HD. Buildings and scenery are partly interpreted.'+(connection?' The world-route connection is designed.':''),de:'Straßenverlauf aus OpenStreetMap, Höhen aus IGN LiDAR HD. Gebäude und Landschaft sind teilweise interpretiert.'+(connection?' Die Verbindung zur Weltroute ist gestaltet.':'')});

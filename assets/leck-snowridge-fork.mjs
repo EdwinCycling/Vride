@@ -2,7 +2,7 @@
 // Do not change the measured Leck or existing Valley axis/profile. The former
 // synthetic access diverged only after ~80m and rose through the measured road.
 import {createElevationProfileSampler} from './world-route-runtime.js?v=45';
-import {createPolylineSampler} from './world-scenery.js?v=7';
+import {createPolylineSampler} from './world-scenery.js?v=8';
 import {makeRoadSeamClipper} from './road-corridor.js?v=7';
 const ACCESS='sceniclink-leckhampton-snowridge',NATIVE='leckhampton-native-b-a',VALLEY='valley-north-leck-link',START='leckhampton-a',END=45,L=132.2161528470025,BASE=2799.730908703591,ANCHOR=[-11044.925737108379,-8997.438329608049],EXIT=[-10917.594898688736,-9032.832729113643],clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);},dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),length=p=>p.slice(1).reduce((s,q,i)=>s+dist(p[i],q),0);
 const source=(graph)=>{const a=graph.segments.find(e=>e.id===ACCESS),n=graph.segments.find(e=>e.id===NATIVE),v=graph.segments.find(e=>e.id===VALLEY);return a&&n&&v&&a.from===START&&n.to===START&&v.to===START&&a.kind==='connector'&&!a.nativeRouteSection&&n.nativeRouteSection&&Math.abs(a.lengthMeters-BASE)<1e-6&&Math.abs(n.lengthMeters-1890.48955908905)<1e-6&&Math.abs(v.lengthMeters-7003.215784209443)<1e-6?{a,n,v}:null;};

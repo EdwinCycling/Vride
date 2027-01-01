@@ -82,7 +82,7 @@ test('production catalogue reuses original circuits and time trials plus exact G
  assert.match(code,/estimateCatalogueRows\(missing,rider\)/);
  const eta=await readFile(new URL('../assets/catalogue-eta.mjs',import.meta.url),'utf8');
  assert.match(eta,/estimateRideEta\(\{\s*profile:route.profile,distanceMeters:route.distanceMeters/);
- const selectBody=code.slice(code.indexOf('async function applyRouteLibrarySelection'),code.indexOf('async function openRouteLibrary'));assert.match(selectBody,/await openIndoorPreparation\(active,\{\.\.\.options,origin:\{kind:'library',routeId:route\.id\}\}\)/);assert.doesNotMatch(selectBody,/\$\('startRide'\)\.click\(\)/);
+ const selectBody=code.slice(code.indexOf('async function applyRouteLibrarySelection'),code.indexOf('async function openRouteLibrary'));assert.match(selectBody,/await openIndoorPreparation\(active,\{\.\.\.options,timeTrial:active\.timeTrialEligible!==false&&options\.timeTrial===true,origin:\{kind:'library',routeId:route\.id\}\}\)/);assert.doesNotMatch(selectBody,/\$\('startRide'\)\.click\(\)/);
 });
 
 test('catalogue adapter never launches a stale selection on bad or unapplied IDs',async()=>{

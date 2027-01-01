@@ -1,4 +1,4 @@
-import {WORLD_CATALOGUE_PUBLIC_REVISION} from './world-course-revisions.mjs?v=4';
+import {WORLD_CATALOGUE_PUBLIC_REVISION} from './world-course-revisions.mjs?v=5';
 // Read the catalogue prepared during the Netlify build in small, bounded requests.
 const sectionsFor={world:['base','trials'],extras:['beta','simulations']};
 const filePattern=/^(base|trials|beta|simulations)-[a-f0-9]{20}\.json$/;

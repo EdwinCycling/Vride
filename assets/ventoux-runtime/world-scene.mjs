@@ -45,7 +45,7 @@ export function createVentouxWorldScene({renderer,offset,base}){
       scene.seek(route,reverse?edge.lengthMeters-distance:distance);
       if(!scene.ready())return false;
       presented=scene.renderExternal(camera,bike,offset,lighting,placement)===true;return presented;
-      }finally{if(!presented)lighting?.weatherPresentation?.restore();}
+      }finally{if(!presented)scene?.releaseWeatherPresentation(lighting?.weatherPresentation);}
     },
     status(){return failed?'error':scene?'ready':loading?'loading':'idle';}
   };

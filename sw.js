@@ -1,10 +1,10 @@
-const CACHE = 'icsa-shell-v591';
+const CACHE = 'icsa-shell-v592';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
   '/assets/flanders-network.mjs', '/assets/flanders-network-terrain.mjs?v=2',
   '/assets/flanders-climbs.mjs', '/assets/flanders-route-presentation.mjs?v=1', '/assets/landscape-objects/flanders-signs.mjs',
-  '/assets/landscape-objects/placement-runtime.mjs?v=13', '/assets/landscape-objects/placement-coordinator.mjs?v=9', '/assets/landscape-objects/scene-placement-probe.mjs?v=2', '/assets/landscape-objects/placement-stream.mjs?v=7', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
+  '/assets/landscape-objects/placement-runtime.mjs?v=15', '/assets/landscape-objects/placement-coordinator.mjs?v=12', '/assets/landscape-objects/scene-placement-probe.mjs?v=5', '/assets/landscape-objects/placement-stream.mjs?v=7', '/assets/landscape-objects/race-placement-planner.mjs?v=3', '/assets/landscape-objects/placement-era.mjs?v=1', '/assets/landscape-objects/herriot/manifest.json',
   '/assets/landscape-objects/dry-stone-material.mjs', '/assets/landscape-objects/herriot/index.mjs', '/assets/landscape-objects/herriot/workshop.mjs', '/assets/landscape-objects/herriot/land.mjs', '/assets/landscape-objects/herriot/bridge-masonry.mjs', '/assets/landscape-objects/herriot/bridge-masonry-color.webp', '/assets/landscape-objects/herriot/bridge-masonry-relief.webp', '/assets/landscape-objects/herriot/bird-rig.mjs', '/assets/landscape-objects/herriot/rare-pilot-policy.mjs', '/assets/landscape-objects/herriot/rare-ride-runtime.mjs', '/assets/landscape-objects/herriot/rare-encounters.mjs', '/assets/landscape-objects/herriot/rare-encounter-stream.mjs', '/assets/landscape-objects/herriot/wall-perches.mjs', '/assets/landscape-objects/herriot/residents.mjs', '/assets/landscape-objects/herriot/collie-gait.mjs', '/assets/landscape-objects/herriot/collie-pilot-policy.mjs', '/assets/landscape-objects/herriot/collie-retreat-runtime.mjs', '/assets/landscape-objects/herriot/collie-retreat-scene.mjs', '/assets/landscape-objects/herriot/collie-retreat.mjs', '/assets/landscape-objects/herriot/placement.mjs',
   '/assets/herriot-legacy-scenery.mjs', '/assets/herriot-terrain-demand.mjs', '/assets/james-herriot-pads.mjs', '/assets/james-herriot-darrowby-crossroads-plan.mjs', '/assets/james-herriot-darrowby-junction.mjs', '/assets/james-herriot-secondary-plan.mjs', '/assets/landscape-objects/herriot-placement.mjs', '/assets/landscape-objects/herriot-fleet-moss-sites.mjs', '/assets/landscape-objects/herriot-field-sites.mjs', '/assets/landscape-objects/herriot-cross-field-sites.mjs', '/assets/landscape-objects/herriot-pasture-boundary-sites.mjs', '/assets/landscape-objects/herriot-private-road-mouth.mjs', '/assets/landscape-objects/herriot-private-roads.mjs', '/assets/james-herriot-world.mjs', '/assets/james-herriot-terrain.mjs', '/assets/james-herriot-itineraries.mjs', '/assets/herriot-course-revision.mjs', '/assets/james-herriot-water.mjs', '/assets/james-herriot-summit-bank.mjs', '/assets/james-herriot-reeth-ground.mjs',
   '/assets/windy-bay-mode.mjs?v=1','/assets/windy-bay-authored-owner.mjs?v=1','/assets/windy-bay-graph-provider.mjs?v=3','/assets/windy-bay-public-runtime.mjs?v=3','/assets/windy-bay-ride-surface.mjs?v=3','/assets/windy-bay-source-transaction.mjs?v=1',
@@ -24,12 +24,12 @@ const SHELL = [
   '/assets/pienza-fan-support.mjs?v=13',
   '/assets/pienza-hills-bedding.mjs?v=5',
   '/assets/pine-trailhead-roundabout.mjs?v=2',
-  '/assets/prepared-route-catalogue.mjs?v=6',
+  '/assets/prepared-route-catalogue.mjs?v=7',
   '/assets/ride-climb-records.js?v=19',
   '/assets/ride-surface.js?v=35',
-  '/assets/route-catalogue-loader.mjs?v=25',
-  '/assets/route-catalogue-worker.mjs?v=24',
-  '/assets/route-library.mjs?v=43',
+  '/assets/route-catalogue-loader.mjs?v=26',
+  '/assets/route-catalogue-worker.mjs?v=25',
+  '/assets/route-library.mjs?v=45',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=19',
   '/assets/scenic-loop-world.mjs?v=9',
@@ -59,20 +59,20 @@ const SHELL = [
   '/assets/tuesday-spiral-terrain.mjs?v=4',
   '/assets/tuscan-gateway-escarpment.mjs?v=3',
   '/assets/wind-canyon-bedding.js?v=3',
-  '/assets/world-circuits.js?v=70',
+  '/assets/world-circuits.js?v=71',
   '/assets/world-connector-detours.js?v=15',
-  '/assets/world-course-revisions.mjs?v=4',
+  '/assets/world-course-revisions.mjs?v=5',
   '/assets/world-cut-banks.js?v=21',
   '/assets/world-habitat-relief.js?v=4',
   '/assets/pine-terrain-led-layout.mjs?v=2',
   '/assets/pine-terrain-led-ground.mjs?v=2',
   '/assets/pine-terrain-led-water.mjs?v=2',
   '/assets/world-junctions.js?v=19',
-  '/assets/world-map-graph.js?v=65',
+  '/assets/world-map-graph.js?v=66',
   '/assets/world-roadbed.js?v=11',
   '/assets/world-route-geometry.js?v=36',
   '/assets/world-route-runtime.js?v=45','/assets/swift-bridge-trajectory.mjs?v=1','/assets/swift-fan-backing.mjs?v=7',
-  '/assets/world-time-trials.js?v=46',
+  '/assets/world-time-trials.js?v=47',
   '/assets/ride-cooldown.mjs', '/assets/ride-strava-uploads.mjs',
 
 
@@ -114,7 +114,7 @@ const SHELL = [
   '/assets/scenic-loops/basalt.glb',
   '/assets/scenic-loops/sandrock.glb',
   '/assets/scenic-loops/torii.glb',
-  '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library-data.mjs?v=26',
      '/assets/catalogue-eta.mjs?v=3', '/assets/route-eta-worker.mjs?v=3',
   '/assets/strava-auto-sync.mjs?v=10',
   '/assets/training-insights-details.mjs?v=4',
@@ -156,7 +156,7 @@ const SHELL = [
   '/assets/roadside-detail.mjs?v=7', '/assets/roadside-detail.mjs?v=6', '/assets/roadside-sculpt.mjs?v=3', '/assets/world-winter-plant.mjs?v=1',
   '/assets/landscape-sky.js?v=7', '/assets/world-directional-haze.mjs?v=5',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/assets/ride-cornering.js?v=6', '/assets/ride-cornering.js?v=7', '/i18n.js?v=37', '/locales.json?v=44',
-  '/assets/ride-cloud-layers.js?v=6', '/assets/ride-shooting-stars.js?v=2', '/assets/shared-scene-weather.mjs?v=1', '/assets/shared-scene-surface-weather.mjs?v=1',
+  '/assets/ride-cloud-layers.js?v=6', '/assets/ride-shooting-stars.js?v=2', '/assets/shared-scene-weather.mjs?v=3', '/assets/shared-scene-surface-weather.mjs?v=1',
   '/assets/ride-time-scene.js?v=14', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=2', '/assets/pacer-buddy.mjs?v=1', '/assets/pacer-gap-trend.mjs?v=1', '/assets/race-pedaling.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/corner-brake-cue.mjs?v=2', '/assets/corner-brake-cue.mjs?v=3', '/assets/ride-auto-pause.mjs',
@@ -304,7 +304,7 @@ const SHELL = [
   '/assets/climb-telemetry.mjs?v=3', '/assets/ride-map-renderer.mjs?v=1',
 
 
-  '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library-data.mjs?v=26',
   '/assets/simulated-routes.mjs?v=18',
   '/i18n.js?v=29',
   '/locales.json?v=36',
@@ -341,7 +341,7 @@ const SHELL = [
 
 
 
-  '/assets/dry-regional-scenery.js?v=3',
+  '/assets/dry-regional-scenery.js?v=4',
 
 
   '/assets/stelvio-shoulder-terrain.mjs?v=1',
@@ -399,7 +399,7 @@ const SHELL = [
   '/assets/strava-auto-sync.mjs?v=6',
   '/assets/route-eta.mjs?v=4',
 
-  '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library-data.mjs?v=26',
   '/assets/gardena/road-spline.mjs?v=2',
   '/assets/route-library-marmotte.json?v=1',
   '/assets/route-library.css?v=8',
@@ -625,12 +625,12 @@ const SHELL = [
   '/assets/world-windy.js?v=4',
   '/assets/world-windy.js?v=5',
   '/assets/world-windy.js?v=6',
-  '/assets/world-scenery.js?v=7', '/assets/world-detail-visibility.mjs?v=1', '/assets/coral-bathymetry.mjs?v=4',
+  '/assets/world-scenery.js?v=8', '/assets/world-detail-visibility.mjs?v=1', '/assets/coral-bathymetry.mjs?v=4',
   '/assets/world-scenery.js?v=6',
   '/assets/world-scenery.js?v=5',
   '/assets/world-landscape-art.js?v=3',
   '/assets/world-landscape-art.js?v=4',
-  '/assets/landscape-habitats.js?v=6', '/assets/landscape-habitats.js?v=5', '/assets/landscape-habitats.js?v=4',
+  '/assets/landscape-habitats.js?v=7', '/assets/landscape-habitats.js?v=5', '/assets/landscape-habitats.js?v=4',
   '/assets/near-tree-lod.mjs',
   '/assets/near-tree-lod.mjs?v=9',
   '/assets/near-tree-lod.mjs?v=11',
@@ -857,8 +857,8 @@ const SHELL = [
   '/assets/outdoor-route-overlap.mjs',
   '/assets/outdoor-routing-panel.mjs',
   '/assets/route-library.css?v=12',
-  '/assets/route-countries.mjs?v=6', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=3',
-  '/assets/world-mountain-catalogue.mjs?v=7',
+  '/assets/route-countries.mjs?v=6', '/assets/route-distance-format.mjs?v=1', '/assets/route-editorial.mjs?v=4',
+  '/assets/world-mountain-catalogue.mjs?v=8',
   '/assets/ventoux-route-stages.mjs', '/assets/world-mountain-window.mjs', '/assets/landscape-cafe-furniture.mjs',
   '/assets/simulated-route-catalogue.mjs?v=2',
   '/assets/simulated-routes.mjs?v=18',
@@ -873,7 +873,7 @@ const SHELL = [
   '/assets/ride-environment-ui.mjs',
   '/assets/analysis-workspace.mjs?v=38',
   '/assets/explore-hub.mjs?v=9',
-  '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library-data.mjs?v=26',
   '/assets/simulated-routes.mjs?v=18',
   '/assets/simulated-route-catalogue.mjs?v=1',
   '/assets/simulated-routes.mjs?v=18',
@@ -897,9 +897,9 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=43', '/assets/route-library-data.mjs?v=25',
+  '/assets/route-library.css?v=16', '/assets/route-library.mjs?v=45', '/assets/route-library-data.mjs?v=26',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.css?v=16', '/assets/ride-hud-layout.css?v=17', '/assets/ride-hud-layout.js?v=10', '/assets/ride-hud-pagination.mjs?v=1', '/assets/cockpit-effort-motion.mjs?v=3',
-  '/assets/prepared-route-catalogue.mjs?v=6', '/assets/route-catalogue-loader.mjs?v=25',
+  '/assets/prepared-route-catalogue.mjs?v=7', '/assets/route-catalogue-loader.mjs?v=26',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
 ];
 self.addEventListener('install', event => {
@@ -933,7 +933,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || (url.pathname.startsWith('/assets/ventoux-runtime/') && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=25', '/assets/route-catalogue-worker.mjs?v=24', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=43'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || ((url.pathname.startsWith('/assets/ventoux-runtime/')||url.pathname.startsWith('/assets/albula-runtime/')) && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=26', '/assets/route-catalogue-worker.mjs?v=25', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=45'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));
