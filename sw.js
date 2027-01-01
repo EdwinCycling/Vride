@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v572';
+const CACHE = 'icsa-shell-v573';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -156,7 +156,7 @@ const SHELL = [
   '/assets/landscape-sky.js?v=5', '/assets/world-directional-haze.mjs?v=4',
   '/assets/landing-primary.css?v=10', '/assets/ride-cornering.js?v=5', '/i18n.js?v=37', '/locales.json?v=44',
   '/assets/ride-cloud-layers.js', '/assets/ride-shooting-stars.js',
-  '/assets/ride-time-scene.js?v=11', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
+  '/assets/ride-time-scene.js?v=12', '/assets/ride-headlamp.mjs?v=1', '/assets/ride-time.js?v=5', '/assets/pacer-hud.mjs?v=1',
   '/assets/owner-heatmap.mjs', '/assets/owner-heatmap-model.mjs', '/assets/explore-hub.mjs?v=11',
   '/assets/corner-brake-cue.mjs?v=1', '/assets/ride-auto-pause.mjs',
   '/assets/history-reverse-geo.mjs',

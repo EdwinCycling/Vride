@@ -209,6 +209,7 @@ Gebruik controleerbare lokale voorbeelden voor bijzondere wegbebording. Bij de V
 - Gebruik voor dorpen echte contouren en hoogtes waar beschikbaar. Controleer belangrijke gevels, daken, kerken, hotels, restaurants en terrassen afzonderlijk. Leg geschatte details vast.
 - Bouw herkenningspunten in Blender wanneer bestaande modellen onvoldoende zijn. Noteer de bron voor schaal en plaatsing. Controleer alle zijden, afstandsvarianten, materialen en bestandsgrootte.
 - Controleer licht, schaduw, lucht, wolken, verre bergen en zichtlijnen in meerdere richtingen. Gebruik de plaatselijke kleuren en landschapsvormen.
+- Gebruik de gedeelde fietskoplamp (`assets/ride-headlamp.mjs`) in elke afzonderlijk gerenderde route-scene: dezelfde host-lichtstatus, rijrichting, doelpositie en intensiteit, alleen lokale X/Z-offset. Een lamp met eigen target per actieve scene; intensiteit nul bij daglicht. Controleer in echte browserbeelden bij nacht, mist en in beweging. Geen globale exposure-verhoging om ontbrekend licht te maskeren.
 - Gebruik bij beschikbaarheid gegeorefereerde orthofoto's voor kleuren in het landschap. Laad beeldtegels rond de rijder en meng ze met fijne materialen dichtbij. Controleer uitlijning, kleurverschillen op tegelranden en bronvermelding. Gebruik de foto's niet als vervanging voor gebouwen of bomen in 3D.
 - Voor Frankrijk biedt [IGN BD ORTHO](https://www.data.gouv.fr/datasets/bd-ortho-r) beeld onder Licence Ouverte 2.0. Registreer per tegel de bron, begrenzing en controlesom. Houd ook de opnamedatum of ontbrekende datum bij.
 

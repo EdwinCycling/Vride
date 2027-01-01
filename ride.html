@@ -2264,7 +2264,7 @@ import { createDatePalmKit } from './assets/dry-date-palm.js?v=1';
 import { planDryRegionalScenery,mountDryRegionalRocks,dryConnectorSupportAllowed,WIND_RETURN_CONNECTOR } from './assets/dry-regional-scenery.js?v=3';
 import { planRouteSetPieces, mountRouteSetPieces } from './assets/ride-regional-sets.js?v=4';
 import { addSteepRockProjection } from './assets/ride-rock-projection.js?v=5';
-import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=11';
+import { createRideTimeScene, mountWeatherStation } from './assets/ride-time-scene.js?v=12';
 import { renderPacerHudRows } from './assets/pacer-hud.mjs?v=1';
 import { createRideCloudLayers } from './assets/ride-cloud-layers.js';
 import { createCornerBrakeCue, forecastCornerBraking } from './assets/corner-brake-cue.mjs?v=1';
@@ -17155,6 +17155,7 @@ function tick() {
   const ventouxRendered=riding&&ventouxWorldScene?.frame(worldRouteRuntime?.getState(),camera,playerBike,
     {sunDirection:sunDir,sunIntensity:sun.intensity,sunColor:sun.color,hemiIntensity:hemi.intensity,
       hemiSky:hemi.color,hemiGround:hemi.groundColor,night:lights.night,cloudiness:1+1.8*visualWx.dome,
+      headlamp:rideTimeFx.headlampState(),
       fogColor:scene.fog.color,fogDensity:scene.fog.density},
     {bearing:WIND_BEARING[windState.direction]??0,speed:WIND_MPS[settings.windBeaufort]||0},worldRouteRuntimeGraph,
     {config:placementConfig,frameAt:placementFrame,progress:st.s,detail:settings.graphicsDetail,time:uTime.value,wind:Math.min(2,(WIND_MPS[settings.windBeaufort]||0)/10)});

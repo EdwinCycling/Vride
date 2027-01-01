@@ -5,6 +5,7 @@ import {createRouteLife} from '../landscape-objects/route-life.mjs';
 import {authoredBikeRack,pavedPlacementBlocked} from '../landscape-objects/placement-context.mjs';
 import {tagPlacement} from '../landscape-objects/placement-engine.mjs';
 import {createCafeFurnitureLibrary} from '../landscape-cafe-furniture.mjs';
+import {createRideHeadlamp,syncRideHeadlamp} from '../ride-headlamp.mjs?v=1';
 import * as THREE from '../vendor/three/0.160.0/build/three.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createNearTreeLayer} from '../near-tree-lod.mjs';
@@ -132,6 +133,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   let externalNight=0,externalCloudiness=1,externalHaze=null;
   const hemi=new THREE.HemisphereLight(0xe4edfa,0x858b81,2.2);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xfff0d7,10);sun.position.set(-500,800,400);scene.add(sun,sun.target);
+  const sharedHeadlamp=sharedRenderer?createRideHeadlamp(THREE,scene):null;
   const sunVector=new THREE.Vector3(-500,800,400);
   const daylightWhite=new THREE.Color(0xffffff),daylightGround=new THREE.Color(0x9a9a91);
   if(sharedRenderer)scene.add(camera);
@@ -2184,6 +2186,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     externalCloudiness=clamp(Number(lighting.cloudiness)||1,0,3);
     if(Number.isFinite(lighting.fogDensity))scene.fog.density=clamp(lighting.fogDensity*.09,.000012,.00065);
     if(lighting.fogColor){scene.background.copy(lighting.fogColor);scene.fog.color.copy(lighting.fogColor);externalHaze=lighting.fogColor;}
+    if(sharedHeadlamp)syncRideHeadlamp(sharedHeadlamp,lighting.headlamp,offset);
     const root=bike?.root;
     if(root!==hostBike){
       if(localBike)scene.remove(localBike);

@@ -1,5 +1,6 @@
 import { normalizeRideTime, routeSkyLocation, rideSkyClock, formatRideClock, approximateSky, skyBlend, skyVector, solarPhase } from './ride-time.js?v=5';
 import { createRideMeteors } from './ride-shooting-stars.js';
+import { createRideHeadlamp,readRideHeadlamp } from './ride-headlamp.mjs?v=1';
 // Shared rider rig uses +Z forward. Keep both lenses next to the bike hardware.
 export const opponentBikeLights=Object.freeze({
  radius:.026,
@@ -40,10 +41,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   }`
  }));
  moon.name='Ride time moon';moon.visible=false;moon.renderOrder=10;scene.add(moon);
- const lamp=new T.SpotLight(0xffedc8,0,45,.29,.72,1.33);
- // Keep the spotlight in the renderer's light list. Toggling visibility
- // recompiles every affected material on first night use; zero intensity is off.
- lamp.name='Ride time bicycle headlamp';lamp.visible=true;scene.add(lamp,lamp.target);
+ const lamp=createRideHeadlamp(T,scene);
  const opponentBeamTexture=makeOpponentBeamTexture(T);
  const opponentBeamGeometry=new T.PlaneGeometry(4.2,15);
  opponentBeamGeometry.rotateX(Math.PI/2);
@@ -174,7 +172,7 @@ export function createRideTimeScene(T,{scene,camera,sky,dome,sun,sunDir,hemi,ren
   beam.name='Opponent headlight road beam';beam.position.set(0,.045,8);
   beam.renderOrder=2;pair.add(front,rear,beam);root.add(pair);return pair;
  }
- return {step,bike};
+ return {step,bike,headlampState:()=>readRideHeadlamp(lamp)};
 }
 export function mountWeatherStation(T,scene,road,ground,near){
  const p=road.filter(v=>v.segmentId==='stelvio-ai-climb').at(-1);
