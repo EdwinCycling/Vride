@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v584';
+const CACHE = 'icsa-shell-v585';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -31,7 +31,7 @@ const SHELL = [
   '/assets/route-catalogue-worker.mjs?v=24',
   '/assets/route-library.mjs?v=43',
   '/assets/scenic-landforms.mjs?v=10',
-  '/assets/scenic-loop-scenery.mjs?v=17',
+  '/assets/scenic-loop-scenery.mjs?v=18',
   '/assets/scenic-loop-world.mjs?v=9',
   '/assets/scenic-road-details.mjs?v=14',
   '/assets/simulated-coast-kijkduin-owner.mjs?v=3',
@@ -144,7 +144,7 @@ const SHELL = [
 
 
 
-  '/assets/scenic-foreground.mjs?v=4',
+  '/assets/scenic-foreground.mjs?v=5',
   '/assets/flora-trees.bin', '/assets/flora-understory.bin?v=1',
 
   '/assets/spectator-studio.mjs?v=2',

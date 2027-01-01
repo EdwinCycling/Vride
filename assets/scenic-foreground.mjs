@@ -1,6 +1,7 @@
 import {floraLibrary,treeNames,matureRoadsideConifer} from './flora-library.mjs?v=2';
 import {cardBounds,habitatTexture} from './landscape-habitats.js?v=4';
 import {buildNearTreeGeometry} from './near-tree-lod.mjs?v=11';
+import {pointOnStreetFan} from './world-junctions.js?v=19';
 
 const TAU=Math.PI*2;
 function random(n){
@@ -126,7 +127,34 @@ export function patchScenicAtlasShader(THREE,s){
  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',
   THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
 }
-export function createScenicForeground({THREE,scene,ground,near,graph,surface,waterAreas=[],invalidate=()=>{}}){
+// A root can be outside the road centerline guard while leaves still overlap
+// a junction's widened pavement. Use the actual shared fan polygons and the
+// horizontal footprint of the selected model, not an arbitrary road radius.
+export function scenicPlantFootprintRadius(...geometries){
+ let r2=0;
+ for(const g of geometries){const a=g?.getAttribute('position');if(!a)continue;
+  for(let i=0;i<a.count;i++)r2=Math.max(r2,a.getX(i)**2+a.getZ(i)**2);
+ }
+ return Math.sqrt(r2);
+}
+export function createScenicFanClearance(fans){
+ const footprints=[...(fans?.values()??[])].filter(h=>h.patch?.length>=3).map(h=>({h,minX:Math.min(...h.patch.map(p=>p[0])),maxX:Math.max(...h.patch.map(p=>p[0])),minZ:Math.min(...h.patch.map(p=>p[2])),maxZ:Math.max(...h.patch.map(p=>p[2]))}));
+ return (x,z,radius)=>{
+  const r=Math.max(0,radius)+.02,r2=r*r;
+  for(const {h,minX,maxX,minZ,maxZ} of footprints){
+   if(x<minX-r||x>maxX+r||z<minZ-r||z>maxZ+r)continue;
+   if(pointOnStreetFan(h,x,z))return false;
+   for(let i=0;i<h.patch.length;i++){
+    const a=h.patch[i],b=h.patch[(i+1)%h.patch.length],dx=b[0]-a[0],dz=b[2]-a[2];
+    const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz||1)));
+    if((x-a[0]-dx*t)**2+(z-a[2]-dz*t)**2<r2)return false;
+   }
+  }
+  return true;
+ };
+}
+export function createScenicForeground({THREE,scene,ground,near,graph,surface,junctionFans,waterAreas=[],invalidate=()=>{}}){
+ const fanClear=createScenicFanClearance(junctionFans);
  const group=new THREE.Group();group.name='Scenic foreground detail';scene.add(group);
  const trees=new Map(),plants=new Map(),underBatches=new Map(),dummy=new THREE.Object3D(),color=new THREE.Color();
  const tex=new Map(),owned=[],chunks=[];let disposed=false,plantMat,shadow,packState='idle',library,foliageMats,atlas,atlasLoading=false,underState='idle',underLibrary;
@@ -203,7 +231,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
   const leafMat=index===1||index===8?mats.pineMat:mats.leafMat;
   const trunk=model.trunk.getAttribute('position').count?batch(model.trunk,mats.bark,180):null;
   const crown=batch(model.crown,grass?grassMat:leafMat,180);
-  const b={trunk,crown};underBatches.set(index,b);return b;
+  const b={trunk,crown,radius:scenicPlantFootprintRadius(model.trunk,model.crown)};underBatches.set(index,b);return b;
  }
  function atlasBatch(){
   if(atlas)return atlas;
@@ -236,7 +264,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
  function plantBatch(kind){
   if(plants.has(kind))return plants.get(kind);
   plantMat??=own(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1}));
-  const g=own(plantGeometry(THREE,kind)),m=batch(g,plantMat,1200);plants.set(kind,m);return m;
+  const g=own(plantGeometry(THREE,kind)),m=batch(g,plantMat,1200);m.userData.plantRadius=scenicPlantFootprintRadius(g);plants.set(kind,m);return m;
  }
  function put(mesh,i,x,y,z,yaw,sx,sy,sz,tint=1){
   dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
@@ -317,11 +345,14 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
     const species=choices[Math.floor(random(Math.round(p.x*11+p.z*13))*choices.length)];
     const b=underBatch(species),i=uc.get(species)??0;
     const scale=p.s*(arid?.55:chance<shrubLimit?.76:1);
-    if(b.trunk)put(b.trunk,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
-    put(b.crown,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
-    uc.set(species,i+1);detailedPlants++;continue;
+    if(fanClear(p.x,p.z,b.radius*scale)){
+     if(b.trunk)put(b.trunk,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
+     put(b.crown,i,p.x,p.y-.015,p.z,p.yaw,scale,scale,scale);
+     uc.set(species,i+1);detailedPlants++;continue;
+    }
    }
    const m=plantBatch(p.kind),i=pc[p.kind]??0;
+   if(!fanClear(p.x,p.z,m.userData.plantRadius*p.s))continue;
    put(m,i,p.x,p.y,p.z,p.yaw,p.s,p.s,p.s);pc[p.kind]=i+1;
   }
   for(const [kind,m] of plants)finish(m,pc[kind]??0);
@@ -333,6 +364,7 @@ export function createScenicForeground({THREE,scene,ground,near,graph,surface,wa
    if(['mirage','redstone','arches'].includes(p.area)||ac>=Math.min(400,detail>=90?90:40)||random(Math.round(p.x*3+p.z*7))>.08)continue;
    const kind=p.kind==='agave'?'marram':p.kind==='flower'?'umbels':'hedge';
    const w=kind==='hedge'?1.5:kind==='marram'?1.2:1.15,h=kind==='hedge'?1.0:kind==='marram'?.65:.82;
+   if(!fanClear(p.x,p.z,w*p.s*.5))continue;
    put(am,ac,p.x,p.y-.04,p.z,p.yaw,w*p.s,h*p.s,w*p.s);
    am.crop.setXYZW(ac,...cardBounds(kind));ac++;
   }

@@ -2438,7 +2438,7 @@ import { CAMERA_VIEWS, cameraIndex, cameraLabel, extraCameraPose, parseViewVoice
 import { createRideAutoPause } from './assets/ride-auto-pause.mjs';
 import { equivalentWindSpeedMps, pedalDrivingForceN, rideSpeedStep } from './assets/cycling-physics.js?v=4';
 import {scenicTerrainHeight,scenicWaterAreas,scenicElevatedRoadIds} from './assets/scenic-loop-world.mjs?v=9';
-import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=17';
+import {patchScenicLoopTerrain,mountScenicLoopScenery,patchScenicMeadowShader} from './assets/scenic-loop-scenery.mjs?v=18';
 import { createPolylineSampler, worldAltitudeScenery, worldSceneryProfile, terrainPatchHeight, worldTerrainPatchConfig, trailTerrainHeight } from './assets/world-scenery.js?v=7';
 import {createWorldDetailVisibility} from './assets/world-detail-visibility.mjs?v=1';
 import { roadChunkDistance, roadChunkAction } from './assets/world-road-streaming.js?v=1';
@@ -3045,7 +3045,7 @@ const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mj
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateSceneryEnabled=hillGateQA&&localTestParams?.get('qaHillGateMeadow')!=='off';
 const hillGateSceneryModule=hillGateSceneryEnabled?await import('./assets/hill-gate-scenery.mjs?v=2'):null;
-const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=4'):null;
+const hillGatePlantLibrary=hillGateSceneryEnabled?await import('./assets/scenic-foreground.mjs?v=5'):null;
 const hillGateClimbModule=hillGateQA?await import('./assets/hill-gate-climb-group.mjs?v=1'):null;
 let hillGateWayfinding=null;
 let hillGateGround=null,pineTrailheadGround=null,pineTerrainLedGround=null,pineLedSeamBase=null;
@@ -6091,7 +6091,7 @@ if (landscapeArt) {
     worldTreeLodChunks.push({ center: mesh.boundingSphere.center, fol: mesh, trunk: mesh });
   }
 }
-const scenicLoopScenery=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
+const scenicLoopScenery=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?mountScenicLoopScenery({THREE,scene,ground:meshH,near:nearRoad,graph:worldRouteGraph,rockMap,junctionFans:streetFanHubs,surface:(ref,lane,out)=>worldRideSurface?.sample(ref,lane,out)}):null;
 if(scenicLoopScenery)addEventListener('pagehide',e=>{if(!e.persisted)scenicLoopScenery.dispose();});
 // The common route, physics and wheel support are not changed: samples are read only.
 if(nativeValleyTerrain){const signs=planValleySigns(worldRouteGraph,nearRoad,meshH);mountValleySigns(THREE,scene,signs,canvas2d,meshH);if(testTrainerEnabled)document.documentElement.dataset.nativeValleySigns=String(signs.length);}
