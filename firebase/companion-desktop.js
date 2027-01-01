@@ -68,6 +68,18 @@ async function createQr(pairUrl) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(createQrSvg(pairUrl))}`;
 }
 
+function isPermissionDenied(error) {
+  return /permission[-_ ]denied/i.test(`${error?.code || ''} ${error?.message || ''}`);
+}
+
+// A reservation is only a discovery pointer, not a read credential. On a
+// closed or unrelated session, Firebase denies the read instead of returning
+// telemetry; recovery must therefore tolerate that specific failure.
+async function readDiscoverableSession(id) {
+  try { return (await get(ref(database, `companionSessions/${id}`))).val(); }
+  catch (error) { if (isPermissionDenied(error)) return null; throw error; }
+}
+
 async function reserveSession(user, sessionId, expiresAt, now) {
   const reference = ref(database, `companionControllers/${user.uid}`);
   let expiredSessionId = '';
@@ -76,14 +88,13 @@ async function reserveSession(user, sessionId, expiresAt, now) {
   if (current.exists()) {
     const currentValue = current.val();
     if (Number(currentValue?.expiresAt) <= now) {
-      expiredSessionId = currentValue?.sessionId || '';
       replaceableSessionId = currentValue?.sessionId || '';
     } else if (currentValue?.sessionId) {
-      const existingSession = await get(ref(database, `companionSessions/${currentValue.sessionId}`));
-      const value = existingSession.val();
-      if (!existingSession.exists() || value?.revokedAt || value?.status === 'revoked' || Number(value?.expiresAt) <= now ||
-          (value?.status === 'pending' && Number(value.pairExpiresAt) <= now)) {
-        expiredSessionId = currentValue.sessionId;
+      const value = await readDiscoverableSession(currentValue.sessionId);
+      if (!value || value.controllerUid !== user.uid || value.revokedAt || value.status === 'revoked' || Number(value.expiresAt) <= now ||
+          (value.status === 'pending' && Number(value.pairExpiresAt) <= now)) {
+        // Never delete a record based solely on a discovery pointer.
+        if (value?.controllerUid === user.uid) expiredSessionId = currentValue.sessionId;
         replaceableSessionId = currentValue.sessionId;
       }
     }
@@ -106,8 +117,8 @@ async function revokeSession(id) {
   const user = auth.currentUser;
   if (!user || !id) return;
   const reference = ref(database, `companionSessions/${id}`);
-  const snapshot = await get(reference);
-  if (snapshot.exists() && snapshot.val()?.controllerUid === user.uid && !snapshot.val()?.revokedAt) {
+  const value = await readDiscoverableSession(id);
+  if (value?.controllerUid === user.uid && !value.revokedAt) {
     await remove(reference);
   }
   await clearSessionReservation(user, id);
@@ -232,7 +243,14 @@ async function attachSession(id, qrDataUrl = '') {
       closeSessionUi(); return;
     }
     setConnectedUi(value);
-  }, () => showDialogMessage('Geen toegang tot de mobiele sessie. Controleer de Firebase-regels.', true)));
+  }, error => {
+    if (sessionId === id && isPermissionDenied(error)) {
+      void clearSessionReservation(auth.currentUser, id).catch(() => {});
+      closeSessionUi();
+      return;
+    }
+    showDialogMessage('Geen toegang tot de mobiele sessie. Controleer de Firebase-regels.', true);
+  }));
   unsubs.push(onValue(ref(database, '.info/connected'), async snapshot => {
     if (!snapshot.val() || sessionId !== id) return;
     try {
@@ -370,10 +388,9 @@ async function ensurePairing({ interactive = false } = {}) {
       const reservation = await get(ref(database, `companionControllers/${auth.currentUser.uid}`));
       const reservedId = reservation.val()?.sessionId;
       if (reservedId && Number(reservation.val()?.expiresAt) > Date.now()) {
-        const reserved = await get(ref(database, `companionSessions/${reservedId}`));
-        const value = reserved.val();
+        const value = await readDiscoverableSession(reservedId);
         const pendingExpired = value?.status === 'pending' && Number(value.pairExpiresAt) <= Date.now();
-        if (reserved.exists() && !value?.revokedAt && !pendingExpired && Number(value?.expiresAt) > Date.now()) {
+        if (value?.controllerUid === auth.currentUser.uid && !value.revokedAt && !pendingExpired && Number(value.expiresAt) > Date.now()) {
           throw new Error('Er is al een telefoonverbinding op een andere computer. Verbreek die daar eerst.');
         }
       }
