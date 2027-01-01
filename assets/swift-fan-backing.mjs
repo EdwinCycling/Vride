@@ -9,8 +9,16 @@ const xyz=(x,y,z)=>[x,y,z,x/4,z/4,0];
 const area=(a,b,c)=>(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
 const box=t=>[Math.min(...t.map(p=>p[0])),Math.min(...t.map(p=>p[2])),Math.max(...t.map(p=>p[0])),Math.max(...t.map(p=>p[2]))];
 const overlap=(a,b)=>a[0]<b[2]+EPS&&a[2]+EPS>b[0]&&a[1]<b[3]+EPS&&a[3]+EPS>b[1];
-const triangles=s=>{const out=[];for(let i=0;i<s.indices.length;i+=3){const t=[];for(let j=0;j<3;j++){const k=s.indices[i+j];t.push([s.positions[3*k],s.positions[3*k+1],s.positions[3*k+2],s.uv[2*k],s.uv[2*k+1],s.stoneWeights[k]]);}out.push(t);}return out;};
-function mesh(id,faces,old={}){const pos=[],uv=[],stone=[],indices=[],by=new Map();for(let t of faces){if(Math.abs(area(...t))<EPS)continue;if(area(...t)>0)t=[t[0],t[2],t[1]];for(const p of t){const q=p.map(Math.fround),k=q.join(':');if(!by.has(k)){by.set(k,pos.length/3);pos.push(...q.slice(0,3));uv.push(...q.slice(3,5));stone.push(q[5]>=.5?1:0);}indices.push(by.get(k));}}return {...old,segmentId:id,positions:Float32Array.from(pos),uv:Float32Array.from(uv),stoneWeights:Uint8Array.from(stone),indices:pos.length/3>65535?Uint32Array.from(indices):Uint16Array.from(indices)};}
+const normal=(a,b,c)=>{const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];};
+const unit=n=>{const d=Math.hypot(...n);return d>1e-8?n.map(v=>v/d):[0,1,0];};
+const faceCache=new WeakMap();
+function triangles(s){if(faceCache.has(s))return faceCache.get(s);const src=s.positions,idx=s.indices,n=new Float32Array(src.length),out=[];
+ for(let i=0;i<idx.length;i+=3){const ids=[idx[i],idx[i+1],idx[i+2]],q=ids.map(k=>[...src.slice(3*k,3*k+3)]),cross=normal(...q);for(const k of ids)for(let j=0;j<3;j++)n[3*k+j]+=cross[j];}
+ for(let i=0;i<idx.length;i+=3){const t=[];for(let j=0;j<3;j++){const k=idx[i+j],norm=unit([...n.slice(3*k,3*k+3)]);t.push([src[3*k],src[3*k+1],src[3*k+2],s.uv[2*k],s.uv[2*k+1],s.stoneWeights[k],...norm]);}out.push(t);}faceCache.set(s,out);return out;
+}
+function mesh(id,faces,old={}){const pos=[],uv=[],stone=[],normals=[],indices=[],by=new Map();for(let t of faces){if(Math.abs(area(...t))<EPS)continue;if(area(...t)>0)t=[t[0],t[2],t[1]];for(const p of t){const q=p.map(Math.fround),k=q.join(':');if(!by.has(k)){by.set(k,pos.length/3);pos.push(...q.slice(0,3));uv.push(...q.slice(3,5));stone.push(q[5]);normals.push(...(q.length>=9?unit(q.slice(6,9)):[NaN,NaN,NaN]));}indices.push(by.get(k));}}return {...old,segmentId:id,positions:Float32Array.from(pos),uv:Float32Array.from(uv),stoneWeights:Float32Array.from(stone),renderNormals:Float32Array.from(normals),indices:pos.length/3>65535?Uint32Array.from(indices):Uint16Array.from(indices)};}
+function attributesAt(t,x,z){const [a,b,c]=t,d=area(a,b,c),p=[x,0,z];if(Math.abs(d)<EPS)return null;const u=area(a,p,c)/d,v=area(a,b,p)/d;if(u< -EPS||v< -EPS||u+v>1+EPS)return null;return a.map((k,i)=>k+(b[i]-k)*u+(c[i]-k)*v);}
+function distanceToEdge(x,z,points){let d=Infinity;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],dx=b[0]-a[0],dz=b[2]-a[2],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(x-a[0]-t*dx,z-a[2]-t*dz));}return d;}
 function subdivide(points,step=.35){const out=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/step));for(let j=0;j<n;j++){const t=j/n;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}}return out;}
 export function planSwiftFanBacking({area:which,graph,hubs,supports,index,groundHeight,onReject=()=>{}}){
  const reject=(reason,detail)=>{onReject({reason,...detail});return null;};
@@ -20,22 +28,46 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
  // All near-road geometry is source-certified. Any unrelated road within the
  // bounded fan/shoulder envelope means this is not the known dry junction.
  const R=19;if(index?.queryRect&&index.points){for(const i of index.queryRect(hub.x-R,hub.z-R,hub.x+R,hub.z+R)){const a=index.points[i],b=index.points[i+1];if(a&&b&&!ids.has(a.segmentId)){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((hub.x-a.x)*dx+(hub.z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(a.x+dx*t-hub.x,a.z+dz*t-hub.z)<R+4)return reject('foreign-road',{id:a.segmentId});}}}
- const localBox=[hub.x-R,hub.z-R,hub.x+R,hub.z+R],near=[];for(const s of supports){if(!ids.has(s.segmentId))continue;for(const t of triangles(s))if(overlap(box(t),localBox))near.push(t);}
- const oldHeight=(x,z)=>{let y;for(const t of near){const h=triangleHeightAt(...t,x,z);if(Number.isFinite(h))y=y===undefined?h:Math.max(y,h);}return y;};
+ const localBox=[hub.x-R,hub.z-R,hub.x+R,hub.z+R],near=[],localSupports=new Set();for(const s of supports){const b=[Infinity,Infinity,-Infinity,-Infinity];for(let i=0;i<s.positions.length;i+=3){const x=s.positions[i],z=s.positions[i+2];b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z);}if(!overlap(b,localBox))continue;localSupports.add(s);if(!ids.has(s.segmentId))continue;for(const t of triangles(s))if(overlap(box(t),localBox))near.push(t);}
+ const oldAt=(x,z)=>{let best;for(const t of near){const p=attributesAt(t,x,z);if(p&&(!best||p[1]>best[1]))best=p;}return best;}; const oldHeight=(x,z)=>oldAt(x,z)?.[1];
  // The top is literally the existing fan cap minus the exact .105m layer
  // used by ordinary arm support. At the outer toe, match existing arm support
  // where present; otherwise enter real ground below its visible surface.
- for(const a of base){const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z);if(!Number.isFinite(g)||top-g>MAX_GAP||g>top+.15)return reject('fan-ground',{x,z,g,top});maxRaise=Math.max(maxRaise,top-g);const dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),reach=Math.min(MAX_TOE,Math.max(2.8,(top-g)*1.8));const ox=x+dx/d*reach,oz=z+dz/d*reach,og=groundHeight(ox,oz),old=oldHeight(ox,oz);if(!Number.isFinite(og)||Number.isFinite(old)&&old>hub.y-.04)return reject('outer-support',{ox,oz,og,old,cap:hub.y});let y=Math.max(og-.045,old??-Infinity);if(y>hub.y-.04)return reject('outer-ground',{ox,oz,y,cap:hub.y});maxReach=Math.max(maxReach,reach);ring.push({inner:xyz(x,top,z),outer:xyz(ox,y,oz)});}
+ for(const a of base){const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z);if(!Number.isFinite(g)||top-g>MAX_GAP||g>top+.15)return reject('fan-ground',{x,z,g,top});maxRaise=Math.max(maxRaise,top-g);const dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),reach=Math.min(MAX_TOE,Math.max(2.8,(top-g)*1.8));const ox=x+dx/d*reach,oz=z+dz/d*reach,og=groundHeight(ox,oz),old=oldHeight(ox,oz);if(!Number.isFinite(og)||Number.isFinite(old)&&old>hub.y-.04)return reject('outer-support',{ox,oz,og,old,cap:hub.y});let y=Math.max(og-.045,old??-Infinity);if(y>hub.y-.04)return reject('outer-ground',{ox,oz,y,cap:hub.y});maxReach=Math.max(maxReach,reach);const originalAppearance=oldAt(ox,oz),outer=xyz(ox,y,oz);if(originalAppearance&&Math.abs(y-originalAppearance[1])<.001){outer[5]=originalAppearance[5];outer.push(...unit(originalAppearance.slice(6,9)));}ring.push({inner:xyz(x,top,z),outer});}
  const footprint=ring.map(p=>p.outer),footFaces=footprint.map((p,i)=>[center,p,footprint[(i+1)%footprint.length]]),footBoxes=footFaces.map(box),faces=[];
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];faces.push([center,a.inner,b.inner],[a.inner,a.outer,b.outer],[a.inner,b.outer,b.inner]);}
  // The old supports and new patch must have disjoint projected ownership.
- const out=[];let changed=0,clipped=0;for(const s of supports){let hit=false,newFaces=[];if(!ids.has(s.segmentId)){
-  const b=[Infinity,Infinity,-Infinity,-Infinity];for(let i=0;i<s.positions.length;i+=3){const x=s.positions[i],z=s.positions[i+2];b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z);}
-  if(overlap(b,localBox))for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox))continue;for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;const original=Math.abs(area(...t));const rest=subtractPavementTriangle(t,footFaces[j],false).reduce((sum,p)=>sum+p.slice(1,-1).reduce((a,v,k)=>a+Math.abs(area(p[0],v,p[k+2])),0),0);if(original-rest>1e-5)return reject('foreign-support',{id:s.segmentId});}}
+ const out=[];let changed=0,clipped=0;for(const s of supports){if(!localSupports.has(s)){out.push(s);continue;}let hit=false,newFaces=[];if(!ids.has(s.segmentId)){
+  for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox))continue;for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;const original=Math.abs(area(...t));const rest=subtractPavementTriangle(t,footFaces[j],false).reduce((sum,p)=>sum+p.slice(1,-1).reduce((a,v,k)=>a+Math.abs(area(p[0],v,p[k+2])),0),0);if(original-rest>1e-5)return reject('foreign-support',{id:s.segmentId});}}
   out.push(s);continue;
  }for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox)){newFaces.push(t);continue;}let parts=[t];for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;parts=parts.flatMap(p=>subtractPavementTriangle(p,footFaces[j],false));if(!parts.length)break;}if(parts.length===1&&parts[0]===t){newFaces.push(t);continue;}hit=true;clipped++;for(const p of parts)for(let k=1;k+1<p.length;k++)newFaces.push([p[0],p[k],p[k+1]]);}if(hit){changed++;if(newFaces.length)out.push(mesh(s.segmentId,newFaces,s));}else out.push(s);}
  const patch=mesh('swift-fan-backing-'+which,faces,{from:0,to:0,supported:faces.length,omitted:0});if(!patch.indices.length)return reject('empty');
  const slope=([a,b,c])=>{const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];return Math.hypot(nx,nz)/Math.max(1e-10,Math.abs(ny));};const maxSlope=Math.max(...faces.map(slope));if(!Number.isFinite(maxSlope)||maxSlope>1.45)return reject('toe-slope',{maxSlope});
- const heightAt=(x,z)=>{let y;for(const t of faces){const h=triangleHeightAt(...t,x,z);if(Number.isFinite(h))y=y===undefined?h:Math.max(y,h);}return y;};
- return {supports:[...out,patch],patch,faces,footprint,heightAt,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
+ // Sample the emitted float32 triangles, exactly as mounted, not the pre-clip
+ // spline or a nearest-road estimate. Only this patch affects legacy props.
+ const actual=[];for(let i=0;i<patch.indices.length;i+=3)actual.push([0,1,2].map(j=>{const k=patch.indices[i+j]*3;return [...patch.positions.slice(k,k+3)];}));
+ const heightAt=(x,z)=>{let y;for(const t of actual){const h=triangleHeightAt(...t,x,z);if(Number.isFinite(h))y=y===undefined?h:Math.max(y,h);}return y;};
+ const pavement=original.map((p,i)=>[[hub.x,hub.y,hub.z],p,original[(i+1)%original.length]]);
+ function vergeContact(x,z,radius=.13,maxRelief=.22){
+  if(Math.hypot(x-hub.x,z-hub.z)>R||!Number.isFinite(heightAt(x,z)))return undefined;
+  if(![x,z,radius,maxRelief].every(Number.isFinite)||radius<0||radius>1||maxRelief<0)return null;
+  let lo=Infinity,hi=-Infinity,clearance=Infinity;
+  for(const [dx,dz] of [[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius],[radius*.707,radius*.707],[radius*.707,-radius*.707],[-radius*.707,radius*.707],[-radius*.707,-radius*.707]]){
+   const px=x+dx,pz=z+dz;if(pavement.some(t=>Number.isFinite(triangleHeightAt(...t,px,pz))))return null;
+   const near=index?.nearest(px,pz,25),width=near&&index.points[near.i]?.roadWidthMeters,roadHalf=Number.isFinite(width)?width/2:3.5;
+   if(!near)return null;clearance=Math.min(clearance,distanceToEdge(px,pz,original),near.d-roadHalf);if(near.d<4||clearance<.25)return null;
+   const top=heightAt(px,pz),g=groundHeight(px,pz),y=Math.max(g,top??oldHeight(px,pz)??-Infinity);if(!Number.isFinite(y))return null;lo=Math.min(lo,y);hi=Math.max(hi,y);
+  }
+  return hi-lo<=maxRelief?{y:lo,clearance,relief:hi-lo}:null;
+ }
+ function roadsideContact(x,z,dx,dz){
+  const initial=vergeContact(x,z);if(initial===undefined)return undefined;
+  if(initial)return {...initial,x,z,shift:0};
+  const n=Math.hypot(dx,dz);if(!Number.isFinite(n)||n<.99||n>1.01)return null;
+  // Existing verge post source stays tied to its station and side. Move only
+  // outward over this same physical support, never onto the apron or a road.
+  for(let shift=.25;shift<=2;shift+=.25){const px=x+dx*shift,pz=z+dz*shift,c=vergeContact(px,pz);if(c)return {...c,x:px,z:pz,shift};}
+  return null;
+ }
+ return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,roadsideContact,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
 }

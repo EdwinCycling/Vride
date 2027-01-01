@@ -5733,7 +5733,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
  });
 }
 const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
-let worldDirectionalHazeSupportState=null;
+let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanRoadsideContact=null;
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
   alpineSupportMaterial.onBeforeCompile=terrainMat.onBeforeCompile;
@@ -5771,9 +5771,9 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   // separate ground owner. It replaces exactly its local earth-support faces.
   const swiftBackingArea=testTrainerEnabled?localTestParams?.get('qaSwiftFanBacking'):null;
   if(['azure','crown'].includes(swiftBackingArea)){
-    const {planSwiftFanBacking}=await import('./assets/swift-fan-backing.mjs?v=1');
+    const {planSwiftFanBacking}=await import('./assets/swift-fan-backing.mjs?v=2');
     const candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
-    if(candidate){supports=candidate.supports;document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
+    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;swiftFanRoadsideContact=candidate.roadsideContact;document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
   }
   if(testTrainerEnabled&&localTestParams?.get('audit')==='physical-contact'){
     const {auditWorldRoadContact}=await import('./assets/world-road-contact-audit.mjs?v=1');
@@ -5791,6 +5791,9 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     geometry.setIndex(new THREE.BufferAttribute(support.indices,1));
     geometry.computeVertexNormals();
     const normals=geometry.attributes.normal.array,n=support.positions.length/3;
+    // Clipped earth faces retain their original interpolated shade normals;
+    // the new toe shares those native normals where the same bank continues.
+    if(support.renderNormals)for(let i=0;i<normals.length;i+=3)if(Number.isFinite(support.renderNormals[i]))normals.set(support.renderNormals.subarray(i,i+3),i);
     const colors=new Float32Array(n*3),mix=new Float32Array(n*2),shade=new Float32Array(n).fill(1);
     for(let i=0;i<n;i++){
       const x=support.positions[i*3],h=support.positions[i*3+1],z=support.positions[i*3+2], ny=Math.abs(normals[i*3+1]);
@@ -7816,6 +7819,7 @@ if (WORLD_ROUTE) {
   const reflectors=new THREE.InstancedMesh(reflectorGeometry,new THREE.MeshStandardMaterial({color:0xa73426,roughness:.65}),capacity);
   const stones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xa5a298,roughness:1,flatShading:true}),capacity);
   roadsideDetail.add(stones);
+  if(swiftFanVergeContact){posts.name='World roadside posts';reflectors.name='World roadside reflectors';}
   roadsideDetail.add(posts,'post');
   roadsideDetail.add(reflectors,'reflector');
   const stoneColor=new THREE.Color();
@@ -7829,7 +7833,7 @@ if (WORLD_ROUTE) {
     for(let cx=Math.floor((x-radius)/CELL);cx<=Math.floor((x+radius)/CELL);cx++) for(let cz=Math.floor((z-radius)/CELL);cz<=Math.floor((z+radius)/CELL);cz++) {
       for(const index of worldGrid.get(gkey(cx,cz)) || []) points.push(worldRouteSamples[index]);
     }
-    let count=0,stoneCount=0;
+    let count=0,stoneCount=0;const localBackedPosts=[];
     for (const road of roadsideCandidates(points,x,z,radius)) for(const side of [-1,1]) {
       if(count>=capacity) break;
       if(hillGateWayfindingModule?.suppressHillGateGeneric(worldRouteGraph.segments.find(s=>s.id===road.segmentId),road.segmentProgressMeters)||pineTrailheadModule?.suppressPineTrailheadGeneric(worldRouteGraph.segments.find(s=>s.id===road.segmentId),road.segmentProgressMeters))continue;
@@ -7837,8 +7841,9 @@ if (WORLD_ROUTE) {
       const px=road.x-road.tz*side*5.1,pz=road.z+road.tx*side*5.1,near=nearRoad(px,pz),ground=meshH(px,pz);
       // Skip conflicting switchbacks and cliffs: never put a prop on the road or in mid-air.
       if(!near || near.d<4 || Math.abs(ground-road.y)>1.5) continue;
-      if(allowModernRoadsideReflector(road)){
-        position.set(px,ground-.05,pz);orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
+      const contact=swiftFanRoadsideContact?.(px,pz,-road.tz*side,road.tx*side),postX=contact?.x??px,postZ=contact?.z??pz;
+      if(allowModernRoadsideReflector(road)&&contact!==null&&(!contact||!localBackedPosts.some(p=>Math.hypot(postX-p.x,postZ-p.z)<.35))){
+        position.set(postX,(contact?.y??ground)-.05,postZ);if(contact)localBackedPosts.push({...contact,instanceId:count});orientation.setFromAxisAngle(axis,Math.atan2(-road.tz,road.tx));
         matrix.compose(position,orientation,scale);posts.setMatrixAt(count,matrix);reflectors.setMatrixAt(count,matrix);count++;
       }
       // Small irregular stones mark the verge; snow tint follows local altitude.
@@ -7847,9 +7852,9 @@ if (WORLD_ROUTE) {
         const offset=7.5+(station%3),sx=road.x-road.tz*side*offset,sz=road.z+road.tx*side*offset;
         const nearby=nearRoad(sx,sz),sy=meshH(sx,sz);
         if (nearby && nearby.d>5 && Math.abs(sy-road.y)<2) {
-          const size=.32+Math.abs(Math.sin(station*12.31))*.48, snow=worldAltitudeScenery(sy).snow;
+          const size=.32+Math.abs(Math.sin(station*12.31))*.48,stoneContact=swiftFanVergeContact?.(sx,sz,size*.6,.5);if(stoneContact===null)continue;const stoneY=stoneContact?.y??sy,snow=worldAltitudeScenery(stoneY).snow;
           if(legacyHerriotPlantBlocked([sx,sy,sz],size,activeHerriotPads))continue;
-          position.set(sx,sy+size*.22,sz);orientation.setFromAxisAngle(axis,station*1.7);scale.set(size,size*.5,size*.75);
+          position.set(sx,stoneY+size*.22,sz);orientation.setFromAxisAngle(axis,station*1.7);scale.set(size,size*.5,size*.75);
           stones.setMatrixAt(stoneCount,matrix.compose(position,orientation,scale));
           stones.setColorAt(stoneCount,stoneColor.setRGB(.72+snow*.22,.71+snow*.23,.66+snow*.28));stoneCount++;scale.set(1,1,1);
         }
@@ -7859,7 +7864,7 @@ if (WORLD_ROUTE) {
     stones.count=Math.round(stoneCount*activeGraphicsProfile.sceneryDensity);
     posts.instanceMatrix.needsUpdate=reflectors.instanceMatrix.needsUpdate=stones.instanceMatrix.needsUpdate=true;
     if(stones.instanceColor) stones.instanceColor.needsUpdate=true;
-    if(testTrainerEnabled) {document.documentElement.dataset.roadsideMarkers=String(count);document.documentElement.dataset.roadsideStones=String(stoneCount);}
+    if(testTrainerEnabled) {document.documentElement.dataset.roadsideMarkers=String(count);document.documentElement.dataset.roadsideStones=String(stoneCount);if(swiftFanVergeContact)document.documentElement.dataset.swiftFanVergePosts=JSON.stringify(localBackedPosts);}
   };
 }
 
