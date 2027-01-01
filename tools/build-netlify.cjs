@@ -65,6 +65,13 @@ for(const [id,modules] of Object.entries(betaRuntime)){
  if(manifest.sourceOfferArtifact)items.push(manifest.sourceOfferArtifact);
  for(const asset of items){if(!/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:json|f32|bin|webp|jpg|jpeg|png|glb|gz)$/i.test(asset.url))throw Error('Unsafe beta asset/path');const p=path.join(dir,asset.url),bytes=fs.readFileSync(p);if(bytes.byteLength!==asset.byteLength||bytes.byteLength>8*1024*1024||crypto.createHash('sha256').update(bytes).digest('hex')!==asset.sha256.toLowerCase())throw Error('Beta asset integrity '+id+'/'+asset.url);betaAllowed.add(p);}
 }
+// One centrally registered regional material. Only reviewed derivative albedo
+// and unchanged GL normal maps may leave the workspace; no originals.
+const cc0MaterialRoot=path.join(root,'assets','landscape-objects','cc0-materials'),wallDir=path.join(cc0MaterialRoot,'stacked-stone-wall'),wallManifestPath=path.join(wallDir,'manifest.json'),wallAllowed=new Set([cc0MaterialRoot,wallDir,wallManifestPath]);
+const wallManifest=JSON.parse(fs.readFileSync(wallManifestPath,'utf8'));
+if(wallManifest.schema!=='vride.shared.cc0.material.v1'||wallManifest.id!=='cc0.polyhaven.stacked_stone_wall'||wallManifest.license!=='CC0-1.0'||wallManifest.distributionStatus!=='redistributable-cc0'||wallManifest.sourceLicense!=='https://polyhaven.com/license'||wallManifest.sourcePage!=='https://polyhaven.com/a/stacked_stone_wall'||!Array.isArray(wallManifest.runtimeFiles)||wallManifest.runtimeFiles.length!==2)throw Error('Unapproved shared dry wall material');
+let wallBytes=0;const wallNames=new Set();for(const f of wallManifest.runtimeFiles){if(!['albedo.jpg','normal.jpg'].includes(f.file)||wallNames.has(f.file)||JSON.stringify(f.size)!=='[1024,1024]')throw Error('Unsafe wall material file');const p=path.join(wallDir,f.file),bytes=fs.readFileSync(p);if(bytes.length!==f.bytes||crypto.createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Shared wall material integrity '+f.file);wallBytes+=bytes.length;wallAllowed.add(p);wallNames.add(f.file);}
+if(wallBytes>1.5*1024*1024)throw Error('Shared wall material exceeds 1.5 MiB');
 fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
   recursive: true, filter: source => !privateRoutes.has(source) && source!==simulatedTest
     && source!==path.join(root,'assets','landscape-objects','race-logos-2026.jpg') // rights pending, neutral runtime only
@@ -72,6 +79,7 @@ fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
     && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
     && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))
     && (!source.startsWith(windyBayRoot+path.sep)||path.basename(source)===windyBayAsset)
+    && (!source.startsWith(cc0MaterialRoot+path.sep)||wallAllowed.has(source))
 });
 const clientDir = path.join(root, 'firebase');
 if (fs.existsSync(clientDir)) {

@@ -4,6 +4,7 @@ import {createRouteLife} from './route-life.mjs';
 import {ObjectIndex,stableHash,tagPlacement} from './placement-engine.mjs';
 import {createPlacedWildlife} from './placement-wildlife.mjs';
 import {createStaticPlacementBatches} from './placement-batches.mjs';
+import {createScopedDryStoneKit} from './dry-stone-material.mjs';
 
 // Keep props in place, use the same actor seed and count at both distances, and
 // avoid LOD churn at the boundary while the rider/camera moves.
@@ -29,15 +30,15 @@ export function herriotWallNear(p,position,detail,previous=false){
   return false;
 }
 // Only nearby groups are constructed. Plans and seeds survive unloading.
-export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
+export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null}={}) {
   const index=new ObjectIndex(96),active=new Map();
   items.forEach((p,i)=>index.reserve({...p,id:i}));
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere();
   const batches=createStaticPlacementBatches(T,scene);
-  let disposed=false,serial=0,batchDirty=false,batchDisabled=false,herriotPromise=null,herriotKit=null;
+  const herriotAbort=new AbortController();let disposed=false,serial=0,batchDirty=false,batchDisabled=false,herriotPromise=null,herriotKit=null,approvedDryStoneOwner=null;
   async function getHerriot(){
-    herriotPromise??=import('./herriot/index.mjs').then(({createHerriot})=>{herriotKit=createHerriot();return herriotKit;});
+    herriotPromise??=import('./herriot/index.mjs').then(async({createHerriot})=>{const {kit,owner}=await createScopedDryStoneKit({T,items,routeId,createHerriot,signal:herriotAbort.signal,onFailure:e=>console.warn('Dry stone wall retains original material',e)});herriotKit=kit;approvedDryStoneOwner=owner;return kit;});
     return herriotPromise;
   }
   const modelDetail=(p,position,detail,d,previous=false)=>p.kind==='herriot-wall'?herriotWallNear(p,position,detail,previous):p.kind.startsWith('herriot')?detail>=55&&d<=(p.near??55)+(previous?8:0):placementActorDetail(p.kind,detail,d,previous);
@@ -59,7 +60,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
         add(model);root.userData.update=t=>model.userData.update(t,0,herriotPassivePose(p.assetId));
       }else if(p.kind==='herriot-wall'){
         const kit=await getHerriot(),points=p.points.map(([x,y,z])=>[x-p.x,y-p.y,z-p.z]);
-        add(kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far'}));
+        const wall=kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far',dryStone:p===approvedDryStoneOwner});add(wall);if(wall.userData.dryStoneScan)root.userData.dryStoneWallScan=true;
       }else if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
       else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
@@ -162,8 +163,8 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     }
   }
   function dispose(){
-    disposed=true;batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
-    active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();if(herriotPromise)void herriotPromise.then(k=>k.dispose());
+    disposed=true;herriotAbort.abort();batches.dispose();for(const a of active.values()){a.cancelled=true;if(a.root)release(a.root);}
+    active.clear();race.dispose();village.dispose();life.dispose();wildlife.dispose();if(herriotPromise)void herriotPromise.then(k=>k?.dispose(),()=>{});
   }
   // Rare encounter QA may ask for this exact already-planned wall owner.
   // It uses the same active-map key, normal build path, far LOD and teardown.
@@ -191,5 +192,5 @@ export function createPlacementStream(T,scene,items,{repeatLength=0}={}) {
     const id=rareWallIndex,a=active.get(id);
     return a?.root?{item:items[id],object:a.root,detailed:a.detailed}:null;
   },prewarmHerriotWall,releaseHerriotPrewarm,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
-    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats()})};
+    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats(),...(approvedDryStoneOwner?{dryStoneWall:[...active.entries()].filter(([id,a])=>items[id]===approvedDryStoneOwner&&a.root).map(([id,a])=>({id:items[id].objectId,visible:a.root.visible,detailed:a.detailed,scanned:a.root.userData.dryStoneWallScan===true}))}:{})})};
 }

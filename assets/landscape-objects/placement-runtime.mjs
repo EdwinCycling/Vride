@@ -1,5 +1,5 @@
 import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=9';
-import {createPlacementStream} from './placement-stream.mjs?v=6';
+import {createPlacementStream} from './placement-stream.mjs?v=7';
 import {mountHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';
@@ -45,7 +45,7 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
         if(disposed||key!==expected)return;
       }
       plan=createPlacementPlan({...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage,privateMouth,roadSurfaceY});
-      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength});
+      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength,routeId:config.routeId});
       if(plan.privateRoads?.length)privateWays=mountHerriotPrivateRoads(T,scene,plan.privateRoads);
       plan.elapsedMs=performance.now()-started;
     }catch(e){error=String(e?.stack??e);console.warn('Placement planning failed',e);}

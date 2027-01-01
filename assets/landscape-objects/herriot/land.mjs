@@ -1,7 +1,8 @@
 import {T,V,iron,ivory,brass,ash,roof,wood,pi} from './workshop.mjs';
+import {dryStonePhase,dryStoneSurfaceAt} from '../dry-stone-material.mjs';
 const palette=[0x938a76,0xb0a792,0x897f6b,0xb6b29f,0x807d70,0xa19886];
-export function wallPath(b,points,high=false){
- const {r,put,box,rock,far}=b;
+export function wallPath(b,points,high=false,{dryStone=false,seed=0}={}){
+ const {r,put,box,rock,far}=b,scan=far&&dryStone,phase=scan?dryStonePhase(seed):null;
  if(points.length<2||points.some(p=>p.length!==3||!p.every(Number.isFinite)))throw Error('Wall samples');
  const path=points.map(p=>V(...p)),dist=[0],sides=[];
  for(let j=1;j<path.length;j++){
@@ -22,7 +23,8 @@ export function wallPath(b,points,high=false){
    return [path[segment].clone().lerp(path[segment+1],t),joins[segment].clone().lerp(joins[segment+1],t)];
  }
  const length=dist.at(-1),height=high?1.34:.86;
- const cube=new T.BoxGeometry(),src=cube.attributes.position.array.slice(),a=cube.attributes.position;
+ const cube=new T.BoxGeometry(),src=cube.attributes.position.array.slice(),a=cube.attributes.position,sourceNormals=scan?cube.attributes.normal.array.slice():null;
+ if(scan)cube.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(a.count*3),3));
  function course(y,h,depth,min,span,cap=false,core=false){
    let s=0;
    while(s<length-.0001){
@@ -53,9 +55,11 @@ export function wallPath(b,points,high=false){
        const right=src[j*3]>0,side=src[j*3+2],top=src[j*3+1]>0;
        const v=(right?hi:lo).clone().addScaledVector(right?hn:ln,side*d*(top?.948:1));
        a.setXYZ(j,v.x,v.y+y+(top?rise:0),v.z);
+       if(scan){const face=Math.abs(sourceNormals[j*3+1])>.8?'top':Math.abs(sourceNormals[j*3])>.8?'end':'side',q=dryStoneSurfaceAt(right?end:s,side*d*(top?.948:1),y+(top?rise:0),face,phase);cube.attributes.uv.setXY(j,...q.uv);cube.attributes.color.setXYZ(j,q.tone,q.tone,q.tone);}
      }
      cube.computeVertexNormals();
-     put(cube,core?0x4c4941:palette[Math.floor(r()*6)],[0,0,0],[1,1,1]);
+     const originalColor=core?0x4c4941:palette[Math.floor(r()*6)];
+     put(cube,scan?0xffffff:originalColor,[0,0,0],[1,1,1],undefined,scan?'dry-stone-scan':'plain');
      if(!far&&core&&r()<.38){
        const p=lo.clone().lerp(hi,.47).addScaledVector(ln,d*.54);
        rock(r()<.5?0x74713c:0x9e9c69,p.x,p.y+y+.08,p.z,.103,.057,.086);

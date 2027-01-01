@@ -19,8 +19,8 @@ export const families={
 export const ids=Object.values(families).flat();
 export const category=id=>Object.keys(families).find(k=>families[k].includes(id));
 export {scenes,breeds};
-export function createHerriot(){
- const tools=workshop(),sources=new Map(),templates=new Map(),extra=new Set();
+export function createHerriot({dryStoneMaps=null}={}){
+ const tools=workshop({dryStoneMaps}),sources=new Map(),templates=new Map(),extra=new Set();
  let closed=false;
  function load(animal){
    if(!sources.has(animal))sources.set(animal,import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
@@ -122,10 +122,10 @@ export function createHerriot(){
    };
    return item;
  }
- function wall(points,{seed=0,high=false,lod='near'}={}){
+ function wall(points,{seed=0,high=false,lod='near',dryStone=false}={}){
    if(closed)throw Error('Disposed');
    const root=new T.Group(),b=tools.build(root,random(seed),lod==='far');
-   wallPath(b,points,high);b.finish();
+   const scan=dryStone===true&&lod==='far'&&!!dryStoneMaps;wallPath(b,points,high,{dryStone:scan,seed});b.finish();if(scan)root.userData.dryStoneScan=true;
    root.userData.release=()=>root.children.forEach(o=>tools.release(o.geometry));
    return root;
  }

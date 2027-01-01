@@ -1,4 +1,5 @@
 import {buildBridgeMasonryPixels,bridgeMasonryTile} from './bridge-masonry.mjs';
+import {createSharedDryStoneMaterial} from '../dry-stone-material.mjs';
 import * as T from '../../vendor/three/0.160.0/build/three.module.js';
 export {T};
 export const V=(...a)=>new T.Vector3(...a),pi=Math.PI,iron=0x302e29,ash=0xc4b59b,roof=0x605e58,wood=0x866446,ivory=0xffefcb,brass=0xc7a158;
@@ -64,11 +65,11 @@ function tile(kind){
  ctx.putImageData(pixels,0,0);
  const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
 }
-export function workshop(){
+export function workshop({dryStoneMaps=null}={}){
  const mats=new Map(),assets=new Set(),labels=new Map(),shapes=new Map();
  function material(k){
    if(!mats.has(k)){
-     const m=new T.MeshStandardMaterial({vertexColors:true,roughness:k==='glass'?.21:k==='metal'?.44:.92,metalness:k==='metal'?.52:.02});
+     const m=k==='dry-stone-scan'?createSharedDryStoneMaterial(T,dryStoneMaps):new T.MeshStandardMaterial({vertexColors:true,roughness:k==='glass'?.21:k==='metal'?.44:.92,metalness:k==='metal'?.52:.02});
      if(k==='bridge-masonry'){
        const configure=(t,colorSpace)=>{t.colorSpace=colorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;return t};
        if(typeof document!=='undefined'){
@@ -100,7 +101,7 @@ export function workshop(){
  function build(root,r,far){
    const groups=new Map();
    function put(g,c,p,s,q,k='plain'){
-     if(far&&k!=='bridge-masonry')k='plain';
+     if(far&&k!=='bridge-masonry'&&k!=='dry-stone-scan')k='plain';
      if(!groups.has(k))groups.set(k,{xyz:[],rgb:[],norm:[],uv:[],idx:[]});
      const {xyz,rgb,norm,uv,idx}=groups.get(k),start=xyz.length/3,mat=new T.Matrix4().compose(V(...p),q||new T.Quaternion(),V(...s)),nm=new T.Matrix3().getNormalMatrix(mat);
      const v=V(),n=V(),col=new T.Color(c),a=g.attributes;
@@ -114,7 +115,7 @@ export function workshop(){
        else rgb.push(col.r*fade,col.g*fade,col.b*fade);
        const side=Math.abs(n.x)>.7,top=Math.abs(n.y)>.68;
        const u=side?v.z:v.x,w=top?v.z:v.y,scale=k==='grain'||k==='grit'?1:k==='setts'?2.2:k==='bridge-masonry'?bridgeMasonryTile.metres:3.2;
-       if(k==='leaf')uv.push(a.uv.getX(j),a.uv.getY(j));else if(k==='grain'&&s[0]>s[1])uv.push(w,u);else uv.push(u/scale,(k==='slate'?Math.abs(v.z):w)/scale);
+       if(k==='leaf'||k==='dry-stone-scan')uv.push(a.uv.getX(j),a.uv.getY(j));else if(k==='grain'&&s[0]>s[1])uv.push(w,u);else uv.push(u/scale,(k==='slate'?Math.abs(v.z):w)/scale);
      }
      for(let j=0;j<(g.index?.count??a.position.count);j++)idx.push(start+(g.index?g.index.getX(j):j));
    }
@@ -168,7 +169,7 @@ export function workshop(){
  }
  return {build,surfaceGrain:()=>material('grit').map,release(g){if(assets.delete(g))g.dispose()},dispose(){
    for(const g of [...assets,...shapes.values()])g.dispose();
-   for(const m of mats.values()){m.map?.dispose();if(m.bumpMap&&m.bumpMap!==m.map)m.bumpMap.dispose();m.dispose()}
+   for(const [k,m] of mats){if(k!=='dry-stone-scan'){m.map?.dispose();if(m.bumpMap&&m.bumpMap!==m.map)m.bumpMap.dispose();}m.dispose()}dryStoneMaps?.dispose();
    for(const o of labels.values()){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}
    assets.clear();labels.clear();mats.clear();shapes.clear();
  }};

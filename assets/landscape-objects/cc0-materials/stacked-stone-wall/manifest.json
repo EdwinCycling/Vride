@@ -1,0 +1,52 @@
+{
+  "schema": "vride.shared.cc0.material.v1",
+  "id": "cc0.polyhaven.stacked_stone_wall",
+  "license": "CC0-1.0",
+  "distributionStatus": "redistributable-cc0",
+  "sourcePage": "https://polyhaven.com/a/stacked_stone_wall",
+  "sourceLicense": "https://polyhaven.com/license",
+  "sourceApi": "https://api.polyhaven.com/files/stacked_stone_wall",
+  "author": "Dimitrios Savva",
+  "metersPerTile": [
+    2,
+    2
+  ],
+  "usage": "Representative dry-stack material with intentionally muted regional colour grade; not a measured Yorkshire wall",
+  "sourceFiles": [
+    {
+      "channel": "albedo",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stacked_stone_wall/stacked_stone_wall_diff_1k.jpg",
+      "md5": "2cbffed522bb448211a3641fc6e5a9dc",
+      "sha256": "91217c3edf4f288eb8fa31ef208d8f6067d75320a8a66b32cd6f3965b763c45a",
+      "bytes": 746206
+    },
+    {
+      "channel": "normal_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stacked_stone_wall/stacked_stone_wall_nor_gl_1k.jpg",
+      "md5": "a3d3d79fba43a5114431521cfc40dbdc",
+      "sha256": "5115f1f61a790a582f7e5713e84f1752591bf2d26229557b418c3afcd99406c3",
+      "bytes": 1131732
+    }
+  ],
+  "runtimeFiles": [
+    {
+      "file": "albedo.jpg",
+      "sha256": "c46a55d3743d9df549ef620a7ca1ecb1180600af5dbde8a206243b0dfaa19f0e",
+      "bytes": 222900,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "normal.jpg",
+      "sha256": "5115f1f61a790a582f7e5713e84f1752591bf2d26229557b418c3afcd99406c3",
+      "bytes": 1131732,
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "albedoTransform": "Pillow RGB saturation .25, brightness 1.35, JPEG quality84 subsampling0; geometry/normal unchanged"
+}
