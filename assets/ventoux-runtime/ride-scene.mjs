@@ -16,6 +16,7 @@ import {sampleRoute,profileHeight,pointAt} from './study-model.mjs';
 import {createSurfaceMaps,surfaceUV} from './surface-materials.mjs';
 import {landNoise,terrainAppearance,triangleHeight,roadCutWeight} from './terrain-style.mjs';
 import {createRailEarthworks,createRailTerrainPatch} from '../albula-runtime/rail-earthworks.mjs';
+import {retessellateAlbulaRoadSupport} from '../albula-runtime/road-support.mjs';
 import {createTerrainContext} from './context-scene.mjs';
 import {createNativeStartReadiness,nativePlacementTilesSettled} from './native-start-readiness.mjs';
 import {contextWoodlandView} from '../landscape-objects/context-woodland-lod.mjs';
@@ -849,12 +850,12 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
   const railEarthworks=region==='albula'?createRailEarthworks(data.rail):null;
   const viewDistance=(x,z)=>region==='albula'?Math.min(nearest(x,z).distance,railDistance(x,z)):nearest(x,z).distance;
   function nearest(x,z){
-    let best=Infinity,height=0,closestX=0,closestZ=0;
+    let best=Infinity,height=0,closestX=0,closestZ=0,edgeId=null;
     for(const s of roadGrid.get(key(x,z))||[]){
       const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=clamp(((x-s.a[0])*dx+(z-s.a[1])*dz)/(dx*dx+dz*dz||1),0,1);
       const d=(x-s.a[0]-t*dx)**2+(z-s.a[1]-t*dz)**2;
-      if(d<best){best=d;height=s.h0+(s.h1-s.h0)*t;closestX=s.a[0]+t*dx;closestZ=s.a[1]+t*dz;}
-    }return {distance:Math.sqrt(best),height,x:closestX,z:closestZ};
+      if(d<best){best=d;height=s.h0+(s.h1-s.h0)*t;closestX=s.a[0]+t*dx;closestZ=s.a[1]+t*dz;edgeId=s.edgeId;}
+    }return {distance:Math.sqrt(best),height,x:closestX,z:closestZ,edgeId};
   }
   function otherRoadInfo(x,z,edgeId){
     let best=Infinity,height=0;
@@ -1073,10 +1074,27 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       // independent of adjacent tile residency or the current LOD stride.
       seam.edgeIndices.forEach((id,j)=>n.setXYZ(id,seam.edgeNormals[j*3],seam.edgeNormals[j*3+1],seam.edgeNormals[j*3+2]));n.needsUpdate=true;
     }
+    const roadSupport=region==='albula'&&!seam?retessellateAlbulaRoadSupport({tileId:spec.id,origin,stride,gridStep:step,M,heights,positions:pos,colors,rockWeights,grassWeights,visibleIndices:patchCells.length?visibleIdx:idx,railMask:patchMask,nearest,roadGroundWeight,railEarthworks,x0,z0}):null;
+    if(roadSupport){
+      const originalNormals=g.attributes.normal.array.slice();
+      g.setAttribute('position',new THREE.BufferAttribute(roadSupport.positions,3));
+      g.setAttribute('color',new THREE.BufferAttribute(roadSupport.colors,3));
+      g.setAttribute('terrainRock',new THREE.BufferAttribute(roadSupport.rock,1));
+      g.setAttribute('terrainGrass',new THREE.BufferAttribute(roadSupport.grass,1));
+      g.setIndex(roadSupport.indices);g.deleteAttribute('normal');g.computeVertexNormals();
+      const n=g.attributes.normal;
+      for(let k=0;k<M*M;k++)n.setXYZ(k,originalNormals[k*3],originalNormals[k*3+1],originalNormals[k*3+2]);
+      const normal=new THREE.Vector3();
+      for(const {id,i,j,fx,fz} of roadSupport.borderVertices){
+        const a=j*M+i,at=c=>triangleHeight(originalNormals[a*3+c],originalNormals[(a+1)*3+c],originalNormals[(a+M)*3+c],originalNormals[(a+M+1)*3+c],fx,fz);
+        normal.set(at(0),at(1),at(2)).normalize();n.setXYZ(id,normal.x,normal.y,normal.z);
+      }
+      n.needsUpdate=true;
+    }
     surfaceUV(THREE,g,'ground',32);
     if(orthoTiles.has(spec.id)){
       const uv=new Float32Array(g.attributes.position.count*2);
-      if(seam){const a=g.attributes.position;for(let i=0;i<a.count;i++){uv[i*2]=(a.getX(i)-x0)/1000;uv[i*2+1]=1-(a.getZ(i)-z0)/1000;}}
+      if(seam||roadSupport){const a=g.attributes.position;for(let i=0;i<a.count;i++){uv[i*2]=(a.getX(i)-x0)/1000;uv[i*2+1]=1-(a.getZ(i)-z0)/1000;}}
       else for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*2;uv[k]=i/(M-1);uv[k+1]=1-j/(M-1);}
       g.setAttribute('orthoUv',new THREE.BufferAttribute(uv,2));
     }
@@ -1106,6 +1124,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       {dx:0,dy:-1,out:[0,1],indices:Array.from({length:M},(_,i)=>(M-1)*M+i)}
     ];
     if(seam)transitionSides[seam.side==='west'?0:1].indices=seam.edgeIndices;
+    if(roadSupport)transitionSides[roadSupport.side==='west'?0:1].indices=roadSupport.edgeIndices;
     // Building footprints follow OSM. Heights without height/levels tags are estimates.
     const windows=[],frames=[],shutters=[],slats=[],verticalBars=[],horizontalBars=[],sills=[],doors=[],
       balconySlabs=[],balconyRails=[],balconyBars=[],downpipes=[],lintels=[],shopFrames=[],shopGlass=[],
@@ -1525,6 +1544,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
       const u=clamp((x-x0)/(step*stride),0,M-1),v=clamp((z-z0)/(step*stride),0,M-1);
       const i=Math.min(M-2,Math.floor(u)),j=Math.min(M-2,Math.floor(v)),a=j*M+i,fx=u-i,fy=v-j;
       if(patchMask?.[j*(M-1)+i])return railPatch.heightAtCell(i,j,fx,fy);
+      const refined=roadSupport?.heightAtCell(i,j,fx,fy);if(Number.isFinite(refined))return refined;
       const stitched=seam?.heightAt(x,z);if(Number.isFinite(stitched))return stitched;
       const y00=pos[a*3+1],y10=pos[(a+1)*3+1],y01=pos[(a+M)*3+1],y11=pos[(a+M+1)*3+1];
       return triangleHeight(y00,y10,y01,y11,fx,fy);
@@ -2065,7 +2085,7 @@ export function createRideScene(canvas,data,terrainBase,base,{renderer:sharedRen
     function pathBlocked(x,z,ignore){return (region==='albula'&&railDistance(x,z)<3)||pavedPlacementBlocked(placementPaths,x,z,ignore);}
     scene.add(group);return {spec,heights,group,wildlifeSites,stride,step,N,transitionSides,
       heightAt:tileHeight,habitatAt,pathBlocked,terraceTables,mappedLand:land,
-      terrainGeometry:g,terrainColors:seam?.colors??colors,terrainRock:seam?.rock??rockWeights,terrainGrass:seam?.grass??grassWeights,transitions:[],nativeEdge:seam?{side:seam.side,addedTriangles:seam.addedTriangles,edgeSamples:seam.edgeIndices.length}:null};
+      terrainGeometry:g,terrainColors:seam?.colors??roadSupport?.colors??colors,terrainRock:seam?.rock??roadSupport?.rock??rockWeights,terrainGrass:seam?.grass??roadSupport?.grass??grassWeights,transitions:[],nativeEdge:seam?{side:seam.side,addedTriangles:seam.addedTriangles,edgeSamples:seam.edgeIndices.length}:null};
   }
   function refreshTransitions(){
     const id=(x,y)=>String(x).padStart(4,"0")+"_"+String(y).padStart(4,"0");
