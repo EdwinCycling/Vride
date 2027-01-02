@@ -1,7 +1,7 @@
 // A fixed Snowridge ride may use the authored virtual landscape rather than
 // overlaying the unrelated measured Cotswold region. Never change the graph,
 // source terrain data or route elevation. Unknown contexts keep existing owners.
-import {snowridgeFanAreaForCircuit} from './swift-fan-backing.mjs?v=8';
+import {snowridgeFanAreaForCircuit} from './swift-fan-backing.mjs?v=9';
 export const SNOWRIDGE_SYNTHETIC_TERRAIN='synthetic-snowridge';
 export const EXISTING_WORLD_TERRAIN='existing-world';
 export function snowridgeSceneTerrainOwner({world,winter,fjord,circuit,graph,race,trial}={}){

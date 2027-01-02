@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry,routePolylineLength} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
@@ -12,7 +13,7 @@ import {clearRoadEarthFootprint} from '../assets/stelvio-road-support.js';
 import {planSnowridgeCompactFoundation} from '../assets/snowridge-compact-foundation.mjs';
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),cache=new WeakMap(),h=(p,m)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(m)};
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
-runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
+harmonizeWorldRouteElevations(graph);
 connectStreetFanLevels(graph,h);
 const segment=graph.segments.find(e=>e.id==='sceniclink-snowridge-crown-east'),f=24/routePolylineLength(segment.mapPoints),layout=createWorldRoadLayout(segment,h,{junctionRanges:[[0,f],[1-f,1]]});
 // Actual native base terrain triangle at 6830. The stable local plane is measured
@@ -38,7 +39,8 @@ test('live makeWorldVergeRibbon consumes its actual position parameter and emits
  class Attribute {constructor(array,itemSize){this.array=array;this.itemSize=itemSize;}}
  class Geometry {constructor(){this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}setIndex(i){this.index=i;}computeVertexNormals(){this.normalsReady=true;}}
  const code=page.match(/function makeWorldVergeRibbon\(position,groundAt,segment,from,to,roadIndex\) \{[\s\S]*?\n\}/)[0];
- const make=runInNewContext(code+';makeWorldVergeRibbon',{THREE:{BufferGeometry:Geometry,BufferAttribute:Attribute,Float32BufferAttribute:Attribute},planSnowridgeCompactFoundation,clearRoadEarthFootprint,worldShorelineZ:()=>0,pinePondContains:()=>false,pineNearBridge:()=>false,pineWaterHabitatProtection:()=>0,windCanyonVergeWidth:(_id,_x,_z,_gap,foot)=>foot,alpineVergeWidth:(_id,_y,_g,foot)=>foot,vergeClear:()=>false,snowVertexAttribute:(_id,p)=>new Float32Array(p.length/3*2),XMAS:false});
+ const colors=page.match(/const worldVergeColors=Object\.freeze\(.*?\);/)[0];
+ const make=runInNewContext(colors+';'+code+';makeWorldVergeRibbon',{THREE:{BufferGeometry:Geometry,BufferAttribute:Attribute,Float32BufferAttribute:Attribute},planSnowridgeCompactFoundation,clearRoadEarthFootprint,worldShorelineZ:()=>0,pinePondContains:()=>false,pineNearBridge:()=>false,pineWaterHabitatProtection:()=>0,windCanyonVergeWidth:(_id,_x,_z,_gap,foot)=>foot,alpineVergeWidth:(_id,_y,_g,foot)=>foot,vergeClear:()=>false,snowVertexAttribute:(_id,p)=>new Float32Array(p.length/3*2),XMAS:false,swiftFanVergeClip:null,herriotFrames:[]});
  const args=interval(6822,6838),result=make(args.positions,g,segment,args.from,args.to,index);
  assert.equal(result.verge,null);assert.ok(result.foundation?.normalsReady);assert.ok(result.foundation.attributes.position.array.length>0);assert.ok(result.foundation.attributes.position.array.every(Number.isFinite));
  assert.ok(result.foundation.attributes.uv.array.every(Number.isFinite));

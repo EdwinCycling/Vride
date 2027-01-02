@@ -1,4 +1,4 @@
-import {shapeSnowridgeEastCrown} from './snowridge-east-crown.mjs?v=5';
+import {shapeSnowridgeEastCrown} from './snowridge-east-crown.mjs?v=6';
 import {shapeAzureBridge,shapeCrownBridge} from './azure-bridge-approach.mjs?v=6';
 import {applyLeckSnowridgeGeometry} from './leck-snowridge-fork.mjs?v=5';
 import {fanTangent} from './world-junctions.js?v=19';

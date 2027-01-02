@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';
 import {WORLD_MAP_GRAPH} from '../assets/world-map-graph.js';
 import {buildWorldRouteGeometry,routePolylineLength} from '../assets/world-route-geometry.js';
 import {createElevationProfileSampler} from '../assets/world-route-runtime.js';
@@ -18,7 +19,7 @@ import {compileWorldCircuit,WORLD_CIRCUITS} from '../assets/world-circuits.js';
 const graph=buildWorldRouteGeometry(WORLD_MAP_GRAPH),cache=new WeakMap(),h=(p,m)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(m)};
 const originalProfile=JSON.stringify(graph.segments.find(e=>e.id==='sceniclink-snowridge-crown-east').elevationProfile);
 const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8');
-runInNewContext(page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0]+';harmonizeWorldRouteElevations(graph);',{graph});
+harmonizeWorldRouteElevations(graph);
 const hubs=connectStreetFanLevels(graph,h),layouts=new Map();
 for(const e of graph.segments.filter(e=>e.id.includes('crown'))){
  const f=24/routePolylineLength(e.mapPoints);

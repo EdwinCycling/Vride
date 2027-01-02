@@ -3116,7 +3116,7 @@ const pinePavementModule=pineTrailheadQA?await import('./assets/world-junctions.
 // The launcher can resolve its saved route before the lazy library has been opened.
 let libraryRows,libraryProgressRows=null;
 let hillGateCatalogueGraphPromise=null;
-async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=Promise.all([import('./assets/world-route-geometry.js?v=36'),import('./assets/windy-bay-graph-provider.mjs?v=3')]).then(([geo,windy])=>{const hill=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true),rendered=pineTrailheadMode.active?applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(hill)):hill;let atlas=hillGateProvider.hillGateAtlasGraph(raw,hill);if(pineTrailheadMode.active)atlas=pineTrailheadModule.pineTrailheadAtlasGraph(atlas,rendered);return windy.windyBayCatalogueGraph(atlas,rendered);}).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
+async function hillGateCatalogueGraph(raw){if(!hillGateCatalogueActive)return raw;if(!hillGateCatalogueGraphPromise)hillGateCatalogueGraphPromise=Promise.all([import('./assets/world-route-geometry.js?v=37'),import('./assets/windy-bay-graph-provider.mjs?v=3')]).then(([geo,windy])=>{const hill=hillGateProvider.hillGateRenderedGraph(geo.buildWorldRouteGeometry(raw),true),rendered=pineTrailheadMode.active?applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(hill)):hill;let atlas=hillGateProvider.hillGateAtlasGraph(raw,hill);if(pineTrailheadMode.active)atlas=pineTrailheadModule.pineTrailheadAtlasGraph(atlas,rendered);return windy.windyBayCatalogueGraph(atlas,rendered);}).catch(error=>{hillGateCatalogueGraphPromise=null;throw error;});return hillGateCatalogueGraphPromise;}
 const hillGateGroundModule=hillGateQA?await import('./assets/hill-gate-ground.mjs?v=3'):null;
 const hillGateWayfindingModule=hillGateQA?await import('./assets/hill-gate-wayfinding.mjs?v=1'):null;
 const hillGateSceneryEnabled=hillGateQA&&localTestParams?.get('qaHillGateMeadow')!=='off';
@@ -3184,7 +3184,7 @@ if (WORLD_ROUTE) {
     albulaWorldScene=createAlbulaWorldScene({renderer,offset:WORLD_MAP_MODULE.ALBULA_WORLD_OFFSET,connector:WORLD_MAP_MODULE.WORLD_MAP_GRAPH.segments.find(s=>s.id==='albula-world-approach'),base:new URL('./assets/albula-runtime/',location.href),sharedBase:new URL('./assets/ventoux-runtime/',location.href)});
   }
   worldRouteRuntimeModule = await import('./assets/world-route-runtime.js?v=45');
-  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=36');
+  worldRouteGeometryModule = await import('./assets/world-route-geometry.js?v=37');
   const { createSharedRoadCorridor, makeRoadSeamClipper, sharedRoadOptionsFor } = await import('./assets/road-corridor.js?v=7');
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=47');
@@ -3557,7 +3557,7 @@ if (COURSE !== 'valley' && !CUSTOM_COURSE && !LIVE_ROUTE && !TRACK_ROUTE && !WOR
   $('credit').textContent = real.credit + ' ' + real.osm.credit;
 }
 // Resolve the scene owner once before source loading, mesh holes and placement.
-const snowridgeSceneOwnerModule=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT&&worldSelectedCircuit?await import('./assets/snowridge-scene-owner.mjs?v=1').catch(()=>null):null;
+const snowridgeSceneOwnerModule=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT&&worldSelectedCircuit?await import('./assets/snowridge-scene-owner.mjs?v=2').catch(()=>null):null;
 const snowridgeSyntheticScene=snowridgeSceneOwnerModule?.snowridgeSceneTerrainOwner({world:WORLD_ROUTE,winter:XMAS,fjord:FJORD_CIRCUIT,circuit:worldSelectedCircuit,graph:worldRouteGraph,race:!!window.vrideWorldRaceConfig?.enabled,trial:!!worldSelectedTrial})==='synthetic-snowridge';
 let leckWorldData=null,leckWorldSurvey=null;
 if(snowridgeSyntheticScene){$('credit').textContent=snowridgeSceneOwnerModule.snowridgeSceneCredit(window.ICSA_I18N?.language||'en');if(testTrainerEnabled)document.documentElement.dataset.sceneTerrainOwner='synthetic-snowridge';}
@@ -5930,7 +5930,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   if(!worldSelectedTrial&&!window.vrideWorldRaceConfig?.enabled&&(snowridgeCandidate||worldSelectedCircuit?.legs?.length===3&&['scenicloop-azure-n0','scenicloop-crown-n0'].includes(worldSelectedCircuit.start))){
     let candidate=null,lipCandidate=null,combinedContacts=null;
     try{
-      const {planSwiftFanBacking,swiftFanAreaForCircuit,snowridgeFanAreaForCircuit,snowridgeAuditedMarkerHubs,composeSwiftFanOwnerContacts}=await import('./assets/swift-fan-backing.mjs?v=8');
+      const {planSwiftFanBacking,swiftFanAreaForCircuit,snowridgeFanAreaForCircuit,snowridgeAuditedMarkerHubs,composeSwiftFanOwnerContacts}=await import('./assets/swift-fan-backing.mjs?v=9');
       swiftBackingArea=(snowridgeCandidate?snowridgeFanAreaForCircuit:swiftFanAreaForCircuit)(worldSelectedCircuit,worldRouteGraph,{race:window.vrideWorldRaceConfig?.enabled===true,trial:!!worldSelectedTrial});
       if(swiftBackingArea==='snowridge-n3')snowridgeMarkerHubs=snowridgeAuditedMarkerHubs(worldRouteGraph,streetFanHubs);
       if(swiftBackingArea)candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{if(testTrainerEnabled)document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
@@ -12358,7 +12358,7 @@ async function openTimeTrialDialog() {
   $('timeTrialDialog').showModal();
   try {
     const [map, geometry, catalog] = await Promise.all([
-      import('./assets/world-map-graph.js?v=66'), import('./assets/world-route-geometry.js?v=36'),
+      import('./assets/world-map-graph.js?v=66'), import('./assets/world-route-geometry.js?v=37'),
       import('./assets/world-time-trials.js?v=47')
     ]);
     worldTimeTrialModule = catalog;
@@ -13774,12 +13774,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=26');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=27');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=7');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=26');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=27');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -13938,7 +13938,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=66'),
-    import('./assets/world-route-geometry.js?v=36'),import('./assets/world-time-trials.js?v=47'),import('./assets/route-library-data.mjs?v=26')]);
+    import('./assets/world-route-geometry.js?v=37'),import('./assets/world-time-trials.js?v=47'),import('./assets/route-library-data.mjs?v=26')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);

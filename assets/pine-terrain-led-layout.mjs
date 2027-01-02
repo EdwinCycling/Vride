@@ -1,6 +1,6 @@
 // Private terrain-led design candidate. Do not mount in the public graph until
 // native F/R road/terrain/landmark proof, catalogue and service-worker review.
-import {smoothRoutePolyline} from './world-route-geometry.js?v=36';
+import {smoothRoutePolyline} from './world-route-geometry.js?v=37';
 import {createElevationProfileSampler} from './world-route-runtime.js?v=45';
 
 export const PINE_TERRAIN_LED_REVISION='pine-terrain-led-geometry-20261230-h';

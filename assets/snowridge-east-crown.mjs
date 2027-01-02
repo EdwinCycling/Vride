@@ -22,13 +22,25 @@ function patch(p,w){
   return[q[0]-dz/d*off,q[1]+dx/d*off];
  });
 }
+// Authored Snowridge-side split: a local lateral Hermite-like divergence,
+// with identical endpoints, point count and physical arc length. The fixed
+// coefficient is the CPU-solved root against the existing authored axis.
+function axisFingerprint(points){let hash=2166136261;for(const p of points)for(const v of p){if(!Number.isFinite(v))return null;let n=Math.round(v*1000);for(let i=0;i<4;i++){hash=Math.imul(hash^(n&255),16777619)>>>0;n>>=8;}}return hash.toString(16).padStart(8,"0");}
+export function shapeSnowridgeEastSnowridgeSide(axis){
+ if(axis.length!==2838||axisFingerprint(axis.slice(0,37))!=="3b2d898d")return null;
+ const L=length(axis),stations=[0];for(let i=1;i<axis.length;i++)stations.push(stations[i-1]+Math.hypot(axis[i][0]-axis[i-1][0],axis[i][1]-axis[i-1][1]));
+ if(Math.abs(L-7828.958306713321)>1e-6)return null;
+ const out=axis.map((p,i)=>{const s=stations[i];if(s<=0||s>=105)return p;const a=axis[Math.max(0,i-1)],b=axis[Math.min(axis.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz),offset=.3946149179805707*s*(1-s/105)**2;return [p[0]-dz/d*offset,p[1]+dx/d*offset];});
+ if(Math.abs(length(out)-L)>1e-7||axisFingerprint(out.slice(0,37))!=="6e66ce18")return null;return out;
+}
 export function shapeSnowridgeEastCrown(graph){
  const edge=graph.segments.find(e=>e.id===SNOWRIDGE_EAST);
  if(!edge||Math.abs(edge.lengthMeters-SNOWRIDGE_EAST_LENGTH)>1e-6)return graph;
  const p=[...edge.mapPoints].reverse();
  if(p.length!==2665||edge.from!=='scenicloop-snowridge-n0'||edge.to!=='scenicloop-crown-n0'||edge.scenicOverpass?.from!==2450||edge.scenicOverpass?.to!==3700)throw Error('Snowridge east source topology changed');
  const [a,b]=WINDOWS;
- const mapPoints=[...patch(p,a),...p.slice(a.to+1,b.from),...patch(p,b),...p.slice(b.to+1)].reverse();
+ const crownAxis=[...patch(p,a),...p.slice(a.to+1,b.from),...patch(p,b),...p.slice(b.to+1)].reverse();
+ const mapPoints=shapeSnowridgeEastSnowridgeSide(crownAxis);if(!mapPoints)throw Error('Snowridge-side split source anchor or physical length changed');
  if(edge.snowridgeEastCrownProfileTaper&&!certifySnowridgeTaperAxis(mapPoints,createPolylineSampler,CROWN_TERRAIN_WITNESS))throw Error('Crown authored terrain witness no longer matches connector axis');
- return {...graph,segments:graph.segments.map(e=>e!==edge?e:{...e,mapPoints,snowridgeEastCrownSeparated:true})};
+ return {...graph,segments:graph.segments.map(e=>e!==edge?e:{...e,mapPoints,snowridgeEastCrownSeparated:true,snowridgeEastSnowridgeSplit:true})};
 }

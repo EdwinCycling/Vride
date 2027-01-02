@@ -15,7 +15,8 @@ const oldAt=createPolylineSampler(a.mapPoints),newAt=createPolylineSampler(b.map
 const delta=b.lengthMeters-a.lengthMeters;
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,`${x} != ${y}`);
 test('only fictional connector changes; topology, all original geometry and certified prefix stations remain exact',()=>{
- assert.equal(graph.segments.filter(s=>!s.expedition&&!s.expeditionAccess&&!s.scenicLoop).length,56);assert.equal(edge.kind,'gpx-connector');assert.equal(edge.from,'bay-junction');assert.equal(edge.to,'pienza-start');assert.ok(delta>1400&&delta<1500,delta);
+ const topology=g=>g.segments.map(({id,from,to,kind})=>({id,from,to,kind})).sort((a,b)=>a.id.localeCompare(b.id));
+ assert.equal(new Set(graph.segments.map(s=>s.id)).size,graph.segments.length);assert.deepEqual(topology(baselineGraph),topology(graph));assert.deepEqual(topology(old),topology(next));assert.deepEqual(topology(old),topology(graph));assert.equal(edge.kind,'gpx-connector');assert.equal(edge.from,'bay-junction');assert.equal(edge.to,'pienza-start');assert.ok(delta>1400&&delta<1500,delta);
  assert.equal(old.segments.length,next.segments.length);assert.deepEqual(old.nodes,next.nodes);assert.deepEqual(old.junctions,next.junctions);
  for(const e of old.segments.filter(e=>e.id!==id))assert.deepEqual(next.segments.find(x=>x.id===e.id),e,e.id);
  for(const m of [0,120,675,716.7,749.7,950,1980,2200,2270,10000,fromStation]){assert.ok(xy(oldAt(m/a.lengthMeters),newAt(m/b.lengthMeters))<1e-6,m);near(oldH(m),newH(m));}
@@ -49,15 +50,14 @@ test('native route runtime traverses both join stations in either direction and 
  }
 });
 import {readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {harmonizeWorldRouteElevations} from '../assets/world-elevation-harmonize.mjs';
 import {createSharedRoadCorridor,sharedRoadOptionsFor} from '../assets/road-corridor.js';
 import {applyWorldConnectorDetours} from '../assets/world-connector-detours.js';
 import {connectPienzaRoadSurface,connectBorderlandsRoadSurface} from '../assets/ride-surface.js';
 import {connectWorldCrossingHeights} from '../assets/world-crossing-heights.js';
 import {connectStreetFanLevels} from '../assets/world-junctions.js';
 test('full renderer preparation preserves all other road positions, elevations and native detours',()=>{
- const page=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),harmonize=page.match(/function harmonizeWorldRouteElevations\(graph\) \{[\s\S]*?\n\}/)[0];
- const prepare=raw=>{const g=buildWorldRouteGeometry(raw),cache=new WeakMap(),h=(p,s)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(s);};runInNewContext(harmonize+';harmonizeWorldRouteElevations(graph);',{graph:g});for(const e of g.segments.filter(e=>e.kind==='gpx-route')){const c=createSharedRoadCorridor(e.mapPoints,r=>h(e.elevationProfile,r*e.lengthMeters),sharedRoadOptionsFor(e));if(c.ranges.length)e.sharedRoad=c;}applyWorldConnectorDetours(g);connectPienzaRoadSurface(g.segments,h);connectBorderlandsRoadSurface(g.segments,h);connectWorldCrossingHeights(g.segments,h);connectStreetFanLevels(g,h);return makeRoadSamples(g.segments,h,6);};
+ const prepare=raw=>{const g=buildWorldRouteGeometry(raw),cache=new WeakMap(),h=(p,s)=>{if(!cache.has(p))cache.set(p,createElevationProfileSampler(p));return cache.get(p)(s);};harmonizeWorldRouteElevations(g);for(const e of g.segments.filter(e=>e.kind==='gpx-route')){const c=createSharedRoadCorridor(e.mapPoints,r=>h(e.elevationProfile,r*e.lengthMeters),sharedRoadOptionsFor(e));if(c.ranges.length)e.sharedRoad=c;}applyWorldConnectorDetours(g);connectPienzaRoadSurface(g.segments,h);connectBorderlandsRoadSurface(g.segments,h);connectWorldCrossingHeights(g.segments,h);connectStreetFanLevels(g,h);return makeRoadSamples(g.segments,h,6);};
  const before=prepare(baselineGraph),after=prepare(graph);assert.deepEqual(after.filter(p=>p.segmentId!==id),before.filter(p=>p.segmentId!==id));
  const x=before.filter(p=>p.segmentId===id&&p.segmentProgressMeters<9000),y=after.filter(p=>p.segmentId===id&&p.segmentProgressMeters<9000);assert.equal(x.length,y.length);
  for(let i=0;i<x.length;i++){assert.ok(Math.hypot(x[i].x-y[i].x,x[i].z-y[i].z)<1e-6);near(x[i].segmentProgressMeters,y[i].segmentProgressMeters);near(x[i].y,y[i].y);}
@@ -65,5 +65,5 @@ test('full renderer preparation preserves all other road positions, elevations a
 
 
 test('route picker and service worker share exact candidate versioned graph, terrain and bridge assets',()=>{
- const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js?v=64','world-route-geometry.js?v=36','world-circuits.js?v=68','stelvio-road-support.js?v=19','bay-pienza-landscape.mjs'])assert.ok(ride.includes(file)&&sw.includes(file),file);assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
+ const ride=readFileSync(new URL('../ride.html',import.meta.url),'utf8'),sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const file of ['world-map-graph.js','world-route-geometry.js','world-circuits.js','stelvio-road-support.js','bay-pienza-landscape.mjs']){const regex=new RegExp('/assets/'+file.replaceAll('.', '\\.')+'\\?v=\\d+','g');const ridePins=[...new Set(ride.match(regex)||[])],swPins=[...new Set(sw.match(regex)||[])];assert.equal(ridePins.length,1,file);assert.deepEqual(swPins,ridePins,file);}assert.ok(sw.includes('/assets/bay-pienza-reroute.mjs'));
 });
