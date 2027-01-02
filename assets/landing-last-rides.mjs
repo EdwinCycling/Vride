@@ -78,19 +78,28 @@ export function landingRideMetrics(ride,locale='nl-NL'){
 }
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The landing page shows one ride, whichever source recorded it most recently.
+export function latestLandingRide(selection){
+ const native=selection?.vride,strava=selection?.strava;
+ if(strava&&(!native||dateMs(strava)>dateMs(native)))return {ride:strava,source:'strava'};
+ return native?{ride:native,source:'vride'}:null;
+}
+
 export function landingRidesMarkup(selection,{language='nl',now=new Date()}={}){
- const nl=language==='nl',locale=nl?'nl-NL':'en-GB',t=(a,b)=>nl?a:b;
- const card=(ride,source)=>{
-  const label=source==='vride'?'vRide':ride&&isVrideRide(ride)?t('Strava · vRide-upload','Strava · vRide upload'):'Strava';
-  if(!ride)return '<div class="last-ride-empty"><b>'+label+'</b><span>'+t('Geen opgeslagen rit beschikbaar','No saved ride available')+'</span></div>';
-  const days=rideDaysAgo(ride.startedAt,now),date=new Date(ride.startedAt).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'});
-  const ago=days===0?t('vandaag','today'):days===1?t('gisteren','yesterday'):days+' '+t('dagen geleden','days ago');
-  const m=landingRideMetrics(ride,locale);
-  const metrics=[[t('Afstand','Distance'),m.distance],[t('Tijd','Time'),m.duration],[t('Klimmeters','Elevation'),m.gain],
-   [t('Gem. snelheid','Avg. speed'),m.speed],[t('Gem. vermogen','Avg. power'),m.power],[t('Gem. hartslag','Avg. heart rate'),m.heart],
-   [t('Cadans','Cadence'),m.cadence],[t('Energie','Energy'),m.calories]];
-  return '<button type="button" class="last-ride-card" data-last-ride="'+source+'"><span class="last-ride-heading"><b>'+label+'</b><span>'+escape(date)+' · '+escape(ago)+'</span></span>'+
-   '<strong>'+escape(ride.routeName||t('Rit','Ride'))+'</strong><span class="last-ride-metrics">'+metrics.map(([k,v])=>'<span><small>'+escape(k)+'</small><b>'+escape(v)+'</b></span>').join('')+'</span></button>';
- };
- return card(selection.vride,'vride')+(selection.strava?card(selection.strava,'strava'):'');
+ const lang=['nl','de'].includes(language)?language:'en';
+ const locale={nl:'nl-NL',de:'de-DE',en:'en-GB'}[lang];
+ const t=(en,nl,de)=>({en,nl,de}[lang]);
+ const selected=latestLandingRide(selection);
+ if(!selected)return '<div class="last-ride-empty"><span>'+t('No saved ride available','Geen opgeslagen rit beschikbaar','Keine gespeicherte Fahrt verf\u00fcgbar')+'</span></div>';
+ const {ride,source}=selected;
+ const label=source==='vride'?'vRide':isVrideRide(ride)?t('Strava · vRide upload','Strava · vRide-upload','Strava · vRide-Upload'):'Strava';
+ const days=rideDaysAgo(ride.startedAt,now),date=new Date(ride.startedAt).toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'});
+ const ago=days===0?t('today','vandaag','heute'):days===1?t('yesterday','gisteren','gestern'):
+  lang==='de'?`vor ${days} Tagen`:days+' '+t('days ago','dagen geleden','Tage her');
+ const m=landingRideMetrics(ride,locale);
+ const metrics=[[t('Distance','Afstand','Distanz'),m.distance],[t('Time','Tijd','Zeit'),m.duration],[t('Elevation','Klimmeters','H\u00f6henmeter'),m.gain],
+  [t('Avg. speed','Gem. snelheid','Ø Tempo'),m.speed],[t('Avg. power','Gem. vermogen','Ø Leistung'),m.power],[t('Avg. heart rate','Gem. hartslag','Ø Puls'),m.heart],
+  [t('Cadence','Cadans','Trittfrequenz'),m.cadence],[t('Energy','Energie','Energie'),m.calories]];
+ return '<button type="button" class="last-ride-card" data-last-ride="'+source+'"><span class="last-ride-heading"><b>'+label+'</b><span>'+escape(date)+' · '+escape(ago)+'</span></span>'+
+  '<strong>'+escape(ride.routeName||t('Ride','Rit','Fahrt'))+'</strong><span class="last-ride-metrics">'+metrics.map(([k,v])=>'<span><small>'+escape(k)+'</small><b>'+escape(v)+'</b></span>').join('')+'</span></button>';
 }

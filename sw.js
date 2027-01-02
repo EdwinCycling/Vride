@@ -1,4 +1,4 @@
-const CACHE = 'icsa-shell-v610';
+const CACHE = 'icsa-shell-v611';
 const SHELL = [
   '/assets/simulated-coast-kijkduin-local-context.mjs?v=1', '/assets/simulated-coast-kijkduin-local-context.mjs?v=2', '/assets/source-high-tree-presentation.mjs?v=1', '/assets/simulated-coast-kijkduin-local-source.mjs',
   '/assets/pienza-cypress-avenue.mjs',
@@ -29,7 +29,7 @@ const SHELL = [
   '/assets/ride-surface.js?v=35',
   '/assets/route-catalogue-loader.mjs?v=29',
   '/assets/route-catalogue-worker.mjs?v=28',
-  '/assets/route-library.mjs?v=45', '/assets/route-library.mjs?v=51',
+  '/assets/route-library.mjs?v=45', '/assets/route-library.mjs?v=52',
   '/assets/scenic-landforms.mjs?v=10',
   '/assets/scenic-loop-scenery.mjs?v=19',
   '/assets/scenic-loop-world.mjs?v=9',
@@ -809,7 +809,7 @@ const SHELL = [
   '/assets/training-ui-model.mjs?v=4',
   '/assets/training-ui.mjs?v=14',
   '/assets/quick-pacers.mjs?v=2', '/assets/quick-pacers.mjs?v=3',
-  '/assets/landing-last-rides.mjs?v=1', '/assets/landing-last-rides.mjs?v=2',
+  '/assets/landing-last-rides.mjs?v=1', '/assets/landing-last-rides.mjs?v=3', '/assets/launcher-startup.js?v=1',
   '/assets/ride-control-center.css?v=1',
   '/assets/ride-control-center.mjs?v=2',
   '/assets/ride-hud-layout.js?v=9', '/assets/ride-hud-layout.js?v=10',
@@ -904,7 +904,7 @@ const CORE_SHELL = [
   '/assets/ride-view-controls.mjs',
   '/account-bootstrap.js', '/account-ui.js', '/i18n.js?v=37', '/locales.json?v=44',
   '/controls.css', '/world-atlas.css?v=12', '/assets/landing-primary.css?v=10',
-  '/assets/route-library.css?v=16', '/assets/route-library.css?v=17', '/assets/route-library.css?v=19', '/assets/route-library.mjs?v=51', '/assets/route-library-data.mjs?v=28',
+  '/assets/route-library.css?v=16', '/assets/route-library.css?v=17', '/assets/route-library.css?v=19', '/assets/route-library.mjs?v=52', '/assets/route-library-data.mjs?v=28',
   '/assets/ride-hud-layout.css?v=14', '/assets/ride-hud-layout.css?v=15', '/assets/ride-hud-layout.css?v=16', '/assets/ride-hud-layout.css?v=17', '/assets/ride-hud-layout.js?v=10', '/assets/ride-hud-pagination.mjs?v=1', '/assets/cockpit-effort-motion.mjs?v=3',
   '/assets/prepared-route-catalogue.mjs?v=7', '/assets/route-catalogue-loader.mjs?v=29',
   '/assets/icsa-logo.svg', '/assets/icons/icon-32.png', '/assets/icons/icon-16.png', '/assets/icons/icon-180.png'
@@ -940,7 +940,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || url.pathname.startsWith('/assets/siena-') || url.pathname.startsWith('/assets/beta-route-packages/siena') || ((url.pathname.startsWith('/assets/ventoux-runtime/')||url.pathname.startsWith('/assets/albula-runtime/')) && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=28', '/assets/route-catalogue-worker.mjs?v=28', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs?v=51'].includes(url.pathname)) {
+  if (url.pathname.startsWith('/firebase/') || url.pathname.startsWith('/assets/landscape-objects/') || url.pathname.startsWith('/assets/siena-') || url.pathname.startsWith('/assets/beta-route-packages/siena') || ((url.pathname.startsWith('/assets/ventoux-runtime/')||url.pathname.startsWith('/assets/albula-runtime/')) && url.pathname.endsWith('.mjs')) || ['/assets/spectator-studio.mjs','/assets/wildlife-studio.mjs'].includes(url.pathname) || ['/account-bootstrap.js', '/account-ui.js', '/locales.json', '/assets/route-library-data.mjs?v=28', '/assets/route-catalogue-worker.mjs?v=28', '/assets/ventoux-runtime/world-catalogue.mjs', '/assets/route-editorial.mjs', '/assets/route-countries.mjs', '/assets/route-library.mjs'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       return cacheResponse(event, request, response);
     }).catch(() => caches.match(request)));

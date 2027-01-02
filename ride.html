@@ -1443,21 +1443,31 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 #landing .vrh-launch{position:absolute;right:76px;top:50%;transform:translateY(-50%);margin:0;padding:9px 15px;border:1px solid #91ad9b;border-radius:9px;background:#294c3d;color:#fff;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer}
 #landing .vrh-launch:hover{background:#38624d}
 #landing .vrh-launch:focus-visible{outline:3px solid #f05632;outline-offset:3px}
-#landing .landing-last-rides{grid-column:1/-1;min-width:0;padding:14px 18px;border:1px solid #c9d4c8;border-radius:16px;background:#f8faf5;color:#244235}
-#landing .landing-last-rides h2{margin:0 0 9px;font:700 17px/1.2 system-ui,sans-serif;color:#244235}
-#landing [data-last-rides-content]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}
-#landing .last-ride-card,#landing .last-ride-empty{box-sizing:border-box;min-width:0;padding:11px 13px;border:1px solid #c6d3c7;border-radius:10px;background:#fff;color:#294536;text-align:left}
-#landing .last-ride-card{display:grid;gap:6px;cursor:pointer;font:inherit;text-transform:none;letter-spacing:normal}
-#landing .last-ride-card:hover{border-color:#548369;background:#f3f8ef}
-#landing .last-ride-card:focus-visible{outline:3px solid #28785b;outline-offset:2px}
-#landing .last-ride-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px;color:#526c5d}
-#landing .last-ride-heading b{color:#25654c;font-size:13px}
-#landing .last-ride-card>strong{font-size:16px;overflow-wrap:anywhere}
-#landing .last-ride-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px 12px}
-#landing .last-ride-metrics>span,#landing .last-ride-empty{display:grid;gap:2px}
-#landing .last-ride-metrics small,#landing .last-ride-empty span{color:#566d5e;font-size:11px}
-#landing .last-ride-metrics b{font-size:13px;font-variant-numeric:tabular-nums}
+#landing .landing-last-rides{box-sizing:border-box;min-width:0;padding:16px 18px;border:1px solid #c9d4c8;border-radius:20px;background:#f8faf5;color:#244235;align-self:stretch}
+#landing .landing-last-rides h2{margin:0 0 8px;font:700 19px/1.2 system-ui,sans-serif;color:#244235}
+#landing [data-last-rides-content]{min-width:0}
+#landing .last-ride-card,#landing .last-ride-empty{box-sizing:border-box;width:100%;min-width:0;padding:0;border:0;background:transparent;color:#294536;text-align:left}
+#landing .last-ride-card{display:grid;gap:5px;cursor:pointer;font:inherit;text-transform:none;letter-spacing:normal;border-radius:8px}
+#landing .last-ride-card:hover{background:#e8f0e5}
+#landing .last-ride-card:focus-visible{outline:3px solid #28785b;outline-offset:3px}
+#landing .last-ride-heading{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap;font-size:11px;color:#526c5d}
+#landing .last-ride-heading b{color:#25654c;font-size:12px}
+#landing .last-ride-card>strong{font-size:15px;overflow-wrap:anywhere}
+#landing .last-ride-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px}
+#landing .last-ride-metrics>span,#landing .last-ride-empty{display:grid;gap:1px;min-width:0}
+#landing .last-ride-metrics small,#landing .last-ride-empty span{color:#566d5e;font-size:10px;overflow-wrap:anywhere}
+#landing .last-ride-metrics b{font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #landing [data-last-rides-status]{margin:7px 0 0;font-size:11px;color:#526c5d}
+@media(min-width:761px){
+ #landing .launcher-entries .indoor-launch-group{grid-row:1}
+ #landing .launcher-entries #openRideHistory{grid-area:2/1}
+ #landing .launcher-entries #openTrainingWorkspace{grid-area:2/2}
+ #landing .launcher-entries #openExploreWorkspace{grid-area:3/1}
+ #landing .launcher-entries #stravaHomeTile{grid-area:3/2}
+ #landing .launcher-entries #openSettingsTile{grid-area:4/1}
+ #landing .launcher-entries #landingLastRides{grid-area:4/2}
+}
+@media(max-width:420px){#landing .last-ride-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){
  #landing .indoor-launch-group .launcher-entry--ride{min-height:94px;padding:14px 44px 8px 15px;grid-template-columns:52px minmax(0,1fr);gap:12px}
  #landing .indoor-launch-group .launcher-entry-icon{width:52px;height:52px;border-radius:14px}
@@ -1542,11 +1552,6 @@ if(window.__vrideIndoorReload) {
       </button>
       <button type="button" class="vrh-launch" data-vride-open-history>vRide historie bekijken</button>
       </div>
-      <section id="landingLastRides" class="landing-last-rides" aria-labelledby="landingLastRidesTitle">
-        <h2 id="landingLastRidesTitle">Laatste ritten</h2>
-        <div data-last-rides-content aria-live="polite"></div>
-        <p data-last-rides-status role="status" hidden></p>
-      </section>
       <button id="openRideHistory" class="launcher-entry launcher-entry--analysis" type="button" aria-haspopup="dialog" aria-controls="analysisWorkspaceDialog">
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 5v29h29M12 28v-8m8 8V13m8 15V8M10 15l9-6 7 3 8-7"/><circle cx="34" cy="5" r="1.5"/></svg></span>
         <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Analyse">Analyse</strong><span class="launcher-entry-desc" data-i18n="Review your rides, progress, records and calendar.">Review your rides, progress, records and calendar.</span><span class="launcher-entry-meta"><span data-i18n="Saved rides">Saved rides</span> · <span id="recentRideCount">0</span></span></span>
@@ -1562,17 +1567,23 @@ if(window.__vrideIndoorReload) {
         <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Explore & Route Planner">Explore &amp; Route Planner</strong><span class="launcher-entry-desc" data-i18n="Discover your ridden roads and plan new adventures.">Discover your ridden roads and plan new adventures.</span><span class="launcher-entry-meta" data-i18n="Heatmaps, explorer tiles and route planning">Heatmaps, explorer tiles and route planning</span></span>
         <span class="launcher-entry-arrow" aria-hidden="true">></span>
       </button>
+      <button id="openSettingsTile" class="launcher-entry launcher-entry--settings" type="button" aria-haspopup="dialog" aria-controls="settingsOverlay">
+        <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="5"/><path d="M20 4v5m0 22v5M4 20h5m22 0h5M8.7 8.7l3.5 3.5m15.6 15.6 3.5 3.5M8.7 31.3l3.5-3.5m15.6-15.6 3.5-3.5"/><circle cx="20" cy="20" r="11"/></svg></span>
+        <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Settings">Settings</strong><span class="launcher-entry-desc" data-i18n="Devices, Strava, preferences and account.">Devices, Strava, preferences and account.</span><span class="launcher-entry-meta" data-i18n="Trainer, heart rate, display and sync">Trainer, heart rate, display and sync</span></span>
+        <span class="launcher-entry-arrow" aria-hidden="true">›</span>
+      </button>
+      <section id="landingLastRides" class="landing-last-rides" aria-labelledby="landingLastRidesTitle">
+        <h2 id="landingLastRidesTitle">Laatste rit</h2>
+        <div data-last-rides-content aria-live="polite"></div>
+        <p data-last-rides-status role="status" hidden></p>
+      </section>
+      <!-- Keep the optional Strava tile after the permanent destinations so its arrival cannot move them. -->
       <div id="stravaHomeTile" class="launcher-entry launcher-entry--strava" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="stravaSyncDialog" data-state="idle" hidden>
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M16 4 6 24h6l4-8 4 8h6L16 4zM24 24l-3 6h-5l8 6 8-6h-5l-3-6"/></svg></span>
         <span class="launcher-entry-copy strava-cockpit"><strong class="launcher-entry-title" data-i18n="Strava sync">Strava sync</strong><span class="strava-cockpit-status"><span class="strava-badge"><i class="strava-home-dot" aria-hidden="true"></i><span id="stravaHomeBadge">Connected</span></span><span id="stravaHomeWhen" class="strava-when"></span></span><span class="strava-cockpit-count"><strong id="stravaHomeCount"></strong><span id="stravaHomeFresh" class="strava-fresh"></span></span><span id="stravaHomeEnrich" class="strava-home-enrich" hidden></span><span id="stravaHomeError" class="launcher-entry-error" hidden></span><span id="stravaHomeProgress" class="strava-home-progress" aria-hidden="true" hidden></span></span>
         <span class="launcher-entry-actions"><button id="stravaHomeSync" class="launcher-entry-action" type="button">Sync now</button></span>
         <span class="launcher-entry-arrow" aria-hidden="true">›</span>
       </div>
-      <button id="openSettingsTile" class="launcher-entry launcher-entry--settings" type="button" aria-haspopup="dialog" aria-controls="settingsOverlay">
-        <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="5"/><path d="M20 4v5m0 22v5M4 20h5m22 0h5M8.7 8.7l3.5 3.5m15.6 15.6 3.5 3.5M8.7 31.3l3.5-3.5m15.6-15.6 3.5-3.5"/><circle cx="20" cy="20" r="11"/></svg></span>
-        <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Settings">Settings</strong><span class="launcher-entry-desc" data-i18n="Devices, Strava, preferences and account.">Devices, Strava, preferences and account.</span><span class="launcher-entry-meta" data-i18n="Trainer, heart rate, display and sync">Trainer, heart rate, display and sync</span></span>
-        <span class="launcher-entry-arrow" aria-hidden="true">›</span>
-      </button>
     </div>
     <div id="launcherCommunityHost"></div>
     <dialog id="routeLibraryDialog"></dialog>
@@ -2335,6 +2346,7 @@ if(window.__vrideIndoorReload) {
   }, 12000);
 })();
 </script>
+<script src="/assets/launcher-startup.js?v=1"></script>
 <script type="module">
 import * as THREE from 'three';
 import { RIDE_BIKE_MODELS, resolveRideBike, chooseAIRideBike } from './assets/ride-bike-catalog.js?v=1';
@@ -2350,7 +2362,7 @@ import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?
 import {createArchiveHistory} from './assets/durable-history-controller.mjs?v=1';
 import {RIDE_KEY, readRideList, mergeRideLists, saveRide, writeCheckpoint, readCheckpoints, removeCheckpoint, checkpointIsRecent} from './assets/vride-history-store.mjs';
 import {mountVrideHistory} from './assets/vride-history-ui.mjs?v=2';
-import {selectLandingRides,landingRidesMarkup,createLandingArchiveSummary} from './assets/landing-last-rides.mjs?v=2';
+import {selectLandingRides,landingRidesMarkup,createLandingArchiveSummary} from './assets/landing-last-rides.mjs?v=3';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
 import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue,decodeNativeGattPower} from './assets/native-evidence-live-bridge.mjs?v=2';
 import {createRidePowerSource} from './assets/ride-power-source.mjs?v=1';
@@ -14100,7 +14112,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=51');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=52');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,estimateStandaloneRows:estimatedLibraryRows,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -15953,7 +15965,7 @@ const rideStravaUploads=createRideStravaUploads({
     const language=window.ICSA_I18N?.language||'en';
     const markup=landingRidesMarkup(selection,{language});
     if(markup!==landingMarkup){content.innerHTML=markup;landingMarkup=markup;}
-    $('landingLastRidesTitle').textContent=language==='nl'?'Laatste ritten':'Latest rides';
+    $('landingLastRidesTitle').textContent=({nl:'Laatste rit',de:'Letzte Fahrt',en:'Latest ride'}[language]??'Latest ride');
     status.hidden=!landingCloudState;
     status.textContent=landingCloudState==='loading'?(language==='nl'?'Accountritten controleren…':'Checking account rides…'):
       landingCloudState==='partial'?(language==='nl'?'Accountgegevens deels niet beschikbaar. Getoond zijn de beschikbare ritten.':'Some account data is unavailable. Showing available rides.'):'';
@@ -16305,6 +16317,7 @@ const rideStravaUploads=createRideStravaUploads({
   window.addEventListener('vride-auth-state-changing',()=>{analysisResultOpen=false;analysisHistoryReturn=false;analysisWorkspace?.reset();});
   window.addEventListener('vride-local-storage-changed',event=>{if(event.detail?.key===ACTIVITY_KEY){nativeTrainingCache=null;trainingInsightsSource?.reset();analysisWorkspace?.invalidate();if(trainingWorkspace?.isOpen())void trainingWorkspace.refresh();}});
   $('closeRideHistory').onclick=()=>$('rideHistoryDialog').close();
+  window.dispatchEvent(new Event('vride-launcher-ready'));
   const id=new URLSearchParams(location.search).get('activity');if(id){const a=activities.find(x=>x.id===id);if(a){$('activityResultsDialog').dataset.activity=a.id;landing.classList.add('hidden');showResult(a)}}
   const originalShowResult=showResult; // retain the selected saved activity for exports
   if (!id && bike.dev && !activity && !$('indoorRideSetupDialog').open && !resumeIndoorPreparationPending()) {

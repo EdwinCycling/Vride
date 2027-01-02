@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectLandingRides,sameLandingRide,rideDaysAgo,landingRideMetrics,landingRidesMarkup} from '../assets/landing-last-rides.mjs';
+import {selectLandingRides,sameLandingRide,rideDaysAgo,landingRideMetrics,landingRidesMarkup,latestLandingRide} from '../assets/landing-last-rides.mjs';
 import {createDurableRideArchive} from '../firebase/durable-ride-archive.mjs';
 
 const native=(n,date)=>({id:'ride-'+String(n).padStart(13,'0'),startedAt:date,routeName:'Albulapas',distanceMeters:12000,durationSeconds:1800});
@@ -37,4 +37,14 @@ test('latest archive summary skips uncommitted migrations and checks ownership',
  const archive=createDurableRideArchive({db:{},sdk,owner:'u',getOwner:()=>owner});
  assert.equal((await archive.latestRide()).id,'strava-export-2');assert.equal(queries,2);
  owner='other';await assert.rejects(archive.latestRide(),/Account changed/);
+});
+
+test('landing shows only the most recent ride across sources and handles empty and translated states',()=>{
+ const v=native(1,'2027-01-01T10:00:00Z'),s=strava(42,'2027-01-02T10:00:00Z');
+ assert.deepEqual(latestLandingRide({vride:v,strava:s}),{ride:s,source:'strava'});
+ const html=landingRidesMarkup({vride:v,strava:s},{language:'de',now:new Date('2027-01-03T12:00:00Z')});
+ assert.match(html,/data-last-ride="strava"/);assert.doesNotMatch(html,/data-last-ride="vride"/);assert.match(html,/Distanz/);
+ assert.deepEqual(latestLandingRide({vride:v,strava:{...s,startedAt:v.startedAt}}),{ride:v,source:'vride'});
+ assert.equal(latestLandingRide({vride:null,strava:null}),null);
+ assert.match(landingRidesMarkup({vride:null,strava:null},{language:'nl'}),/Geen opgeslagen rit/);
 });

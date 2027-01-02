@@ -296,6 +296,24 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,estimateSta
  function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;host.setAttribute('aria-busy','false');}}
  dialog.addEventListener('close',closePreview);
  function filters(){return Object.fromEntries(new FormData(form));}
+ // Hidden input values also become their reset defaults when assigned.
+ function resetFilters(view=''){
+  form.reset();
+  form.elements.collection.value='';
+  form.elements.trialCategory.value='';
+  form.elements.view.value=view;
+ }
+ function selectView(view){
+  const previous=form.elements.view.value;
+  if(view!==previous){
+   if(view==='time-trial'){
+    // Collections are hidden in the time-trial tab.
+    form.elements.collection.value='';
+   }
+   form.elements.trialCategory.value='';
+   form.elements.view.value=view;
+  }
+ }
  function render({keepPage=false}={}){
   if(!keepPage)visible=PAGE_SIZE;
   const f=filters(), trialMode=f.view==='time-trial', candidates=filterLibraryRoutes(selectable,{...f,collection:''});
@@ -399,7 +417,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,estimateSta
  dialog.addEventListener('close',()=>showLoadNotice(null));
  async function open(preferred=null,{restore=null,view=null}={}) {
   closePreview();chosen=preferred||chosen; current=null; climb=null; deck.hidden=false; detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';
-  if(view){form.reset();form.elements.view.value=view;el('[data-rl-sort]').value='';}
+  if(view)selectView(view==='all'?'':view);
   if(!dialog.open)dialog.showModal();
   browse.scrollTop=0;
   const sequence=++loadSequence;
@@ -534,9 +552,8 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,estimateSta
    form.elements.trialCategory.value=button.dataset.rlTrialCategory;render();return;
   }
   if(button.dataset.rlView){
-   const next=button.dataset.rlView==='all'?'':button.dataset.rlView,previous=form.elements.view.value;
-   if(next!==previous&&(next==='time-trial'||previous==='time-trial')){form.reset();el('[data-rl-sort]').value='';}
-   form.elements.view.value=next;form.elements.trialCategory.value='';render();return;
+   const next=button.dataset.rlView==='all'?'':button.dataset.rlView;
+   selectView(next);render();return;
   }
   if(button.dataset.rlRoute){prevTop=browse.scrollTop;previousCard=button.dataset.rlRoute;climb=null;showDetail(previousCard);return;}
   if(button.dataset.rlPreview){
@@ -558,7 +575,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,estimateSta
   }
   switch(button.dataset.rlAction){
    case 'back':showResults();break;
-   case 'reset':{const trialMode=form.elements.view.value==='time-trial';form.reset();if(trialMode)form.elements.view.value='time-trial';render();form.elements.q.focus();break;}
+   case 'reset':{const view=form.elements.view.value==='time-trial'?'time-trial':'';resetFilters(view);render();form.elements.q.focus();break;}
    case 'close':dialog.close();break;
    case 'map':if(!allowWorldMap)break;dialog.close();await onMap?.((current?activeQuickRoute(current).id:null)??chosen);break;
    case 'gpx':dialog.close();await onGpx?.();break;
