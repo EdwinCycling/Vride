@@ -1,5 +1,5 @@
 import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=12';
-import {createPlacementStream} from './placement-stream.mjs?v=7';
+import {createPlacementStream} from './placement-stream.mjs?v=8';
 import {mountHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';

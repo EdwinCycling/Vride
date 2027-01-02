@@ -1,7 +1,7 @@
 import {T,V,iron,ivory,brass,ash,roof,wood,pi} from './workshop.mjs';
 import {dryStonePhase,dryStoneSurfaceAt} from '../dry-stone-material.mjs';
 const palette=[0x938a76,0xb0a792,0x897f6b,0xb6b29f,0x807d70,0xa19886];
-export function wallPath(b,points,high=false,{dryStone=false,seed=0}={}){
+export function wallPath(b,points,high=false,{dryStone=false,dryStoneProfile="standard",seed=0}={}){
  const {r,put,box,rock,far}=b,scan=far&&dryStone,phase=scan?dryStonePhase(seed):null;
  if(points.length<2||points.some(p=>p.length!==3||!p.every(Number.isFinite)))throw Error('Wall samples');
  const path=points.map(p=>V(...p)),dist=[0],sides=[];
@@ -59,7 +59,7 @@ export function wallPath(b,points,high=false,{dryStone=false,seed=0}={}){
      }
      cube.computeVertexNormals();
      const originalColor=core?0x4c4941:palette[Math.floor(r()*6)];
-     put(cube,scan?0xffffff:originalColor,[0,0,0],[1,1,1],undefined,scan?'dry-stone-scan':'plain');
+     put(cube,scan?0xffffff:originalColor,[0,0,0],[1,1,1],undefined,scan?(dryStoneProfile==='shade-v1'?'dry-stone-scan-shade':'dry-stone-scan'):'plain');
      if(!far&&core&&r()<.38){
        const p=lo.clone().lerp(hi,.47).addScaledVector(ln,d*.54);
        rock(r()<.5?0x74713c:0x9e9c69,p.x,p.y+y+.08,p.z,.103,.057,.086);

@@ -122,10 +122,10 @@ export function createHerriot({dryStoneMaps=null}={}){
    };
    return item;
  }
- function wall(points,{seed=0,high=false,lod='near',dryStone=false}={}){
+ function wall(points,{seed=0,high=false,lod='near',dryStone=false,dryStoneProfile='standard'}={}){
    if(closed)throw Error('Disposed');
    const root=new T.Group(),b=tools.build(root,random(seed),lod==='far');
-   const scan=dryStone===true&&lod==='far'&&!!dryStoneMaps;wallPath(b,points,high,{dryStone:scan,seed});b.finish();if(scan)root.userData.dryStoneScan=true;
+   const scan=dryStone===true&&lod==='far'&&!!dryStoneMaps;wallPath(b,points,high,{dryStone:scan,dryStoneProfile,seed});b.finish();if(scan)root.userData.dryStoneScan=true;
    root.userData.release=()=>root.children.forEach(o=>tools.release(o.geometry));
    return root;
  }

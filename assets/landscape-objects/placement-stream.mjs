@@ -4,7 +4,7 @@ import {createRouteLife} from './route-life.mjs';
 import {ObjectIndex,stableHash,tagPlacement} from './placement-engine.mjs';
 import {createPlacedWildlife} from './placement-wildlife.mjs';
 import {createStaticPlacementBatches} from './placement-batches.mjs';
-import {createScopedDryStoneKit} from './dry-stone-material.mjs';
+import {createScopedDryStoneKit,dryStoneProfileForOwner} from './dry-stone-material.mjs';
 
 // Keep props in place, use the same actor seed and count at both distances, and
 // avoid LOD churn at the boundary while the rider/camera moves.
@@ -36,9 +36,9 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere();
   const batches=createStaticPlacementBatches(T,scene);
-  const herriotAbort=new AbortController();let disposed=false,serial=0,batchDirty=false,batchDisabled=false,herriotPromise=null,herriotKit=null,approvedDryStoneOwner=null;
+  const herriotAbort=new AbortController();let disposed=false,serial=0,batchDirty=false,batchDisabled=false,herriotPromise=null,herriotKit=null,approvedDryStoneOwners=new Set();
   async function getHerriot(){
-    herriotPromise??=import('./herriot/index.mjs').then(async({createHerriot})=>{const {kit,owner}=await createScopedDryStoneKit({T,items,routeId,createHerriot,signal:herriotAbort.signal,onFailure:e=>console.warn('Dry stone wall retains original material',e)});herriotKit=kit;approvedDryStoneOwner=owner;return kit;});
+    herriotPromise??=import('./herriot/index.mjs').then(async({createHerriot})=>{const {kit,owners}=await createScopedDryStoneKit({T,items,routeId,createHerriot,signal:herriotAbort.signal,onFailure:e=>console.warn('Dry stone wall retains original material',e)});herriotKit=kit;approvedDryStoneOwners=new Set(owners);return kit;});
     return herriotPromise;
   }
   const modelDetail=(p,position,detail,d,previous=false)=>p.kind==='herriot-wall'?herriotWallNear(p,position,detail,previous):p.kind.startsWith('herriot')?detail>=55&&d<=(p.near??55)+(previous?8:0):placementActorDetail(p.kind,detail,d,previous);
@@ -60,7 +60,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
         add(model);root.userData.update=t=>model.userData.update(t,0,herriotPassivePose(p.assetId));
       }else if(p.kind==='herriot-wall'){
         const kit=await getHerriot(),points=p.points.map(([x,y,z])=>[x-p.x,y-p.y,z-p.z]);
-        const wall=kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far',dryStone:p===approvedDryStoneOwner});add(wall);if(wall.userData.dryStoneScan)root.userData.dryStoneWallScan=true;
+        const wall=kit.wall(points,{seed:p.animationSeed,high:p.high===true,lod:detail>=55?'near':'far',dryStone:approvedDryStoneOwners.has(p),dryStoneProfile:approvedDryStoneOwners.has(p)?dryStoneProfileForOwner(p):undefined});add(wall);if(wall.userData.dryStoneScan)root.userData.dryStoneWallScan=true;
       }else if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
       else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
@@ -192,5 +192,5 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
     const id=rareWallIndex,a=active.get(id);
     return a?.root?{item:items[id],object:a.root,detailed:a.detailed}:null;
   },prewarmHerriotWall,releaseHerriotPrewarm,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
-    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats(),...(approvedDryStoneOwner?{dryStoneWall:[...active.entries()].filter(([id,a])=>items[id]===approvedDryStoneOwner&&a.root).map(([id,a])=>({id:items[id].objectId,visible:a.root.visible,detailed:a.detailed,scanned:a.root.userData.dryStoneWallScan===true}))}:{})})};
+    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats(),...(approvedDryStoneOwners.size?{dryStoneWall:[...active.entries()].filter(([id,a])=>approvedDryStoneOwners.has(items[id])&&a.root).map(([id,a])=>({id:items[id].objectId,visible:a.root.visible,detailed:a.detailed,scanned:a.root.userData.dryStoneWallScan===true}))}:{})})};
 }
