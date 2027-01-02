@@ -126,8 +126,11 @@ export function limburgCatalogue(matrix,descents,streets=[],{publicRelease=false
   return rows;
 }
 
+export const MIN_LIMBURG_PICKER_DISTANCE_METERS=10000;
+export function selectLimburgCatalogueRows(rows){return rows.filter(r=>Number.isFinite(r.distanceMeters)&&r.distanceMeters>=MIN_LIMBURG_PICKER_DISTANCE_METERS);}
+
 export async function loadMatrixCatalogue(){
  const read=async p=>{const r=await fetch(new URL(p,import.meta.url));if(!r.ok)throw Error(p);return r.json();};
  const [m,d,scene]=await Promise.all([read("./matrix.json"),read("./descents.json"),read("./scene/manifest.json")]);
- return limburgCatalogue(m,d,scene.streets);
+ return selectLimburgCatalogueRows(limburgCatalogue(m,d,scene.streets));
 }

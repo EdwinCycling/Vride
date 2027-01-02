@@ -91,7 +91,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-circuit-lap-hud.js?v=3':['ride.html','assets/world-lap-plan.mjs'],
     'ride-weather.mjs?v=4':['ride.html'],
     'ride-weather-selection.mjs?v=2':['ride.html'],
-    'route-library.mjs?v=49':['ride.html'],
+    'route-library.mjs?v=50':['ride.html'],
     'route-eta.mjs?v=4':['ride.html','assets/catalogue-eta.mjs','assets/route-catalogue-worker.mjs'],
     'catalogue-eta.mjs?v=3':['ride.html','assets/route-eta-worker.mjs'],
     'route-eta-worker.mjs?v=3':['assets/catalogue-eta.mjs'],

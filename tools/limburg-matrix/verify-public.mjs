@@ -48,11 +48,13 @@ for(const r of samples){
  assert.ok(Number.isFinite(eta.estimatedSeconds)&&eta.estimatedSeconds>0&&eta.estimatedSeconds<86400,r.id);
  console.log(r.id,Math.round(r.distanceMeters/10)/100+' km',Math.round(eta.estimatedSeconds/60)+' min');
 }
-console.log('Public package:',allowed.size,'files; 103 entries / 206 directions; dedicated time trials:',rows.filter(isTimeTrialRoute).length);
+console.log('Public package:',allowed.size,'files; 103 physical entries / 206 directions; 32 visible >=10km; dedicated time trials:',rows.filter(isTimeTrialRoute).length);
 // Exercise the actual public route loader using only files in the built package.
 const oldFetch=globalThis.fetch;
 globalThis.fetch=async url=>new Response(await fs.readFile(fileURLToPath(url)));
 try{
+ const {loadMatrixCatalogue}=await import(pathToFileURL(path.join(pub,'catalogue.mjs')));
+ const visible=await loadMatrixCatalogue();assert.equal(visible.length,32);assert.ok(visible.every(r=>r.distanceMeters>=10000&&Number.isFinite(estimateRouteSummary(r,{}).estimatedSeconds)));
  const {loadLimburgRide}=await import(pathToFileURL(path.join(pub,'ride-route.mjs')));
  for(const id of ['limburgs-mooiste','limburgs-mooiste-reverse','agr-etappe-3','agr-klim-41-reverse']){
   const r=await loadLimburgRide(id);assert.ok(r.stations.lengthM>0&&!r.loop);

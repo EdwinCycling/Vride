@@ -269,7 +269,7 @@ function chart(route,climbIndex){
  return '<svg class="rl-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Hoogteprofiel over '+escape(routeDistanceLabel(route.distanceMeters))+'"><g class="rl-gridlines">'+grid+'</g>'+bands+'<polygon points="52,150 '+chain+' 786,150" fill="#709b673f"/><g stroke-width="3" stroke-linecap="round">'+color+'</g><g class="rl-gridlines">'+ticks+'</g></svg><div class="rl-chart-key"><span>● Afdaling</span><span>● Vlak</span><span>● 2–5%</span><span>● 5–8%</span><span>● 8%+</span><small>Helling gemeten over ca. 100 m</small></div>';
 }
 const metrics=r=>[[r.durationPerLap?'Afstand per ronde':'Afstand',Number.isFinite(r.distanceMeters)?routeDistanceLabel(r.distanceMeters):'—'],r.direction==='down'?['Daalmeters',Number.isFinite(r.descentMeters)?'−'+number(r.descentMeters)+' m':'—']:[r.durationPerLap?'Klimmeters per ronde':'Klimmeters',Number.isFinite(r.ascentMeters)?'+'+number(r.ascentMeters)+' m':'—'],[r.durationPerLap?'Duur per ronde':'Duurinschatting',duration(r)],['Steilste stijging',Number.isFinite(r.maxGrade)?number(r.maxGrade,1)+'%':'—']];
-export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogueIncomplete,getQuickRideDefaults,renderRouteMap,onMap,allowWorldMap=false,onGpx,onCreateTimeTrial,getTimeTrialRecords,getTimeTrialAttempts,onSelect,onSettings,onStart}){
+export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,estimateStandaloneRows=async rows=>rows,isCatalogueIncomplete,getQuickRideDefaults,renderRouteMap,onMap,allowWorldMap=false,onGpx,onCreateTimeTrial,getTimeTrialRecords,getTimeTrialAttempts,onSelect,onSettings,onStart}){
  if(!dialog)throw new TypeError('Routebibliotheek vereist een dialog.');
  if(dialog.parentElement!==document.body)document.body.append(dialog);
  dialog.classList.add('route-library');
@@ -405,9 +405,9 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   try {
    // Yield once so the loading state can paint even when animation frames are suspended.
    await new Promise(resolve=>setTimeout(resolve,0));
-   localLimburgCatalogue??=import('./limburg-matrix/catalogue.mjs').then(m=>m.loadMatrixCatalogue())
+   localLimburgCatalogue??=import('./limburg-matrix/catalogue.mjs?v=1').then(m=>m.loadMatrixCatalogue())
     .catch(error=>{localLimburgCatalogue=null;console.warn('Limburg-routes tijdelijk niet beschikbaar',error);return [];});
-   const [items,extraRows]=await Promise.all([(getInitialRoutes??getRoutes)(),localLimburgCatalogue]);
+   const [items,extraRows]=await Promise.all([(getInitialRoutes??getRoutes)(),localLimburgCatalogue.then(rows=>estimateStandaloneRows(rows))]);
    if(sequence!==loadSequence||!dialog.open)return;
    standaloneRows=extraRows;
    updateCatalogue(items);

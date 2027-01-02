@@ -75,3 +75,15 @@ test('standalone catalogue rows deduplicate on repeated UI updates and provide s
 test('all collection fallback icons have a valid SVG path',()=>{
  for(const c of [...ROUTE_COLLECTIONS,{id:'future-collection'}])assert.match(collectionArtwork(c),/<path d="M[^"]+"/);
 });
+
+import {selectLimburgCatalogueRows} from '../../assets/limburg-matrix/catalogue.mjs';
+import {estimateCatalogueRows} from '../../assets/catalogue-eta.mjs';
+test('AGR picker presents only >=10 km, both directions, with personalized ETA via shared calculator',async()=>{
+ const raw=limburgCatalogue(matrix,descents,streets),rows=selectLimburgCatalogueRows(raw);
+ assert.equal(raw.length,206);assert.equal(rows.length,32);assert.ok(rows.every(r=>r.distanceMeters>=10000));
+ assert.ok(rows.every(r=>rows.some(x=>x.id===(r.id.endsWith('-reverse')?r.id.slice(0,-8):r.id+'-reverse'))));
+ const estimated=await estimateCatalogueRows(rows,{targetPowerW:180,riderMassKg:75},{WorkerClass:null});
+ assert.ok(estimated.every(r=>Number.isFinite(r.estimatedSeconds)&&r.estimatedSeconds>0));
+ const ride=fs.readFileSync(new URL('../../ride.html',import.meta.url),'utf8'),library=fs.readFileSync(new URL('../../assets/route-library.mjs',import.meta.url),'utf8');
+ assert.match(ride,/estimateStandaloneRows:estimatedLibraryRows/);assert.match(library,/localLimburgCatalogue\.then\(rows=>estimateStandaloneRows\(rows\)\)/);
+});
