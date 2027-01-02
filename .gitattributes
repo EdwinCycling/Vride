@@ -126,3 +126,9 @@ assets/landscape-objects/train-cab.mjs -text whitespace=-trailing-space,-cr-at-e
 assets/landscape-objects/water-surfaces.mjs -text whitespace=-trailing-space,-cr-at-eol
 assets/landscape-objects/manifest.json -text whitespace=-trailing-space,-cr-at-eol
 assets/landscape-objects/models/*.glb -text
+
+# Siena source catalogue is SHA-256 verified.
+assets/siena-native-extensions/catalogue.json -text whitespace=-trailing-space,-cr-at-eol
+assets/beta-route-packages/siena/** -text whitespace=-trailing-space,-cr-at-eol
+assets/beta-route-packages/siena-chianti/** -text whitespace=-trailing-space,-cr-at-eol
+assets/beta-route-packages/siena-monte/** -text whitespace=-trailing-space,-cr-at-eol

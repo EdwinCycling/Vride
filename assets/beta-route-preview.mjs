@@ -1,7 +1,9 @@
 import {catalogueKindOf} from './route-landscape-rating.mjs';
+import {SIENA_DEMO_RELEASE_ENABLED,SIENA_DEMO_PACKAGE,SIENA_DEMO_ROUTE,SIENA_CHIANTI_DEMO_RELEASE_ENABLED,SIENA_CHIANTI_DEMO_PACKAGE,SIENA_CHIANTI_DEMO_ROUTE,SIENA_MONTE_DEMO_RELEASE_ENABLED,SIENA_MONTE_DEMO_PACKAGE,SIENA_MONTE_DEMO_ROUTE} from './siena-demo-release.mjs';
 // Named route previews use independently attributed public source packages.
 // This is intentionally separate from routes that may drive a trainer or save an activity.
 export const BETA_PACKAGES=Object.freeze(['coast','sellaronda','france']);
+const KNOWN_PACKAGES=[...BETA_PACKAGES,SIENA_DEMO_PACKAGE,SIENA_CHIANTI_DEMO_PACKAGE,SIENA_MONTE_DEMO_PACKAGE];
 const MAX_MANIFEST=2*1024*1024,MAX_WINDOW=8*1024*1024,MAX_POINTS=80000;
 const idPattern=/^[a-z0-9][a-z0-9-]{0,80}$/;
 const assetPattern=/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:json|f32|bin|webp|jpg|jpeg|png|glb|gz)$/i;
@@ -21,7 +23,7 @@ function parsePreview(x){
  return {...x,assets};
 }
 export function validateBetaPackage(value,packageId){
- if(!BETA_PACKAGES.includes(packageId)||!value||value.schema!=='vride.route-beta-preview.v1'||value.packageId!==packageId)fail('onbekend pakket');
+ if(!KNOWN_PACKAGES.includes(packageId)||!value||value.schema!=='vride.route-beta-preview.v1'||value.packageId!==packageId)fail('onbekend pakket');
  if(!['trainer','saveRide','worldConnection','fullRoute'].every(k=>value.gates?.[k]===false))fail('previewpakket mag geen rit of trainer vrijgeven');
  if(!Array.isArray(value.routes)||!value.routes.length||value.routes.length>60||!Array.isArray(value.previews)||value.previews.length>60)fail('ongeldige routecollectie');
  const sources=Array.isArray(value.sources)?value.sources:[];
@@ -40,12 +42,15 @@ export function validateBetaPackage(value,packageId){
   if(!Array.isArray(r.previewIds)||new Set(r.previewIds).size!==r.previewIds.length||r.previewIds.some(id=>!byId.has(id)||!['both',r.direction].includes(byId.get(id).direction)))fail('ongeldige previewverwijzing');
   // Preview windows can be on package canonical station; no arithmetic or join is invented.
   const betaPreviews=r.previewIds.map(id=>byId.get(id));
+  const sienaDemo=(packageId===SIENA_DEMO_PACKAGE&&r.id===SIENA_DEMO_ROUTE||packageId===SIENA_CHIANTI_DEMO_PACKAGE&&r.id===SIENA_CHIANTI_DEMO_ROUTE||packageId===SIENA_MONTE_DEMO_PACKAGE&&r.id===SIENA_MONTE_DEMO_ROUTE)&&r.betaRideDemo===true&&r.direction==='forward'&&positive(r.ascentMeters)&&positive(r.maxGrade);
+  if(sienaDemo&&(!Array.isArray(r.profile)||r.profile.length<2||r.profile.length>900||r.profile.some(p=>![p.distance,p.elevation,p.grade].every(Number.isFinite))||Math.abs(r.profile.at(-1).distance-r.distanceMeters)>.1))fail('ongeldig Siena hoogteprofiel');
+  if([SIENA_DEMO_PACKAGE,SIENA_CHIANTI_DEMO_PACKAGE,SIENA_MONTE_DEMO_PACKAGE].includes(packageId)&&!sienaDemo)fail('ongeldige Siena-demorit');
   return {...r,originKey:'beta-preview',availability:'beta-preview',startable:false,
    type:r.kind==='segment'?(r.climbDirection==='up'||r.climbDirection==='down'?'climb':'segment'):r.kind==='combination'?'collection':'standalone',
    terrain:['flat','hills','mountain'].includes(r.terrain)?r.terrain:r.region.includes('Alpen')||r.region.includes('Dolomieten')?'mountain':undefined,
    direction:r.climbDirection==='up'||r.climbDirection==='down'?r.climbDirection:undefined,
    betaDirection:r.direction,betaKind:r.kind,betaPackage:packageId,betaPreviews,betaSources:sources,betaSourceOffer:sourceOfferArtifact?.url??null,
-   surface:'road',source:'Open brondata · beta',estimatedSeconds:null,ascentMeters:null,maxGrade:null,profile:[],climbs:[],
+   surface:'road',betaRideDemo:sienaDemo,source:'Open brondata · beta',estimatedSeconds:null,ascentMeters:sienaDemo?r.ascentMeters:null,maxGrade:sienaDemo?r.maxGrade:null,profile:sienaDemo?r.profile:[],climbs:[],
    description:text(r.description,1500)?r.description:'Volledige kaart op bronbasis. Bekijk beschikbare 3D-delen; geen trainingsrit zolang de route nog in aanleg is.'};
  });
  if(new Set(routes.map(r=>r.id)).size!==routes.length)fail('dubbele routekaart');
@@ -59,8 +64,9 @@ async function boundedBody(response,limit){
  finally{reader.releaseLock();}
  const bytes=new Uint8Array(total);let at=0;for(const value of chunks){bytes.set(value,at);at+=value.byteLength;}return bytes.buffer;
 }
-export async function loadBetaRouteRows({fetcher=globalThis.fetch}={}){
- const bundles=await Promise.all(BETA_PACKAGES.map(async id=>{
+export async function loadBetaRouteRows({fetcher=globalThis.fetch,includeSienaCandidate=false}={}){
+ const packages=includeSienaCandidate?KNOWN_PACKAGES:[...BETA_PACKAGES,...(SIENA_DEMO_RELEASE_ENABLED?[SIENA_DEMO_PACKAGE]:[]),...(SIENA_CHIANTI_DEMO_RELEASE_ENABLED?[SIENA_CHIANTI_DEMO_PACKAGE]:[]),...(SIENA_MONTE_DEMO_RELEASE_ENABLED?[SIENA_MONTE_DEMO_PACKAGE]:[])];
+ const bundles=await Promise.all(packages.map(async id=>{
   try{const response=await fetcher(new URL('./beta-route-packages/'+id+'/manifest.json',import.meta.url),{credentials:'same-origin',cache:'no-cache'});if(!response.ok)return [];
    const content=await boundedBody(response,MAX_MANIFEST);return validateBetaPackage(JSON.parse(new TextDecoder().decode(content)),id).routes;
   }catch{return [];}
@@ -93,13 +99,13 @@ export function betaRouteGroups(rows){
  return [{key:'simulated',label:'Volledige virtuele routes',rows:simulated},{key:'virtual-combos',label:'Combinaties',rows:simCombos},{key:'virtual-climbs',label:'Afzonderlijke klimmen',rows:simClimbs},{key:'virtual-descents',label:'Afdalingen',rows:simDescents},{key:'virtual-points',label:'Trajecten van A naar B',rows:simPoints},{key:'points',label:'Trajecten van A naar B · getimed',rows:points},{key:'recommended',label:'Aanbevolen · volledige routes',rows:recommended},{key:'full',label:'Andere volledige bronroutes',rows:full},{key:'ordinary',label:'Vrij rijden en losse ritten',rows:ordinary},{key:'segments',label:'Klimmen en trajecten',rows:segments},{key:'combinations',label:'Combinatieroutes',rows:combinations},{key:'trials',label:'Tijdritten',rows:trials}].filter(g=>g.rows.length);
 }
 
-const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs?v=3')};
+const VIEWERS={coast:()=>import('./beta-route-packages/coast/viewer.mjs'),sellaronda:()=>import('./beta-route-packages/sellaronda/viewer.mjs'),france:()=>import('./beta-route-packages/france/viewer.mjs?v=3'),siena:()=>import('./beta-route-packages/siena/viewer.mjs'),'siena-chianti':()=>import('./beta-route-packages/siena-chianti/viewer.mjs'),'siena-monte':()=>import('./beta-route-packages/siena-monte/viewer.mjs')};
 async function verifyBytes(body,descriptor,crypto=globalThis.crypto){
  if(body.byteLength!==descriptor.byteLength)fail('onjuiste bestandsgrootte');
  const digest=await crypto.subtle.digest('SHA-256',body);const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==descriptor.sha256)fail('bronbestand beschadigd');return new Uint8Array(body);
 }
 export async function mountBetaPreview({host,route,previewId,onExit,signal,fetcher=globalThis.fetch,crypto=globalThis.crypto,viewers=VIEWERS}){
- if(!host||route?.originKey!=='beta-preview'||route.startable!==false||!BETA_PACKAGES.includes(route.betaPackage)||!['forward','reverse'].includes(route.betaDirection))fail('geen previewroute');
+ if(!host||route?.originKey!=='beta-preview'||route.startable!==false||!KNOWN_PACKAGES.includes(route.betaPackage)||!['forward','reverse'].includes(route.betaDirection))fail('geen previewroute');
  const preview=route.betaPreviews?.find(p=>p.id===previewId&&['both',route.betaDirection].includes(p.direction));if(!preview)fail('preview bestaat niet');
  const descriptor=parsePreview(preview),assets=[];
  for(const item of descriptor.assets){if(signal?.aborted)throw new DOMException('Aborted','AbortError');const response=await fetcher(new URL('./beta-route-packages/'+route.betaPackage+'/'+item.url,import.meta.url),{credentials:'same-origin',signal});if(!response.ok)fail('bestand ontbreekt');assets.push({...item,verifiedBytes:await verifyBytes(await boundedBody(response,item.byteLength),item,crypto)});}

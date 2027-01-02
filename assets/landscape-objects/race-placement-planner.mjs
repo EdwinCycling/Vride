@@ -79,7 +79,8 @@ function roadside(kind,frame,side,offsets,env,options,turn=false){
 
 // Events are absolute ridden stations from the existing route/lap/climb/sprint
 // timing model. A final finish is supplied explicitly. An open ride has none.
-export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]}) {
+export function planRacePlacement(config){const it=planRacePlacementSteps(config);for(let n=it.next();;n=it.next())if(n.done)return n.value;}
+export function* planRacePlacementSteps({routeId,events=[],frameAt,env,countryCodes=[]}) {
   const items=[],decisions=[],deferredFlags=[];
   // Pienza's authored gravel verge and solid earth shoulders can extend beyond
   // nominal road width. Only its finite finish uses measured wider side
@@ -110,6 +111,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     const {segmentId,...physical}=f;return physical;
   };
   for(const e of ordered){
+    yield;
     const source=frameAt(e.station);if(!source||!Number.isFinite(source.halfWidth))continue;
     if(isHistoricHerriotEdge(source.segmentId)){
       decisions.push({routeId,kind:'historicEvent',event:e.kind,eventId:e.id??e.kind,station:e.station,goalStation:e.station,lap:e.lap??1,segment:source.segmentId,ok:false,reason:'historic race kit unavailable'});
@@ -133,6 +135,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     }
     prepared.push(e);
     for(const marker of raceMarkers({length:e.station,distances:[5000,3000,2000,1000,500,300,200,100]})){
+      yield;
       if(marker.meters===0)continue;
       const s=e.station-marker.meters,f=modernFrameAt(s,e.station);if(!f)continue;
       const m={...meta,station:s,goalStation:e.station,meters:marker.meters};
@@ -154,6 +157,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
   }
   let dogs=false;
   for(const e of prepared){
+    yield;
     // The special jury is one composite reservation, behind its own barrier.
     // It is placed before the regular barrier sections.
     if(e.kind==='finish'&&!dogs){
@@ -166,6 +170,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       }
     }
     if(e.kind==='finish')for(const side of [1,-1])for(const d of [22,38,70]){
+      yield;
       const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
 
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side};
@@ -173,6 +178,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
       log(meta,'grandstand',r);
     }
     for(let d=145;d>=5;d-=2.5)for(const side of [1,-1]){
+      yield;
       const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
       // Frame +X points away from the road for both sides.
 
@@ -191,6 +197,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
     }
     // Temporary shelters sit behind an approved fence, clear of the riding lane.
     for(const d of [105,55])for(const side of [1,-1]){
+      yield;
       const s=e.station-d,f=modernFrameAt(s,e.station);if(!f)continue;
       const barrier=items.find(p=>p.kind==='barrier'&&p.goalStation===e.station&&p.side===side&&Math.abs(p.station-s)<2);if(!barrier)continue;
       const meta={routeId,event:e.kind,station:s,goalStation:e.station,lap:e.lap??1,side,label:'vRide',fenced:true};
@@ -206,6 +213,7 @@ export function planRacePlacement({routeId,events=[],frameAt,env,countryCodes=[]
   // Retry flags only after all existing barrier, shelter and other event
   // reservations have been made. A wider flag may not displace any approved item.
   for(const {f,side,meta,q,offsets} of deferredFlags){
+    yield;
     const r=roadside('feather',f,side,offsets,env,{sight:approach(frameAt,meta.station),meta:{...meta,phase:(meta.station%23)/4}});
     log(meta,'feather',r.ok?r:q);
   }

@@ -360,6 +360,39 @@ export function createRaceKit(T,atlas=null){
     stand.userData.update=t=>tiers.forEach(g=>g.userData.update?.(t));
     return stand;
   }
+  // Cloth supporter banner on two stakes, parallel to the roadside.
+  function supporterBanner({text='FORZA MATHIEU',color='#176b47',ink='#ffffff'}={}){
+    const cloth=new T.PlaneGeometry(2.4,.84,16,5);shapes.add(cloth);
+    const positions=cloth.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i),y=positions.getY(i);
+      positions.setZ(i,.035*Math.sin((x+1.2)*Math.PI*2/1.2)*(1-(y/.42)**2));
+    }
+    positions.needsUpdate=true;cloth.computeVertexNormals();
+    return build('Supporter banner '+text,(block,rod,put)=>{
+      for(const z of [-1.25,1.25]){
+        rod([0,0,z],[0,2.03,z],.035);block(black,[0,.04,z],[.28,.08,.28]);
+        for(const y of [.91,1.75])rod([0,y,z],[0,y,z*.95],.015,black);
+      }
+      for(const face of [-1,1])put(cloth,print({text,color,ink},'board',2.4/.84),
+        [face*.012,1.33,0],[1,1,1],[0,face*Math.PI/2,0]);
+    });
+  }
+  // A small hanging supporter sign, separate from official distance markers.
+  function supporterSign({text='VAN DER POEL',color='#176b47',ink='#ffffff'}={}){
+    const wood='#765137';
+    return build('Supporter sign '+text,(block,rod,put)=>{
+      for(const z of [-1.25,1.25]){
+        block(wood,[0,1.05,z],[.12,2.1,.12]);
+        block(black,[0,.04,z],[.28,.08,.28]);
+      }
+      block(wood,[0,2.12,0],[.13,.14,2.7]);
+      for(const z of [-.88,.88])rod([0,2.08,z],[0,1.82,z],.018,black);
+      block(wood,[0,1.43,0],[.10,.88,2.18]);
+      for(const face of [-1,1])put(plane,print({text,color,ink},'board',2.08/.76),
+        [face*.058,1.43,0],[2.08,.76,1],[0,face*Math.PI/2,0]);
+    });
+  }
   let closed=false;
   function dispose(){
     closed=true;
@@ -381,5 +414,5 @@ export function createRaceKit(T,atlas=null){
     for(const g of unique){g.dispose();shapes.delete(g);}
     group.removeFromParent();
   }
-  return {arch,row,crowd,crowdLite,inflatableCanopy,inflatable,feather,distanceBoard,climbBoard,grandstand,release,dispose};
+  return {arch,row,crowd,crowdLite,inflatableCanopy,inflatable,feather,distanceBoard,supporterBanner,supporterSign,climbBoard,grandstand,release,dispose};
 }

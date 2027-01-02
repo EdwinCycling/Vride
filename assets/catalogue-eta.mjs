@@ -2,7 +2,7 @@
 import {estimateRideEta} from './route-eta.mjs?v=4';
 export function estimateRouteSummary(route,rider){
  const {estimatedSeconds,estimateQuality,estimateBasis}=estimateRideEta({
-  profile:route.profile,distanceMeters:route.distanceMeters,surface:route.surface,
+  profile:route.etaProfile??route.profile,distanceMeters:route.distanceMeters,surface:route.surface,
   direction:1,laps:1,routeType:route.routeType,routeId:route.id,recordKey:route.etaRecordKey??route.recordKey,courseRevision:route.etaCourseRevision??route.courseRevision,routeAscentMeters:route.ascentMeters,...rider
  });
  return {estimatedSeconds,estimateQuality,estimateBasis:estimateBasis??'unknown'};
@@ -19,12 +19,12 @@ export async function estimateCatalogueRows(rows,rider,{WorkerClass=globalThis.W
  let worker=null;
  try{
   if(typeof WorkerClass!=='function')throw Error('Geen ETA-worker');
-  worker=new WorkerClass(new URL('./route-eta-worker.mjs?v=3',import.meta.url),{type:'module'});
+  worker=new WorkerClass(new URL('./route-eta-worker.mjs?v=4',import.meta.url),{type:'module'});
   const request=batch=>new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>reject(Error('ETA-berekening duurde te lang')),25000);
    worker.onmessage=({data})=>{clearTimeout(timer);data?.error?reject(Error(data.error)):resolve(data.summaries);};
    worker.onerror=()=>{clearTimeout(timer);reject(Error('ETA-worker niet beschikbaar'));};
-   try{worker.postMessage({routes:batch.map(({route:r})=>({profile:r.profile,distanceMeters:r.distanceMeters,surface:r.surface,routeType:r.routeType,id:r.id,recordKey:r.etaRecordKey??r.recordKey,courseRevision:r.etaCourseRevision??r.courseRevision,ascentMeters:r.ascentMeters})),rider});}
+   try{worker.postMessage({routes:batch.map(({route:r})=>({profile:r.etaProfile??r.profile,distanceMeters:r.distanceMeters,surface:r.surface,routeType:r.routeType,id:r.id,recordKey:r.etaRecordKey??r.recordKey,courseRevision:r.etaCourseRevision??r.courseRevision,ascentMeters:r.ascentMeters})),rider});}
    catch(error){clearTimeout(timer);reject(error);}
   });
   for(let i=0;i<jobs.length;i+=12){

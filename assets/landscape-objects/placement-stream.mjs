@@ -15,6 +15,9 @@ export const herriotPassivePose=id=>typeof id==='string'&&/\.(flock|sheep|swaled
 export function placementActorDetail(kind,detail,distance,previous=false){
   return actorKinds.has(kind)&&detail>=55&&distance<=(previous?75:55);
 }
+// Presentation budget for an explicitly dense native race zone. Preserve all
+// barriers and seeded spectators; prioritize actual visible nearest full rigs.
+export function selectDenseRaceStudio(candidates,cap=10){return new Set(candidates.filter(p=>Number.isFinite(p.distance)&&p.distance<=(p.previous?75:55)&&p.visible!==false).sort((a,b)=>(a.distance-(a.previous?1.5:0))-(b.distance-(b.previous?1.5:0))||a.id-b.id).slice(0,cap).map(p=>p.id));}
 
 // A long wall can start close to the rider even while its midpoint is far.
 // Compare against the actual 2D swept segments, never inflate every wall's LOD.
@@ -30,7 +33,7 @@ export function herriotWallNear(p,position,detail,previous=false){
   return false;
 }
 // Only nearby groups are constructed. Plans and seeds survive unloading.
-export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null}={}) {
+export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null,denseRaceBudget=false}={}) {
   const index=new ObjectIndex(96),active=new Map();
   items.forEach((p,i)=>index.reserve({...p,id:i}));
   const race=createRaceKit(T),village=createVillageKit(T),life=createRouteLife(T),wildlife=createPlacedWildlife(T);
@@ -64,6 +67,8 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
       }else if(p.kind==='inflatable')add(race.inflatable({width:p.roadWidth,text:p.label,brand:'vRide'}));
       else if(p.kind==='arch')add(race.arch({width:p.roadWidth,text:p.label,brand:'vRide',pennant:p.label==='1 KM'}));
       else if(p.kind==='distanceBoard')add(staticPart(race.distanceBoard({meters:p.meters||1,label:p.label||null})));
+      else if(p.kind==='supporterBanner')add(staticPart(race.supporterBanner(p.brand)));
+      else if(p.kind==='supporterSign')add(staticPart(race.supporterSign(p.brand)));
       else if(p.kind==='climbBoard'){
         const distance=p.climbLength>=1000?(p.climbLength/1000).toFixed(1).replace('.',',')+' km':p.climbLength+' m';
         const grade=Number.isFinite(p.climbAscent)?' · '+(100*p.climbAscent/p.climbLength).toFixed(1).replace('.',',')+'%':'';
@@ -75,7 +80,7 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
         add(staticPart(race.row({count:1,brands:stableHash(p.routeId+':'+p.station)%3?[neutral]:[]})),-1.05);
         const seed=p.objectId+'-'+p.animationSeed;
         const options={count:2,seed};
-        const fans=detail>=55?await race.crowd(options).catch(()=>race.crowdLite(options)):race.crowdLite(options);add(fans.name==='Spectators low detail'?staticPart(fans):fans,-1.05);
+        const fans=detail>=55?await race.crowd(options).catch(()=>race.crowdLite(options)):race.crowdLite(options);root.userData.spectatorCount=2;root.userData.spectatorPresentation=fans.name==='Spectators low detail'?'lite':'studio';add(fans.name==='Spectators low detail'?staticPart(fans):fans,-1.05);
       }else if(p.kind==='grandstand')add(await race.grandstand({brands:[neutral],text:'vRide',seed:p.objectId,fans:true,detail}),-2.5);
       else if(p.kind==='briefing'){
         add(staticPart(race.row({count:1,brands:[]})),-1.55);
@@ -113,13 +118,18 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
       sphere.center.set(p.x,p.y+(p.height??2)/2,p.z);sphere.radius=Math.hypot(p.width??2,p.depth??2,p.height??2)/2;
       return frustum.intersectsSphere(sphere);
     };
-    let budget=3;
+    let budget=3,studioBuilds=Infinity;
+    const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0})
+      .sort((a,b)=>(a.x-position.x)**2+(a.z-position.z)**2-((b.x-position.x)**2+(b.z-position.z)**2));
+    const denseCandidates=denseRaceBudget&&detail>=55?nearby.filter(e=>items[e.id].kind==='barrier'&&visible(items[e.id])&&(items[e.id].passStations??[items[e.id].station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40))).map(e=>({id:e.id,distance:Math.hypot(e.x-position.x,e.z-position.z),previous:!!active.get(e.id)?.detailed})):[];
+    const eligible=denseCandidates.filter(p=>p.distance<=(p.previous?75:55));const studio=eligible.length>10?selectDenseRaceStudio(eligible,10):null;if(studio)studioBuilds=1;
+    const wants=(id,p,d,prior)=>modelDetail(p,position,detail,d,prior)&&(!studio||p.kind!=='barrier'||studio.has(id));
     for(const [id,a] of active){
       const p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);
       const inPass=p.goalStation===undefined||(p.passStations??[p.station]).some(s=>passDistance(progress,s)<Math.max(180,reach+40));
       // The exact staged wall is pinned to its chosen LOD until its perched
       // actor releases ownership. Other walls retain normal LOD hysteresis.
-      const detailed=a.prewarm?a.detailed:modelDetail(p,position,detail,d,a.detailed);a.wantedDetailed=detailed;
+      const detailed=a.prewarm?a.detailed:wants(id,p,d,a.detailed);a.wantedDetailed=detailed;
       if(d>outer||detail<detailFor(p)||!inPass){
         // A single explicitly prewarmed owner remains hidden until its
         // ordinary distance/frustum window. Never build a duplicate wall.
@@ -132,8 +142,8 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
           // explicit prewarm release, even if a long loop leaves and later
           // returns to the ordinary stream window. No duplicate wall.
           a.lastVisible=seconds;animate(a.root,seconds,wind);
-          if(detailed!==a.detailed&&!a.swap&&budget>0){
-            budget--;const swap={detailed};a.swap=swap;
+          if(detailed!==a.detailed&&!a.swap&&budget>0&&(!detailed||p.kind!=='barrier'||studioBuilds>0)){
+            if(detailed&&p.kind==='barrier')studioBuilds--;budget--;const swap={detailed};a.swap=swap;
             void build(p,detailed?85:35).then(root=>{
               if(disposed||a.cancelled||a.swap!==swap||active.get(id)!==a||a.wantedDetailed!==detailed){release(root);return;}
               // Keep the old scene node visible until the replacement has been built.
@@ -143,14 +153,12 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
         }else if(!a.prewarm&&seconds-a.lastVisible>3){a.cancelled=true;release(a.root);active.delete(id);batchDirty=true;}
       }
     }
-    const nearby=index.query({x:position.x,z:position.z,width:reach*2,depth:reach*2,yaw:0})
-      .sort((a,b)=>(a.x-position.x)**2+(a.z-position.z)**2-((b.x-position.x)**2+(b.z-position.z)**2));
     for(const entry of nearby){
       const id=entry.id,p=items[id],d=Math.hypot(p.x-position.x,p.z-position.z);if(active.has(id)||detail<detailFor(p)||d>reach||!visible(p)||
         p.goalStation!==undefined&&!(p.passStations??[p.station]).some(s=>passDistance(progress,s)<=Math.max(180,reach+40)))continue;
       if(!budget--)break;
-      const detailed=modelDetail(p,position,detail,d,false);
-      const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:detailed,lastVisible:seconds};active.set(id,task);
+      const wanted=wants(id,p,d,false),detailed=wanted&&(p.kind!=='barrier'||studioBuilds>0);if(detailed&&p.kind==='barrier')studioBuilds--;
+      const task={id,token:++serial,cancelled:false,root:null,detailed,wantedDetailed:wanted,lastVisible:seconds};active.set(id,task);
       void build(p,detailed?85:35).then(root=>{
         if(disposed||task.cancelled){release(root);return;}
         task.root=root;scene.add(root);batchDirty=true;
@@ -192,5 +200,5 @@ export function createPlacementStream(T,scene,items,{repeatLength=0,routeId=null
     const id=rareWallIndex,a=active.get(id);
     return a?.root?{item:items[id],object:a.root,detailed:a.detailed}:null;
   },prewarmHerriotWall,releaseHerriotPrewarm,occupied:(x,z,r=.8)=>!!index.conflict({x,z,width:2*r,depth:2*r,yaw:0},.2),
-    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats(),...(approvedDryStoneOwners.size?{dryStoneWall:[...active.entries()].filter(([id,a])=>approvedDryStoneOwners.has(items[id])&&a.root).map(([id,a])=>({id:items[id].objectId,visible:a.root.visible,detailed:a.detailed,scanned:a.root.userData.dryStoneWallScan===true}))}:{})})};
+    stats:()=>({planned:items.length,active:active.size,ready:[...active.values()].filter(a=>a.root).length,studio:[...active.values()].filter(a=>a.root&&a.detailed).length,lite:[...active.entries()].filter(([id,a])=>a.root&&!a.detailed&&actorKinds.has(items[id].kind)).length,swaps:[...active.values()].filter(a=>a.swap).length,staticBatches:batches.stats(),...(denseRaceBudget?{denseRace: (()=>{const visible=[...active.entries()].filter(([id,a])=>items[id].kind==='barrier'&&a.root?.visible),studio=visible.filter(([,a])=>a.root.userData.spectatorPresentation==='studio'),lite=visible.filter(([,a])=>a.root.userData.spectatorPresentation==='lite');return {visibleBarriers:visible.length,visibleFans:visible.reduce((n,[,a])=>n+(a.root.userData.spectatorCount??0),0),studio:studio.length,lite:lite.length,studioIds:studio.map(([id])=>items[id].objectId),visibleIds:visible.map(([id])=>items[id].objectId)};})()}:{}),...(approvedDryStoneOwners.size?{dryStoneWall:[...active.entries()].filter(([id,a])=>approvedDryStoneOwners.has(items[id])&&a.root).map(([id,a])=>({id:items[id].objectId,visible:a.root.visible,detailed:a.detailed,scanned:a.root.userData.dryStoneWallScan===true}))}:{})})};
 }

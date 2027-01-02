@@ -1,5 +1,5 @@
-import {createPlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=12';
-import {createPlacementStream} from './placement-stream.mjs?v=8';
+import {createPlacementPlan,createCooperativePlacementPlan,settlementPlacementSources} from './placement-coordinator.mjs?v=13';
+import {createPlacementStream} from './placement-stream.mjs?v=9';
 import {mountHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {raceEvents} from './placement-context.mjs';
 import {placementConfigIdentity} from './placement-engine.mjs';
@@ -44,8 +44,12 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
         herriotManifest=await manifestPromise;
         if(disposed||key!==expected)return;
       }
-      plan=createPlacementPlan({...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage,privateMouth,roadSurfaceY});
-      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength,routeId:config.routeId});
+      const args={...config,herriotManifest,scene,T,exclude,ground,roadDistance,water,frameAt,storage,privateMouth,roadSurfaceY};
+      let slices=0,maxSliceMs=0;
+      const built=config.cooperativePlanning?await createCooperativePlacementPlan(args,{cancelled:()=>disposed||key!==expected,onSlice:ms=>{slices++;maxSliceMs=Math.max(maxSliceMs,ms);}}):createPlacementPlan(args);
+      if(!built||disposed||key!==expected)return;
+      plan=built;plan.cooperative={slices,maxSliceMs};
+      stream=createPlacementStream(T,scene,plan.items,{repeatLength:config.repeatLength,routeId:config.routeId,denseRaceBudget:config.denseRaceBudget===true});
       if(plan.privateRoads?.length)privateWays=mountHerriotPrivateRoads(T,scene,plan.privateRoads);
       plan.elapsedMs=performance.now()-started;
     }catch(e){error=String(e?.stack??e);console.warn('Placement planning failed',e);}
@@ -60,7 +64,7 @@ export function createPlacementRuntime({T,scene,exclude,ground,roadDistance,wate
     stream?.update(position,progress,detail,time,wind,camera);
   }
   function dispose(){disposed=true;stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;}
-  function audit(){return {key,pending,error,elapsedMs:plan?.elapsedMs??null,cacheHit:plan?.cacheHit??false,probeStats:plan?.probeStats??null,
+  function audit(){return {key,pending,error,elapsedMs:plan?.elapsedMs??null,cooperative:plan?.cooperative??null,cacheHit:plan?.cacheHit??false,probeStats:plan?.probeStats??null,
     items:plan?.items??[],decisions:plan?.decisions??[],stream:stream?.stats()??null,...(privateMouth?{privateRoads:plan?.privateRoads??[],privateRoadCount:privateWays?.group.children.length??0}:{} )};}
   function suspend(){if(!key&&!stream)return;key='';stream?.dispose();stream=null;privateWays?.dispose();privateWays=null;plan=null;error=null;}
   return {update,dispose,suspend,audit,occupied:(x,z,r)=>stream?.occupied(x,z,r)??false,ready:()=>!!stream,

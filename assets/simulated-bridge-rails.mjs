@@ -15,6 +15,7 @@ function segmentDistance(a,b,c,d){
 function right(a,b){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);return len>1e-8?{x:-dz/len,z:dx/len}:{x:0,z:0};}
 const offset=(p,r,d)=>({x:p.x+r.x*d,y:p.y,z:p.z+r.z*d});
 function triangleIndex(points,rights,half){
+ const width=i=>typeof half==='function'?half(i):Array.isArray(half)?half[i]:half;
  const cell=12,grid=new Map(),key=(x,z)=>`${x},${z}`;
  function put(t){if(Math.abs(cross(...t))<1e-9)return;
   const lo=Math.min(...t.map(p=>p.y)),hi=Math.max(...t.map(p=>p.y));
@@ -24,7 +25,7 @@ function triangleIndex(points,rights,half){
   }
  }
  for(let i=0;i<points.length-1;i++){
-  const a=offset(points[i],rights[i],-half),b=offset(points[i],rights[i],half),c=offset(points[i+1],rights[i+1],-half),d=offset(points[i+1],rights[i+1],half);put([a,b,c]);put([b,c,d]);
+  const a=offset(points[i],rights[i],-width(i)),b=offset(points[i],rights[i],width(i)),c=offset(points[i+1],rights[i+1],-width(i+1)),d=offset(points[i+1],rights[i+1],width(i+1));put([a,b,c]);put([b,c,d]);
  }
  return (a,b,radius)=>{
   // Include rail heights + post; an actual flyover far below must not suppress a rail.
@@ -38,13 +39,13 @@ function triangleIndex(points,rights,half){
   return true;
  };
 }
-export function planSimulatedBridgeRails(points,bridge,{halfWidth=3.5,rights:givenRights}={}){
+export function planSimulatedBridgeRails(points,bridge,{halfWidth=3.5,rights:givenRights,railOffsetAt=null,deckTopAt=null}={}){
  const n=points.length,rights=givenRights??points.map((p,i)=>right(points[Math.max(0,i-1)],points[Math.min(n-1,i+1)]));
  const clear=triangleIndex(points,rights,halfWidth);const panels=[],posts=[],seen=new Set();let omitted=0,proposed=0;
  const active=i=>i>=0&&i<n-1&&(bridge[i]||bridge[i+1]);
  // The unchanged bridge deck consists of 7.65 m wide boxes along each chord.
  // Posts may only start on an active slab, not in midair at a mitered bend.
- function deckTop(p,i){let best=null;for(let j=Math.max(0,i-1);j<=Math.min(n-2,i+1);j++){if(!active(j))continue;const a=points[j],b=points[j+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<1e-8)continue;const u=((p.x-a.x)*dx+(p.z-a.z)*dz)/l,lateral=Math.abs(((p.x-a.x)*-dz+(p.z-a.z)*dx)/l);const slope=(b.y-a.y)/l,uy=1/Math.hypot(1,slope),top=a.y+slope*u-.47+.325/uy;
+ function deckTop(p,i){if(deckTopAt)return deckTopAt(p,i);let best=null;for(let j=Math.max(0,i-1);j<=Math.min(n-2,i+1);j++){if(!active(j))continue;const a=points[j],b=points[j+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<1e-8)continue;const u=((p.x-a.x)*dx+(p.z-a.z)*dz)/l,lateral=Math.abs(((p.x-a.x)*-dz+(p.z-a.z)*dx)/l);const slope=(b.y-a.y)/l,uy=1/Math.hypot(1,slope),top=a.y+slope*u-.47+.325/uy;
   // Project the exact top plane into the original oriented slab. Lateral inset covers the full square post footprint.
   // Longitudinal inset requires solid centre contact; at a slab end a
   // post corner may overhang a few centimetres but its base is embedded.
@@ -61,7 +62,7 @@ export function planSimulatedBridgeRails(points,bridge,{halfWidth=3.5,rights:giv
   if(depth>=6||len<.56){omitted++;return;}const m=mix(a,b,.5);split(a,m,i,depth+1);split(m,b,i,depth+1);
  }
  for(let i=0;i<n-1;i++)if(active(i))for(const sign of [-1,1]){
-  currentSign=sign;const a=offset(points[i],rights[i],sign*3.72),b=offset(points[i+1],rights[i+1],sign*3.72),len=Math.hypot(b.x-a.x,b.z-a.z),steps=Math.max(1,Math.ceil(len/4));
+  currentSign=sign;const a=offset(points[i],rights[i],sign*(railOffsetAt?railOffsetAt(i):3.72)),b=offset(points[i+1],rights[i+1],sign*(railOffsetAt?railOffsetAt(i+1):3.72)),len=Math.hypot(b.x-a.x,b.z-a.z),steps=Math.max(1,Math.ceil(len/4));
   for(let j=0;j<steps;j++){proposed++;split(mix(a,b,j/steps),mix(a,b,(j+1)/steps),i);}
  }
  // Merge neighbouring clipped lengths on the same straight edge, retaining

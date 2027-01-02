@@ -1,0 +1,135 @@
+{
+  "schema": "vride.siena.public-allowlist.v1",
+  "files": [
+    {
+      "path": "assets/beta-route-packages/siena/manifest.json",
+      "bytes": 41946,
+      "sha256": "95422601115fbc2f1dd18b625edfb8a286d93bd0d009a82606831d0862d63718"
+    },
+    {
+      "path": "assets/beta-route-packages/siena/siena-exploration-route.json",
+      "bytes": 4806684,
+      "sha256": "7cb2decaea1aa6dfc496ba110808971215f744ae9792d56f3f17580f392891f3"
+    },
+    {
+      "path": "assets/beta-route-packages/siena/siena-city-source-study.json",
+      "bytes": 51294,
+      "sha256": "b666a7ab6f052724bb3b179482913e5f2365953466abf9cbaccab15e25ce8558"
+    },
+    {
+      "path": "assets/beta-route-packages/siena/siena-exploration-pilot.json",
+      "bytes": 175840,
+      "sha256": "bcb2daad4c6dfc5d237eb12c367485686bacda38175eb16e7eac1f79e4b87d87"
+    },
+    {
+      "path": "assets/beta-route-packages/siena/siena-current-scenery.json",
+      "bytes": 242501,
+      "sha256": "ea30003d5a5c417d4d415f439197a84d4069a2c5369e37bc0435cf258cbcfcd5"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/manifest.json",
+      "bytes": 74065,
+      "sha256": "d1f421d0e85f17998ea8f13fe6e3a5fde924a679115cf6857de2bc56d142a458"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-exploration-route.json",
+      "bytes": 4806684,
+      "sha256": "7cb2decaea1aa6dfc496ba110808971215f744ae9792d56f3f17580f392891f3"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-city-source-study.json",
+      "bytes": 51294,
+      "sha256": "b666a7ab6f052724bb3b179482913e5f2365953466abf9cbaccab15e25ce8558"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-exploration-pilot.json",
+      "bytes": 175840,
+      "sha256": "bcb2daad4c6dfc5d237eb12c367485686bacda38175eb16e7eac1f79e4b87d87"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-current-scenery.json",
+      "bytes": 242501,
+      "sha256": "ea30003d5a5c417d4d415f439197a84d4069a2c5369e37bc0435cf258cbcfcd5"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-chianti-phase5-modeled-route.json.gz",
+      "bytes": 1850224,
+      "sha256": "cb9cc76b4aa8daf20f8aa324b77450f1700c910ba56da3e13931810a7bcc3d4d"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-chianti/siena-chianti-phase5-scenery.json.gz",
+      "bytes": 93556,
+      "sha256": "79ced62b9692fa423c814e57ee91b664708efd404e55f601772dc5f13f547120"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/manifest.json",
+      "bytes": 99832,
+      "sha256": "a858cc2cbda929b81999ac31312430e3cfff24fc7f6de817ef2383277c2c8970"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-exploration-route.json.gz",
+      "bytes": 1158971,
+      "sha256": "2fd390297173af1461b9fa911a916a9c44e7385abcde809985c112bf5c8e55a5"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-city-source-study.json",
+      "bytes": 51294,
+      "sha256": "b666a7ab6f052724bb3b179482913e5f2365953466abf9cbaccab15e25ce8558"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-exploration-pilot.json",
+      "bytes": 175840,
+      "sha256": "bcb2daad4c6dfc5d237eb12c367485686bacda38175eb16e7eac1f79e4b87d87"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-current-scenery.json",
+      "bytes": 242501,
+      "sha256": "ea30003d5a5c417d4d415f439197a84d4069a2c5369e37bc0435cf258cbcfcd5"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-chianti-phase5-modeled-route.json.gz",
+      "bytes": 1850224,
+      "sha256": "cb9cc76b4aa8daf20f8aa324b77450f1700c910ba56da3e13931810a7bcc3d4d"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-chianti-phase5-scenery.json.gz",
+      "bytes": 112949,
+      "sha256": "140f9cdc0dfd5e117633e7a8b43b16fec7da77e4376e1357e520286a83152a95"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-monte-sante-marie-phase4-modeled-route.json.gz",
+      "bytes": 1569021,
+      "sha256": "0931aaca8f4125c2189ab30bd5b6aceaa170331753db7f69d6950fbe7049f779"
+    },
+    {
+      "path": "assets/beta-route-packages/siena-monte/siena-monte-sante-marie-phase4-scenery.json.gz",
+      "bytes": 289736,
+      "sha256": "5a8cde880f1ac7e51db3454e0c0d9f41ea7c479379eb7a60b75b7c6a39e7e39f"
+    },
+    {
+      "path": "assets/siena-native-extensions/catalogue.json",
+      "bytes": 1131708,
+      "sha256": "7e54a75063de65f68e10fb3222348c5b0d59ea00464c2b5d1ab765a4ae4c66a4"
+    },
+    {
+      "path": "assets/siena-native-extensions/siena-san-martino-phase3-modeled-route.json.gz",
+      "bytes": 1872502,
+      "sha256": "7e202cbd9140c90cb6b349c1bf1f80ef49565a8e3e0a84e874fb984efd73d2f3"
+    },
+    {
+      "path": "assets/siena-native-extensions/siena-san-martino-phase3-scenery.json.gz",
+      "bytes": 336351,
+      "sha256": "70e7fcce9d2ece805e1266b47acd610c4e7d2071a4bf928a2939cab411ff7be3"
+    },
+    {
+      "path": "assets/siena-native-extensions/siena-valle-darbia-phase2-modeled-route.json.gz",
+      "bytes": 1346571,
+      "sha256": "210a23ce6807ec15495ca1d5b8fa5d4ac953d35997f2c8a822ab3f1bf4d0783d"
+    },
+    {
+      "path": "assets/siena-native-extensions/siena-valle-darbia-phase2-scenery.json.gz",
+      "bytes": 231553,
+      "sha256": "7eae9749959031cb4f3270d19e635e1b12d3b74d80ec9680915536541b6d557f"
+    }
+  ]
+}

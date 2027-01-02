@@ -33,6 +33,8 @@ const privateRoutes = new Set([
   path.join(root,'assets','france-native-qa'),
   path.join(root,'assets','sella-native-qa'),
   path.join(root,'assets','sella-climb-source-study'),
+  ...['siena-beta-demo-viewer.mjs','strade-bianche-review-bundle.mjs','strade-bianche-review-runtime.mjs','strade-bianche-review-scene.mjs','strade-bianche-lidar.mjs','strade-bianche-model-sites.mjs','strade-bianche-native-models.mjs','strade-bianche-plants.mjs','strade-bianche-dogs.mjs','strade-bianche-effects.mjs','strade-siena-mapped-review.mjs'].map(n=>path.join(root,'assets',n)), // old historical/preview QA, not native Tuscany runtime
+
   path.join(root,'assets','ventoux-study'), // research and tests stay outside the public build
   path.join(root,'assets','osm-regions'), // private regional routing QA, pending ODbL source offer
   ...['outdoor-offline-region-panel.mjs','osm-broad-region.mjs','osm-adjacent-region.mjs','outdoor-ahn-ground-profile.mjs','outdoor-regional-forecast.mjs','osm-target-roundtrips.mjs','outdoor-local-route-store.mjs','offline-region-map.mjs'].map(id=>path.join(root,'assets',id)), // private OSM feature code stays out too; user GPX module independent
@@ -44,6 +46,8 @@ const privateRoutes = new Set([
 // Beta packages are opt-in public products, not their private survey/QA folders.
 // Only reviewed, declared basenames with exact hash/length may ship; no raw dumps.
 const crypto = require('node:crypto');
+const sienaPublic=require('./siena-public-assets.cjs');
+sienaPublic.verify(root);
 const betaRoot=path.join(root,'assets','beta-route-packages');
 const simulatedRoot=path.join(root,'assets','simulated-routes');
 const simulatedAllowed=new Set(['index.json','climbs.json','coast.json','sellaronda.json','france.json','d1091-metadata.json','NOTICE.md'].map(name=>path.join(simulatedRoot,name)));
@@ -55,7 +59,10 @@ for(const a of d1091Manifest.assets){const file=path.resolve(root,'assets',a.pat
 const simulatedTest=path.join(root,'assets','simulated-routes.test.mjs');
 for(const file of simulatedAllowed)if(!fs.statSync(file).isFile())throw Error('Missing reviewed simulation asset '+path.basename(file));
 const betaAllowed=new Set([betaRoot]);
-const betaRuntime=Object.freeze({coast:['viewer.mjs'],sellaronda:['viewer.mjs','pordoi-scenery.mjs','bz-scenery.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','bounded-far-source-terrain.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
+const sienaDemoRelease=/SIENA_DEMO_RELEASE_ENABLED=true;/.test(fs.readFileSync(path.join(root,'assets','siena-demo-release.mjs'),'utf8'));
+const sienaChiantiRelease=/SIENA_CHIANTI_DEMO_RELEASE_ENABLED=true;/.test(fs.readFileSync(path.join(root,'assets','siena-demo-release.mjs'),'utf8'));
+const sienaMonteRelease=/SIENA_MONTE_DEMO_RELEASE_ENABLED=true;/.test(fs.readFileSync(path.join(root,'assets','siena-demo-release.mjs'),'utf8'));
+const betaRuntime=Object.freeze({...(sienaMonteRelease?{'siena-monte':['viewer.mjs']}:{}),...(sienaDemoRelease?{siena:['viewer.mjs']}:{}),...(sienaChiantiRelease?{'siena-chianti':['viewer.mjs']}:{}),coast:['viewer.mjs'],sellaronda:['viewer.mjs','pordoi-scenery.mjs','bz-scenery.mjs'],france:['viewer.mjs','bounded-source-edge-seam.mjs','bounded-far-source-terrain.mjs','exact-road-footprint-clip.mjs','huez-scene.mjs','scene/huez-church.mjs','scene/huez-dutch-crowd.mjs','croix/summit-monument.mjs','sella/sella-roof-facets.mjs']});
 for(const [id,modules] of Object.entries(betaRuntime)){
  const dir=path.join(betaRoot,id),manifestPath=path.join(dir,'manifest.json');
  if(!fs.existsSync(manifestPath))continue;
@@ -82,7 +89,8 @@ fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
     && source!==simulatedTest
     && source!==path.join(root,'assets','landscape-objects','race-logos-2026.jpg') // rights pending, neutral runtime only
     && (!path.basename(source).startsWith('d1091-')||d1091Public.has(source))
-    && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
+    && (!sienaPublic.isSienaSource(root,source)||sienaPublic.permits(root,source))
+    && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source)||sienaPublic.permits(root,source))
     && (!source.startsWith(simulatedRoot+path.sep)||simulatedAllowed.has(source))
     && (!source.startsWith(windyBayRoot+path.sep)||path.basename(source)===windyBayAsset)
     && (!source.startsWith(cc0MaterialRoot+path.sep)||wallAllowed.has(source))
@@ -96,4 +104,5 @@ if (fs.existsSync(clientDir)) {
   }
 }
 require('node:child_process').execFileSync(process.execPath,[path.join(root,'tools','build-route-catalogue.mjs'),destination],{stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath,[path.join(root,'tools','verify-siena-public.mjs'),destination],{stdio:'inherit'});
 console.log('Netlify public files built.');

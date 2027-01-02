@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';import path from 'node:path';import {pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';import {webcrypto} from 'node:crypto';import {gunzipSync} from 'node:zlib';
+const require=createRequire(import.meta.url),review=require('./siena-public-assets.cjs');
+const root=path.resolve(process.argv[2]??'output/netlify-public');review.verify(root);
+const expected=review.allPaths;let actual=new Set();
+const keys=new Set(['access_token','refresh_token','client_secret','password','email','uid','userId','activityId','athleteId','user','username','gpsStream','latlng']);
+function noUser(x){if(!x||typeof x!=='object')return;for(const [k,v] of Object.entries(x)){assert(!keys.has(k),'Unexpected personal/secret key '+k);noUser(v);}}
+async function dir(base){for(const e of await fs.readdir(path.join(root,base),{withFileTypes:true})){const rel=base+'/'+e.name;if(e.isDirectory())await dir(rel);else{actual.add(rel);assert(expected.has(rel),'Unapproved Siena public file '+rel);const bytes=await fs.readFile(path.join(root,rel));noUser(JSON.parse((rel.endsWith('.gz')?gunzipSync(bytes):bytes).toString('utf8').replace(/^\uFEFF/,'')));}}}
+for(const d of review.dirs)await dir(d);assert.deepEqual(actual,expected);
+const fetcher=async url=>new Response(await fs.readFile(url));
+const {sienaNativeCatalogue,loadSienaNativeRide}=await import(pathToFileURL(path.join(root,'assets/siena-native-route.mjs')));
+const {isRideSelectionOption,filterLibraryRoutes}=await import(pathToFileURL(path.join(root,'assets/route-library-data.mjs')));
+const rows=await sienaNativeCatalogue({fetcher});assert.equal(rows.length,5);assert.deepEqual(rows.map(r=>Math.round(r.distanceMeters/1000)),[16,40,58,81,100]);assert.equal(filterLibraryRoutes(rows,{country:'IT',collection:'siena'}).length,5);
+for(const r of rows){assert(isRideSelectionOption(r)&&r.startable&&r.availability==='available'&&!r.betaRideDemo&&!r.coverage&&!r.name.includes('2021'));const course=await loadSienaNativeRide(r.id,{fetcher,crypto:webcrypto});assert.equal(course.loop,false);assert(Math.abs(course.stations.lengthM-r.distanceMeters)<1e-6);const first=course.sienaRuntime.frameAt(0),last=course.sienaRuntime.frameAt(r.distanceMeters);assert([first.x,first.y,first.z,last.x,last.y,last.z].every(Number.isFinite));console.log(r.id,r.name,Math.round(r.ascentMeters),r.distanceMeters,last.x,last.z);}
+const text=await fs.readFile(path.join(root,review.notice),'utf8');for(const f of expected)assert(text.includes('href="'+f.slice(7)+'" download'));assert(text.includes('opendatacommons.org/licenses/odbl/1-0/')&&text.includes('doi.org/10.13127/tinitaly/1.1')&&text.includes('area-stradale2'));
+for(const file of ['siena-footprint-current.raw.json','siena-landmark-history.raw-proof.json','.vride-local','tools','assets/strade-bianche-review-bundle.mjs','assets/siena-beta-demo-viewer.mjs'])await assert.rejects(fs.access(path.join(root,file)),`Unexpected private file ${file}`);
+const ride=await fs.readFile(path.join(root,'ride.html'),'utf8');assert(ride.includes('const SIENA_NATIVE_QA=SIENA_NATIVE&&localTestOrigin&&testTrainerEnabled;'));assert(ride.includes('if(SIENA_NATIVE_QA)window.vrideSienaNativeQa='));assert(ride.includes('if(PRIVATE_SOURCE_QA||SIENA_NATIVE_QA)save=false;'));assert(ride.includes('./assets/siena-native-NOTICE.html'));const library=await fs.readFile(path.join(root,'assets/route-library.mjs'),'utf8');assert(library.includes('/assets/siena-native-NOTICE.html'));console.log('Verified public Siena source lock, source offer, five real finite route loaders, selector, QA only guard and no private files.');

@@ -4,6 +4,7 @@ import {getFlandersClimbs} from './flanders-climbs.mjs';
 
 export const normalizeSearch = value => String(value??'').toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 export function isRideSelectionOption(route){
+ if(((route.id==='beta-siena-le-tolfe-campo'&&route.betaPackage==='siena')||(route.id==='beta-chianti-siena-campo'&&route.betaPackage==='siena-chianti')||(route.id==='beta-monte-sante-marie-siena'&&route.betaPackage==='siena-monte'))&&route.originKey==='beta-preview'&&route.betaRideDemo===true&&route.startable===false)return true;
  if(route.startable===false||route.originKey==='beta-preview')return false;
  const connector=route.type==='segment'||route.catalogueKind==='point-to-point'||/connector|verbinding/i.test(route.id);
  return !(connector&&route.type!=='time-trial'&&route.type!=='climb'&&route.type!=='descent'&&
@@ -35,6 +36,7 @@ export const ROUTE_COLLECTIONS=Object.freeze([
  {id:'herriot-country',name:'James Herriot Country',matches:r=>/^(?:tt-(?:mountain-)?)?herriot-/.test(r.id??'')},
  {id:'dutch-coast',name:'Nederlandse kuststrook',matches:isCoast},
  {id:'sellaronda',name:'Sellaronda',matches:isSella},
+ {id:'siena',name:'Toscane / Siena',matches:r=>r.betaPackage==='siena'||r.region==='Toscane'},
  {id:'marmotte',name:'La Marmotte',matches:isMarmotte},
  {id:'world',name:'Wereld · rondes en combinaties',matches:isWorldRound},
  {id:'alps',name:'Alpen (Franse en Italiaanse)',matches:r=>isFrance(r)||isSella(r)||['Dolomieten','Franse Alpen'].includes(r.region)},

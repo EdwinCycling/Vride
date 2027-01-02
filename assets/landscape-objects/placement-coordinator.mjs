@@ -1,6 +1,6 @@
 import {ObjectIndex,stableHash,placementIdentity} from './placement-engine.mjs';
-import {createScenePlacementProbe} from './scene-placement-probe.mjs?v=5';
-import {planRacePlacement} from './race-placement-planner.mjs?v=3';
+import {createScenePlacementProbe} from './scene-placement-probe.mjs?v=6';
+import {planRacePlacementSteps} from './race-placement-planner.mjs?v=4';
 import {VillagePlacement} from './village-placement.mjs';
 import {RouteLifePlacement} from './route-life-placement.mjs';
 import {sourceSampler,physicalSight,villageCandidates,lifeCandidates} from './placement-context.mjs';
@@ -15,6 +15,7 @@ import {herriotPastureBoundarySites,herriotWensleyEnclosureSites} from './herrio
 import {planHerriotPrivateRoads} from './herriot-private-roads.mjs';
 import {HERRIOT_PADS} from '../james-herriot-pads.mjs';
 import {planFlandersSigns} from './flanders-signs.mjs';
+import {planStrade2021Supporters} from '../strade-bianche-2021.mjs';
 const SCHEMA='placement-v2';
 function reserveBlocks(index,blocks) {
   for(const b of blocks||[]){
@@ -33,7 +34,9 @@ function eventGroups(events,frameAt) {
   }
   return [...groups.values()];
 }
-export function createPlacementPlan({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
+export function createPlacementPlan(config){const it=createPlacementPlanSteps(config);for(let n=it.next();;n=it.next())if(n.done)return n.value;}
+export async function createCooperativePlacementPlan(config,{cancelled=()=>false,sliceMs=7,onSlice=()=>{}}={}){const it=createPlacementPlanSteps(config);let start=performance.now();for(let n=it.next();;n=it.next()){if(cancelled()){it.return();return null;}if(n.done)return n.value;if(performance.now()-start>=sliceMs){onSlice(performance.now()-start);await new Promise(r=>setTimeout(r,0));start=performance.now();if(cancelled()){it.return();return null;}}}}
+export function* createPlacementPlanSteps({routeId,direction='forward',variant='',version='',scene,T,exclude=[],
   frameAt,events=[],samples=[],anchors=[],forest=[],habitats=[],land=[],speciesForSegment,blocks=[],ground,roadDistance,water=()=>false,
   season='summer',storage=null,protectedAt=()=>false,planKey='',repeatLength=0,countryCodes=[],herriotSamples=[],herriotFrames=[],herriotManifest=null,privateMouth=null,roadSurfaceY=null,flandersEdges=[]}) {
   const herriotSites=herriotPlacementSites(herriotSamples,herriotFrames,herriotManifest);
@@ -71,9 +74,11 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
     for(let d=5;d<=150;d+=2.5)stations.push(e.station-d);
     for(const s of stations)if(s>0){const f=frameAt(s);if(f)areas.push({...f,radius:22});}
   }
+  yield;
   const index=new ObjectIndex();
   reserveBlocks(index,blocks);
   const sceneProbe=scene&&T?createScenePlacementProbe(T,scene,{areas,exclude,herriotSupport:herriotSites.length>0}):null;
+  yield;
   const env={index,ground,roadDistance,water,walkMargin:.15,
     obstacleAt:(x,z,lo,hi,ignore)=>protectedAt(x,z,ignore)||(sceneProbe?sceneProbe(x,z,lo,hi,ignore):false)};
   // Physical scenery is planned in canonical source order before event dressing.
@@ -86,11 +91,14 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const v=new VillagePlacement(walkingEnv).plan(village);
   const l=new RouteLifePlacement(walkingEnv).plan(life);
   const flanders=planFlandersSigns({samples,edges:flandersEdges,env:walkingEnv,routeId});
-  const race=planRacePlacement({routeId,events:groups.map(g=>g[0]),frameAt,env,countryCodes});
+  const race=yield* planRacePlacementSteps({routeId,events:groups.map(g=>g[0]),frameAt,env,countryCodes});
+  const strade=direction==='forward'?planStrade2021Supporters({routeId,
+    length:events.find(e=>e.kind==='finish'&&(!e.lap||e.lap===1))?.station,frameAt,env}):{items:[],decisions:[]};
   for(const item of race.items){
     const group=groups.find(g=>g[0].kind===item.event&&g[0].station===item.goalStation);
     if(group?.length>1)item.passStations=group.map(e=>item.station+e.station-group[0].station);
   }
+  yield;
   const photographers=lifeCandidates({race:race.items,sourceAt,season});
   const p=new RouteLifePlacement(env).plan(photographers);
   const wildlife=planPlacedWildlife(habitats,sourceAt,walkingEnv,speciesForSegment);
@@ -131,8 +139,8 @@ export function createPlacementPlan({routeId,direction='forward',variant='',vers
   const enclosureSheep=enclosureWalls.items.length?planHerriotLandscape(enclosure.sheep,herriotSamples,herriotManifest,sheepEnv,season):{items:[],decisions:[]};
   if(enclosureProbe)probeStats.enclosureScene=enclosureProbe.stats();
   if(sceneProbe)probeStats.scene=sceneProbe.stats();
-  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...flanders.items,...race.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items].map(i=>({...i,...placementIdentity(i)})),
-    decisions:[...h.decisions,...v.decisions,...l.decisions,...flanders.decisions,...race.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions]};
+  const result={signature,probeStats,...(privateRoads?{privateRoads:privateRoads.items}:{}),items:[...h.items,...v.items,...l.items,...flanders.items,...race.items,...strade.items,...p.items,...wildlife.items,...fleetMoss.items,...fields.items,...crossFields.items,...pastures.items,...enclosureWalls.items,...enclosureSheep.items].map(i=>({...i,...placementIdentity(i)})),
+    decisions:[...h.decisions,...v.decisions,...l.decisions,...flanders.decisions,...race.decisions,...strade.decisions,...p.decisions,...wildlife.decisions,...fleetMoss.decisions,...fields.decisions,...crossFields.decisions,...(privateRoads?.decisions??[]),...pastures.decisions,...enclosureWalls.decisions,...enclosureSheep.decisions]};
   try{
     if(storage){
       storage.setItem(key,JSON.stringify(result));

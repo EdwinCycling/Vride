@@ -103,7 +103,7 @@ export function planHabitatStations({segments,nearRoad,groundHeight,water=()=>fa
  return all.length<=maxCount?all:all.sort((a,b)=>a.rank-b.rank).slice(0,maxCount);
 }
 export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,shortPlantFinish=null,herriotImpostors=null}={}){
- if(!texture||!spots.length)return{setDetail(){},update(){},chunks:0,spots:0};
+ if(!texture||!spots.length)return{setDetail(){},update(){},dispose(){},chunks:0,spots:0};
  const groups=new Map();
  for(const p of spots){
    const cell=p.range==='short'?125:310,gx=Math.floor(p.x/cell),gz=Math.floor(p.z/cell),key=p.range+':'+gx+','+gz;
@@ -156,7 +156,18 @@ export function mountHabitatLayer(THREE,scene,texture,spots,{registerTree=null,s
    b.mesh.visible=dx*dx+dz*dz<range*range;b.impostor?.updateVisible(b.mesh.visible);
   }
  }
- return{setDetail,update,chunks:batches.length,spots:spots.length};
+ let disposed=false;
+ function dispose(){
+  if(disposed)return;disposed=true;
+  for(const b of batches){
+    scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.dispose?.();
+    if(b.mesh.material!==mat&&b.mesh.material!==shortMat)b.mesh.material.dispose();
+    if(b.impostor){scene.remove(b.impostor.mesh);b.impostor.mesh.geometry.dispose();
+      b.impostor.mesh.material.dispose();b.impostor.mesh.dispose?.();}
+  }
+  geo.dispose();mat.dispose();if(shortMat!==mat)shortMat.dispose();
+ }
+ return{setDetail,update,dispose,chunks:batches.length,spots:spots.length};
 }
 export async function habitatTexture(THREE){
  try{const t=await new THREE.TextureLoader().loadAsync(new URL('./vride-regional-habitats.webp?v=1',import.meta.url).href);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}catch{return null;}
