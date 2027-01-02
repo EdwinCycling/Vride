@@ -112,8 +112,8 @@ try{
  for(const id of ['sim-coast-hoeken-noordwijk','sim-marmotte-glandon','sim-glandon-north-forward-part-2','coral-passage','track-one','pine-mtb','live-profile-wall']){
   await evaluate('document.querySelector('+JSON.stringify('[data-rl-route="'+id+'"]')+').click()');
   await until('!document.querySelector(".rl-detail").hidden');
-  const detail=await evaluate(`({copy:document.querySelector('.rl-hero>div>p:not(.rl-eyebrow)')?.textContent,provenance:document.querySelector('.rl-provenance')?.textContent})`);
-  if(!detail.copy||banned.test(detail.copy)||!detail.provenance)throw Error('Editorial detail '+id+' '+JSON.stringify(detail));
+  const detail=await evaluate(`({copy:document.querySelector('.rl-hero>div>p:not(.rl-eyebrow)')?.textContent,provenance:!!document.querySelector('.rl-provenance')})`);
+  if(!detail.copy||banned.test(detail.copy)||detail.provenance)throw Error('Editorial detail '+id+' '+JSON.stringify(detail));
   console.log('Editorial detail '+id+': '+detail.copy);
   await evaluate('document.querySelector("[data-rl-action=back]").click()');
   await until('!document.querySelector(".rl-discover").hidden');

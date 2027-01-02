@@ -21,6 +21,8 @@ export function createVentouxWorldScene({renderer,offset,base}){
     }).catch(error=>{failed=true;console.error('Mont Ventoux 3D:',error);});
   }
   return {
+    // Reuse the frame loader while the host prepares a selected Ventoux route.
+    preload(){load();},
     frame(state,camera,bike,lighting,wind,graph,placement=null){
       let presented=false;
       try{

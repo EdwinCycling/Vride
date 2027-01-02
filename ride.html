@@ -1395,7 +1395,7 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 </style>
 <link rel="stylesheet" href="/controls.css">
 <link rel="stylesheet" href="/world-atlas.css?v=12">
-<link rel="stylesheet" href="/assets/route-library.css?v=16">
+<link rel="stylesheet" href="/assets/route-library.css?v=19">
 <script type="importmap">
 { "imports": {
   "three": "/assets/vendor/three/0.160.0/build/three.module.js",
@@ -1431,11 +1431,39 @@ dialog.ride-cooldown-dialog::backdrop { background:#09100bc9; backdrop-filter:bl
 @media(max-width:600px){#rideTimeClock{padding:3px 8px;font-size:12px}}
 </style>
 <link rel="stylesheet" href="/assets/landing-primary.css?v=10">
-<link rel="stylesheet" href="/assets/indoor-preparation.css?v=4">
+<link rel="stylesheet" href="/assets/indoor-preparation.css?v=5">
 <style>
-#landing .indoor-launch-group{grid-column:1/-1;display:grid;min-width:0;border:1px solid #64816a;border-radius:20px;background:linear-gradient(125deg,#18372d,#214838);overflow:hidden}
-#landing .indoor-launch-group .launcher-entry--ride{border:0;border-radius:0;background:transparent;box-shadow:none}
-#landing .vrh-launch{justify-self:start;margin:0 24px 18px;padding:9px 15px;border:1px solid #91ad9b;border-radius:9px;background:#294c3d;color:#fff;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer}
+#landing .indoor-launch-group{position:relative;grid-column:1/-1;display:grid;min-width:0;border:1px solid #64816a;border-radius:20px;background:linear-gradient(125deg,#18372d,#214838);overflow:hidden}
+#landing .indoor-launch-group .launcher-entry--ride{min-height:110px;padding:16px 270px 16px 24px;border:0;border-radius:0;background:transparent;box-shadow:none;grid-template-columns:64px minmax(0,1fr)}
+#landing .indoor-launch-group .launcher-entry-desc{max-width:none}
+#landing .indoor-launch-group .launcher-entry-copy{gap:4px}
+#landing .indoor-launch-group .launcher-entry-arrow{position:absolute;right:24px;top:50%;transform:translateY(-50%)}
+#landing .indoor-launch-group .launcher-entry--ride:hover{transform:none}
+#landing .indoor-launch-group .launcher-entry--ride:focus-visible{outline-offset:-4px}
+#landing .vrh-launch{position:absolute;right:76px;top:50%;transform:translateY(-50%);margin:0;padding:9px 15px;border:1px solid #91ad9b;border-radius:9px;background:#294c3d;color:#fff;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer}
+#landing .vrh-launch:hover{background:#38624d}
+#landing .vrh-launch:focus-visible{outline:3px solid #f05632;outline-offset:3px}
+#landing .landing-last-rides{grid-column:1/-1;min-width:0;padding:14px 18px;border:1px solid #c9d4c8;border-radius:16px;background:#f8faf5;color:#244235}
+#landing .landing-last-rides h2{margin:0 0 9px;font:700 17px/1.2 system-ui,sans-serif;color:#244235}
+#landing [data-last-rides-content]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}
+#landing .last-ride-card,#landing .last-ride-empty{box-sizing:border-box;min-width:0;padding:11px 13px;border:1px solid #c6d3c7;border-radius:10px;background:#fff;color:#294536;text-align:left}
+#landing .last-ride-card{display:grid;gap:6px;cursor:pointer;font:inherit;text-transform:none;letter-spacing:normal}
+#landing .last-ride-card:hover{border-color:#548369;background:#f3f8ef}
+#landing .last-ride-card:focus-visible{outline:3px solid #28785b;outline-offset:2px}
+#landing .last-ride-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px;color:#526c5d}
+#landing .last-ride-heading b{color:#25654c;font-size:13px}
+#landing .last-ride-card>strong{font-size:16px;overflow-wrap:anywhere}
+#landing .last-ride-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px 12px}
+#landing .last-ride-metrics>span,#landing .last-ride-empty{display:grid;gap:2px}
+#landing .last-ride-metrics small,#landing .last-ride-empty span{color:#566d5e;font-size:11px}
+#landing .last-ride-metrics b{font-size:13px;font-variant-numeric:tabular-nums}
+#landing [data-last-rides-status]{margin:7px 0 0;font-size:11px;color:#526c5d}
+@media(max-width:650px){
+ #landing .indoor-launch-group .launcher-entry--ride{min-height:94px;padding:14px 44px 8px 15px;grid-template-columns:52px minmax(0,1fr);gap:12px}
+ #landing .indoor-launch-group .launcher-entry-icon{width:52px;height:52px;border-radius:14px}
+ #landing .indoor-launch-group .launcher-entry-arrow{right:12px;width:26px;height:26px}
+ #landing .vrh-launch{position:static;transform:none;justify-self:end;margin:0 15px 12px}
+}
 .vrh-dialog{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;border:1px solid #b5c5bb;border-radius:18px;background:#f5f7f4;color:#172d24;padding:0;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 70px #07120f55}
 .vrh-dialog[open]{display:flex;flex-direction:column}
 .vrh-dialog::backdrop{background:#07120f99}
@@ -1514,6 +1542,11 @@ if(window.__vrideIndoorReload) {
       </button>
       <button type="button" class="vrh-launch" data-vride-open-history>vRide historie bekijken</button>
       </div>
+      <section id="landingLastRides" class="landing-last-rides" aria-labelledby="landingLastRidesTitle">
+        <h2 id="landingLastRidesTitle">Laatste ritten</h2>
+        <div data-last-rides-content aria-live="polite"></div>
+        <p data-last-rides-status role="status" hidden></p>
+      </section>
       <button id="openRideHistory" class="launcher-entry launcher-entry--analysis" type="button" aria-haspopup="dialog" aria-controls="analysisWorkspaceDialog">
         <span class="launcher-entry-icon" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 5v29h29M12 28v-8m8 8V13m8 15V8M10 15l9-6 7 3 8-7"/><circle cx="34" cy="5" r="1.5"/></svg></span>
         <span class="launcher-entry-copy"><strong class="launcher-entry-title" data-i18n="Analyse">Analyse</strong><span class="launcher-entry-desc" data-i18n="Review your rides, progress, records and calendar.">Review your rides, progress, records and calendar.</span><span class="launcher-entry-meta"><span data-i18n="Saved rides">Saved rides</span> · <span id="recentRideCount">0</span></span></span>
@@ -2040,6 +2073,7 @@ if(window.__vrideIndoorReload) {
           <p><a href="https://www.copernicus.eu/en/access-data/copernicus-services" target="_blank" rel="noopener noreferrer">Copernicus DEM</a></p>
           <p>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
           <p>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+          <p><a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener noreferrer">© swisstopo</a> · <a href="/assets/albula-runtime/NOTICE.md" target="_blank" rel="noopener noreferrer">ODbL / bronvermelding</a></p>
           <p><a href="https://geoservices.ign.fr/" target="_blank" rel="noopener noreferrer">IGN · BD TOPO · Licence Ouverte</a></p>
           <p><a href="/assets/simulated-routes/NOTICE.md" target="_blank" rel="noopener noreferrer" data-i18n="Virtual route data and licences">Virtual route data and licences</a></p>
           <p><a href="https://www.esri.com/en-us/legal/terms/full-master-agreement" target="_blank" rel="noopener noreferrer">Esri World Imagery</a> · <a href="https://opentopomap.org/about" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> · <a href="https://www.cyclosm.org/" target="_blank" rel="noopener noreferrer">CyclOSM</a></p>
@@ -2309,6 +2343,7 @@ import { planStravaOriginalDetails } from './assets/strava-original-details.mjs?
 import {createArchiveHistory} from './assets/durable-history-controller.mjs?v=1';
 import {RIDE_KEY, readRideList, mergeRideLists, saveRide, writeCheckpoint, readCheckpoints, removeCheckpoint, checkpointIsRecent} from './assets/vride-history-store.mjs';
 import {mountVrideHistory} from './assets/vride-history-ui.mjs?v=2';
+import {selectLandingRides,landingRidesMarkup,createLandingArchiveSummary} from './assets/landing-last-rides.mjs?v=2';
 import {SENSOR_EVIDENCE_RELEASE_ENABLED} from './assets/native-sensor-evidence.mjs';
 import {createNativeEvidenceCapture,createNativeEvidenceSaveQueue,decodeNativeGattPower} from './assets/native-evidence-live-bridge.mjs?v=2';
 import {createRidePowerSource} from './assets/ride-power-source.mjs?v=1';
@@ -2480,7 +2515,7 @@ import { windyCanyonWind, windMarkerPose, windScreenFlow, windStreakProjection, 
 import { indoorPreparationSummary, indoorCanStart, indoorQuickPacerState, indoorProfilePoints, indoorProfileSvg } from './assets/indoor-preparation.mjs?v=3';
 import { isTimedWorldTrial } from './assets/time-trial-support.mjs?v=2';
 import {albulaBufferTransition,albulaDeferredStart,albulaInitialPlacementScope} from './assets/albula-runtime/lifecycle.mjs';
-import { quickPacerMarkup, readQuickPacers, changeQuickPacers } from './assets/quick-pacers.mjs?v=2';
+import { quickPacerMarkup, readQuickPacers, changeQuickPacers, quickPacerPreset, focusQuickPacerAction } from './assets/quick-pacers.mjs?v=3';
 import { FEATURED_WORLD_ROUTES, WORLD_ATLAS_OVERVIEW, worldAtlasRouteView, zoomWorldAtlas, panWorldAtlas, ATLAS_STANDALONE_COURSES, atlasStandaloneCourse, atlasStandaloneSearch, readAtlasStandalone } from './assets/world-atlas-picker.js?v=8';
 import { WORLD_CIRCUITS, WORLD_MAP_NETWORK_STATS, compileWorldCircuit, isWorldCircuit, isWorldRoadCircuit, resolveWorldRaceConfig, canonicalWorldCatalogueId } from './assets/world-circuits.js?v=71';
 import { filterWorldRouteSummaries, formatWorldRouteStars, summarizeWorldCircuit } from './assets/world-route-comparison.js?v=3';
@@ -3107,6 +3142,9 @@ let WORLD_MAP_MODULE = null, worldTimeTrialModule = null, worldRouteRuntimeModul
 let expeditionId,expeditionModule,updateExpedition,worldOcean,insideReef=false;
 let expeditionIds=new Set();
 let ventouxWorldScene=null,albulaWorldScene=null;
+// Start the shared texture request before route geometry and terrain are built.
+// The landscape mount consumes this same promise, avoiding a second texture.
+const landscapeAtlasRequest=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT?loadLandscapeAtlas(THREE):null;
 let albulaLoadNotice=null,albulaStartRequested=false;
 const isAlbulaCabinRide=()=>worldSelectedTrial?.viewMode==='train';
 // Only the selected, independently curated Swiss road itineraries use the
@@ -3151,6 +3189,22 @@ if (WORLD_ROUTE) {
   createWorldRoadSeamClipper = makeRoadSeamClipper;
   worldTimeTrialModule = await import('./assets/world-time-trials.js?v=47');
   try { worldRouteChoice = { ...worldRouteChoice, ...JSON.parse(localStorage.getItem('vride-world-map-setup') || '{}') }; } catch {}
+  // Only standalone Swiss routes need the native Albula scene at launch.
+  // Begin loading its assets before the synchronous host geometry and terrain
+  // work, so network and decoding can overlap that preparation.
+  const albulaLaunchTrial=courseParams.get('trial');
+  const albulaLaunchRoute=courseParams.get('route')||(!courseParams.has('start')&&!albulaLaunchTrial?worldRouteChoice.routeId:null);
+  const albulaLaunchDefinition=albulaLaunchTrial
+    ? WORLD_MAP_MODULE.ALBULA_WORLD_TRIALS.find(route=>route.id===albulaLaunchTrial)
+    : WORLD_CIRCUITS.find(route=>route.id===albulaLaunchRoute);
+  if(isAlbulaGeographicSource(albulaLaunchDefinition))albulaWorldScene?.preload();
+  const ventouxLaunchDefinition=albulaLaunchTrial
+    ? worldTimeTrialModule.findWorldTimeTrial(albulaLaunchTrial)
+    : WORLD_CIRCUITS.find(route=>route.id===albulaLaunchRoute);
+  const nativeLaunchStart=!albulaLaunchRoute&&!albulaLaunchTrial?(courseParams.get('start')||worldRouteChoice.startId):null;
+  if(nativeLaunchStart?.startsWith('albula-node-'))albulaWorldScene?.preload();
+  if(nativeLaunchStart?.startsWith('ventoux-node-')||ventouxLaunchDefinition?.edges?.some(edge=>/^-?ventoux-(road|stage)-/.test(edge)))ventouxWorldScene?.preload();
+
   // Use the same centripetal curves as the original LiDAR course renderer.
   // The runtime, pavement mesh and terrain clearance now share this one road line.
   const graphSource=WORLD_MAP_MODULE.WORLD_MAP_GRAPH;
@@ -3333,6 +3387,11 @@ const courseParam = new URLSearchParams(location.search).get('course');
 const CUSTOM_COURSE = courseParam === 'custom';
 const SIM_ROUTE_ID = CUSTOM_COURSE ? courseParams.get('simRoute') : null;
 const SIM_ROUTE = Boolean(SIM_ROUTE_ID);
+const simulatedRouteModulePromise=SIM_ROUTE?import('./assets/simulated-routes.mjs?v=19'):null;
+if(simulatedRouteModulePromise)void simulatedRouteModulePromise.then(m=>m.preloadSimulatedRoute(SIM_ROUTE_ID)).catch(()=>{});
+const d1091LaunchSources=SIM_ROUTE&&(/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')
+  ?Promise.all(['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json'].map(async name=>{const r=await fetch('./assets/'+name);if(!r.ok)throw Error('Missing D1091 source packet');return r.json();})):null;
+if(d1091LaunchSources)void d1091LaunchSources.catch(()=>{});
 const simulatedLoopModule=SIM_ROUTE?await import('./assets/simulated-loop.mjs?v=1'):null;
 let customRouteIsLoop = false;
 let WORLD_TUESDAY_DATA = null;
@@ -3377,12 +3436,12 @@ if (WORLD_TUESDAY) {
   real.wood = () => false;
 } else if (CUSTOM_COURSE) {
   if (SIM_ROUTE) {
-    const simulation = await import('./assets/simulated-routes.mjs?v=18');
+    const simulation = await simulatedRouteModulePromise;
 
     real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     if((/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')){
       try{const metadataModule=await import('./assets/d1091-route-metadata.mjs?v=1'),metadata=await metadataModule.loadD1091Metadata(),modelModule=await import('./assets/d1091-corridor-stage2.mjs?v=3');
-       const [sourceData,terrainData,forestData]=await Promise.all(['d1091-corridor-review-source.json','d1091-stage2-terrain-source.json','d1091-forest-source.json'].map(async name=>{const r=await fetch('./assets/'+name);if(!r.ok)throw Error('Missing D1091 source packet');return r.json();}));
+       const [sourceData,terrainData,forestData]=await d1091LaunchSources;
        const profile=modelModule.reconstructVirtualD1091({source:sourceData,route:real,terrainSource:terrainData}),modelMeta=metadataModule.verifyD1091RuntimeMetadata(metadata,real,profile);d1091Module=modelModule;d1091TerrainSource=terrainData;d1091ForestSource=forestData;d1091Profile=profile;real.simulation={...real.simulation,ascentMeters:modelMeta.ascentMeters,profileRevision:'d1091-source-modeled-v1'};
       }catch(error){if(testTrainerEnabled&&localTestParams?.get('qaD1091Corridor')==='1')throw error;d1091Fallback=true;console.warn('Updated D1091 profile unavailable; retaining original course.',error?.message??error);}
     }
@@ -3447,6 +3506,16 @@ if (WORLD_TUESDAY) {
 }
 const SIM_COAST=SIM_ROUTE&&real?.simulation.region==='coast';
 const SIM_SELLA_FILLET=SIM_ROUTE&&real?.simulation.region==='sellaronda'&&!!real.terrainOriginEPSG25832;
+// Start the same source modules used by the terrain material below. Module
+// loading is shared by the browser, and only the matching source is requested.
+if(SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.region==='sellaronda'){
+  void import('./assets/simulated-sella-landuse-material.mjs?v=1').then(m=>
+    m.sourceSellaCoverScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS)?import('./assets/simulated-sella-landuse-source.mjs?v=1'):null).catch(()=>{});
+}
+if(SIM_ROUTE&&!WORLD_ROUTE&&!XMAS&&real?.simulation?.region==='france'){
+  void import('./assets/simulated-france-worldcover-material.mjs?v=1').then(m=>
+    m.sourceFranceCoverScope(real,SIM_ROUTE,WORLD_ROUTE,XMAS)?import('./assets/simulated-france-worldcover-source.mjs?v=1'):null).catch(()=>{});
+}
 const simulatedTelegrapheModule=SIM_ROUTE&&real?.terrainOriginEPSG2154?await import('./assets/simulated-telegraphe-rain.mjs?v=1'):null;
 const simulatedTelegrapheZone=simulatedTelegrapheModule?.planSimulatedTelegrapheRain({origin:real.terrainOriginEPSG2154,road:real.road,stations:real.stations});
 let simulatedTelegrapheEnabled=!!simulatedTelegrapheZone&&simulatedTelegrapheModule.telegrapheScenarioEnabled(settings.telegrapheRainScenario,settings.weather);
@@ -6190,7 +6259,7 @@ if (landscapeArt) {
     detail: 100,
   }).filter(p=>(!nativeLeckTerrain||!nativeLeckContains(p.x,p.z))&&!coralWetLand(p.x,p.z)&&!herriotPadClearance(p.x,p.z,p.radius,activeHerriotPads)&&herriotWaterProtection(herriotFrames,p.x,p.z,10)<.03);
   sharedLandscapeOccupancy=landscapeProps;
-  const landscapeAtlas = sharedLandscapeAtlas=await loadLandscapeAtlas(THREE);
+  const landscapeAtlas = sharedLandscapeAtlas=await landscapeAtlasRequest;
   const landscapeMeshes = addLandscapeMeshes(THREE, scene, landscapeProps, canvas2d, 100, landscapeAtlas);
   for (const mesh of landscapeMeshes) {
     fieldArtTargets.push(mesh);
@@ -10625,7 +10694,7 @@ const stravaSync=createStravaSync({
   getOwner:()=>window.vrideAccountUid||null,
   request:(...args)=>window.vrideFirebaseAuth.authorizedFetch(...args),
   refresh:years=>refreshStravaArchive(years),
-  progress:p=>{stravaHomeLive=p;renderStravaHome();if(p.status==='running'&&p.added>0)window.dispatchEvent(new CustomEvent('vride-archive-changed'));},
+  progress:p=>{stravaHomeLive=p;renderStravaHome();if(p.status==='running'&&p.added>0)window.dispatchEvent(new CustomEvent('vride-archive-changed',{detail:{inProgress:true}}));},
   notify:result=>{
     if(result.background&&result.status==='done'&&!result.added&&!result.review&&!result.updated)return;
     if(Number.isInteger(result.firstYear))stravaSyncFirstYear=stravaSyncFirstYear===null?result.firstYear:Math.min(stravaSyncFirstYear,result.firstYear);
@@ -10749,7 +10818,7 @@ function recordStravaSyncResult(result){
     stravaHomeLast=last;
   }
   const key=stravaHomeKey();if(key)try{localStorage.setItem(key,JSON.stringify(stravaHomeLast));}catch{}
-  if(result.pauseReason!=='database-quota'&&(result.added||result.updated||result.review))window.dispatchEvent(new CustomEvent('vride-archive-changed',{detail:{countsChanged:!!result.added}}));renderStravaHome();
+  if(result.added||result.updated||result.review)window.dispatchEvent(new CustomEvent('vride-archive-changed',{detail:{countsChanged:result.pauseReason!=='database-quota'&&!!result.added}}));renderStravaHome();
   // Refresh server counts only after changes; avoid quota retry cascades.
   if(result.status!=='revoked'&&result.pauseReason!=='database-quota'&&(result.added||result.updated||result.review))setTimeout(()=>void refreshStravaSettingsStatus(),300);
 }
@@ -11031,7 +11100,7 @@ function updateDeviceInventory() {
     return [rideUiText(role==='left'?'Left power sensor':role==='right'?'Right power sensor':'Power meter'),slot.name||rideUiText('Not paired'),slot.status==='connected',rideUiText(slot.status==='connected'?'Connected':'Disconnected')];
   });
   const rows = [
-    [rideUiText('Trainer'), bike.dev?.name || savedTrainer?.name || rideUiText('Not paired'), !!bike.dev, bike.dev ? fmt('power: {power} W · grade: {grade}% · FTMS: {ftms} · Tacx: {tacx}', { power: Math.round(st.power), grade: grade.toFixed(1), ftms: bike.point ? 'yes' : 'no', tacx: bike.tacxPoint ? 'yes' : 'no' }) : trainerAutoMessage || rideUiText(autoReconnectEnabled() ? 'Automatic reconnect is enabled in this browser.' : 'Automatic reconnect is off.')],
+    [rideUiText('Trainer'), bike.dev?.name || savedTrainer?.name || rideUiText('Not paired'), !!bike.dev, bike.dev ? fmt('power: {power} W · grade: {grade}% · FTMS: {ftms} · Tacx: {tacx}', { power: trainerReading ? Math.round(trainerReading.watts) : '-', grade: grade.toFixed(1), ftms: bike.point ? 'yes' : 'no', tacx: bike.tacxPoint ? 'yes' : 'no' }) : trainerAutoMessage || rideUiText(autoReconnectEnabled() ? 'Automatic reconnect is enabled in this browser.' : 'Automatic reconnect is off.')],
     ['Heart rate', heartDevice.dev?.name || lastHeartDevice()?.name || 'Not paired', !!heartDevice.dev, heartDevice.dev ? fmt('HR: {hr} bpm · contact: {contact} · battery: {battery}%', { hr: telemetry.live.heartRate ?? '—', contact: heartDevice.contact ?? 'unknown', battery: heartDevice.battery ?? '—' }) : 'Heart Rate service'],
     ...meterRows,
     ['Telemetry', 'Live and derived data', bike.dev || heartDevice.dev, fmt('power {power} · speed {speed} · cadence {cadence} · HR {hr}', { power: telemetry.sources.power || '—', speed: telemetry.sources.speed || '—', cadence: telemetry.sources.cadence || '—', hr: telemetry.sources.heartRate || '—' })]
@@ -13979,7 +14048,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=45');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=48');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -14016,9 +14085,11 @@ function indoorPacerState(){if(indoorCabinSelection())return {checked:false,disa
 function renderIndoorQuickPacers(open=false){const host=$('indoorQuickPacers');host.hidden=indoorRacing();host.innerHTML=host.hidden?'':quickPacerMarkup(settings.pacers,{disabled:false,open});}
 $('indoorQuickPacers').addEventListener('change',e=>{if(!e.target.matches('[data-quick-pacer-field]')||indoorRacing())return;settings.pacers=readQuickPacers($('indoorQuickPacers'));if(e.target.matches('[data-quick-pacer-field=enabled]')&&e.target.checked)settings.pacersEnabled=true;commitPacerProfiles();syncIndoorQuickSettings();updateIndoorSummarySettings();});
 $('indoorQuickPacers').addEventListener('click',e=>{const b=e.target.closest('[data-quick-pacer-add],[data-quick-pacer-remove],[data-quick-pacer-preset]');if(!b||indoorRacing())return;
- if(b.matches('[data-quick-pacer-preset]'))settings.pacers=[160,170,180].map(w=>({id:'visma-'+w,name:'Pacer '+w+' W',enabled:true,watts:w,scale:1}));
+ const action=b.matches('[data-quick-pacer-preset]')?'preset':b.matches('[data-quick-pacer-add]')?'add':'remove';
+ const removedIndex=action==='remove'?[...$('indoorQuickPacers').querySelectorAll('[data-quick-pacer-id]')].indexOf(b.closest('[data-quick-pacer-id]')):0;
+ if(action==='preset')settings.pacers=quickPacerPreset();
  else settings.pacers=changeQuickPacers(b,readQuickPacers($('indoorQuickPacers')));
- settings.pacersEnabled=settings.pacers.some(p=>p.enabled);commitPacerProfiles();renderIndoorQuickPacers(true);syncIndoorQuickSettings();updateIndoorSummarySettings();});
+ settings.pacersEnabled=settings.pacers.some(p=>p.enabled);commitPacerProfiles();renderIndoorQuickPacers(true);focusQuickPacerAction($('indoorQuickPacers'),action,removedIndex);syncIndoorQuickSettings();updateIndoorSummarySettings();});
 
 function syncIndoorQuickSettings(){const weather=$('indoorWeather'),pacers=$('indoorPacers'),note=$('indoorPacersNote'),p=indoorPacerState();if(!weather||!pacers)return;if(LAB&&!weather.querySelector('[value="starry"]')){const o=document.createElement('option');o.value='starry';o.textContent='Sterrennacht';weather.append(o);}if(document.activeElement!==weather)weather.value=settings.weather;if(document.activeElement!==pacers)pacers.checked=p.checked;$('indoorPacerControl').hidden=indoorRacing();$('indoorQuickPacers').hidden=indoorRacing();pacers.disabled=p.disabled;note.hidden=indoorRacing()||!p.reason;note.textContent=p.reason==='not-configured'?'Schakel eerst een pacerprofiel in bij Instellingen.':'';}
 function updateIndoorSummarySettings(){const weather={golden:'Gouden uur',clear:'Onbewolkt',lightCloud:'Licht bewolkt',partlyCloudy:'Half bewolkt',overcast:'Bewolkt',rain:'Regen',mist:'Mist',random:'Willekeurig',cycling:'Afwisselend',starry:'Sterrenhemel'},p=indoorPacerState();const panel=$('indoorSummarySettings');if(panel)panel.textContent=`Weer: ${weather[settings.weather]||settings.weather} · Wind: ${windRouteSummary({itinerary:selectedRoute==='world'?WORLD_CIRCUITS.find(c=>c.id===worldMapCircuitId):selectedRoute==='time-trial'?selectedTimeTrial:null,free:selectedRoute==='world'&&!worldMapCircuitId,language:'nl',globalText:`${settings.windBeaufort||0} Bft${settings.windBeaufort>0?' · Uit '+({north:'noord',east:'oost',south:'zuid',west:'west',random:'wisselend'}[settings.worldWindFrom]||settings.worldWindFrom):''}`})}${indoorCabinSelection()?' · Pacers: niet in treincabine':indoorRacing()?'':' · Pacers: '+(p.reason==='not-configured'?'niet ingesteld':p.checked?'aan':'uit')}${selectedRoute==='world'&&worldMapCircuitId?' · Peloton: '+(worldRaceEnabled?'aan':'uit'):''}`;}
@@ -15077,7 +15148,7 @@ const rideStravaMapWarnings=new Set();
 const rideStravaUploads=createRideStravaUploads({
   readConfirmed:(owner,id)=>{try{return localStorage.getItem('vride-strava-confirmed:'+encodeURIComponent(owner)+':'+encodeURIComponent(id));}catch{return null;}},
   writeConfirmed:(owner,id,activityId)=>{try{localStorage.setItem('vride-strava-confirmed:'+encodeURIComponent(owner)+':'+encodeURIComponent(id),activityId);}catch{}},
-  onChange:({owner,id})=>{if(owner===(window.vrideAccountUid??null)&&activityResult?.id===id)renderRideStravaAction(activityResult,true);}
+  onChange:({owner,id})=>{if(owner===(window.vrideAccountUid??null)){if(activityResult?.id===id)renderRideStravaAction(activityResult,true);renderLandingLastRides();}}
 });
   const autoPause=createRideAutoPause();
   const evidenceLabels={pending:['Meetgegevens wachten op bevestigde ritopslag.','Measurements awaiting confirmed ride save.'],saving:['Gemeten vermogen wordt veilig opgeslagen…','Saving measured power securely…'],ready:['Gemeten vermogen is opgeslagen in je account.','Measured power is saved in your account.'],retry:['Meetgegevens nog niet bevestigd. Probeer opnieuw zolang dit tabblad open is.','Measurements not yet confirmed. Retry while this tab is open.'],missing:['Geen definitieve meetgegevens beschikbaar.','No finalized measured evidence available.'],staging:['Meetopslag is onvolledig en telt niet mee.','Measurement storage is incomplete and is not counted.'],deleting:['Meetgegevens worden verwijderd; nog niet bevestigd.','Measurement deletion is pending.'],deleted:['Meetgegevens verwijderd.','Measurements deleted.']};
@@ -15797,20 +15868,85 @@ const rideStravaUploads=createRideStravaUploads({
     return trainingInsightsSource;
   }
   window.addEventListener('vride-auth-state-changing',()=>trainingInsightsSource?.reset());
-  const archiveHistory=createArchiveHistory({onMutation:()=>scheduleArchiveCounts(true),getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
+  const archiveHistory=createArchiveHistory({onMutation:()=>{scheduleArchiveCounts(true);scheduleLandingArchiveRefresh();},getEarliestYear:()=>stravaSyncFirstYear,getOwner:()=>window.vrideAccountUid??null,getArchive:async owner=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.getDurableRideArchive)throw Error('Account database is unavailable.');return window.vrideFirebaseAuth.getDurableRideArchive(owner);},deleteArchive:async(id,uid)=>{if(PRIVATE_SOURCE_QA||!window.vrideFirebaseAuth?.deleteDurableArchiveRide)throw Error('Account archive deletion unavailable.');return window.vrideFirebaseAuth.deleteDurableArchiveRide(id,uid);}});
   refreshStravaArchive=async years=>{await archiveHistory.refreshLoadedYears(years);trainingInsightsSource?.reset();analysisWorkspace?.invalidate();};
   let historyOpenGeneration=0;
   window.addEventListener('vride-auth-state-changing',()=>{archiveHistory.reset();historyOpenGeneration++;historyResultOpen=false;if($('deleteRideDialog').open)$('deleteRideDialog').close('cancel');$('launcherActivityHistory').replaceChildren();if($('rideHistoryDialog').open)$('rideHistoryDialog').close();if(activityResult?.archiveStored&&$('activityResultsDialog').open&&!$('analysisWorkspaceDialog').contains($('activityResultsDialog')))$('activityResultsDialog').close();});
-  function localHistoryRows() {
-    const current=read(ACTIVITY_KEY).filter(ride=>ride&&ride.id);
+  function localHistoryRows(readRows=read) {
+    const current=readRows(ACTIVITY_KEY).filter(ride=>ride&&ride.id);
     const ids=new Set(current.map(ride=>ride.id));
-    for(const old of read(LEGACY_KEY)){
+    for(const old of readRows(LEGACY_KEY)){
       const id='legacy-'+old?.t;
       if(old?.t && !ids.has(id)){ids.add(id);current.push({id,startedAt:old.t,routeName:old.c==='leckhampton'?'Leckhampton Hill':'Alpine Valley',distanceMeters:old.m||0,durationSeconds:old.s||0,samples:[],legacy:true});}
     }
     return current;
   }
+  function landingLocalRows(){
+    const uid=window.vrideAccountUid??null,rawGet=window.vrideStorageRaw?.get;
+    if(!uid||!rawGet)return [];
+    return localHistoryRows(key=>{try{const rows=JSON.parse(rawGet.call(localStorage,`account:${uid}:${key}`)||'[]');return Array.isArray(rows)?rows:[];}catch{return [];}});
+  }
   function refreshHistoryRows(){const current=localHistoryRows();activities.splice(0,activities.length,...current);return archiveHistory.merged(current);}
+  let landingCloudRides=[],landingCloudOwner=null,landingCloudGeneration=0,landingCloudState='',landingMarkup='',landingAuthChanging=false,landingArchiveTimer=null;
+  const landingArchiveSummary=createLandingArchiveSummary({getOwner:()=>window.vrideAccountUid??null,
+    loadLatest:uid=>window.vrideFirebaseAuth.getDurableRideArchive(uid).latestRide()});
+  function renderLandingLastRides(){
+    const host=$('landingLastRides'),content=host.querySelector('[data-last-rides-content]'),status=host.querySelector('[data-last-rides-status]');
+    if(landingAuthChanging)return;
+    const owner=window.vrideAccountUid??null;
+    const cloud=owner&&owner===landingCloudOwner?landingCloudRides:[];
+    let rows=[];try{rows=archiveHistory.merged(landingLocalRows()).concat(cloud);}catch{}
+    const selection=selectLandingRides(rows,{confirmedId:id=>owner?rideStravaUploads.get(owner,id).activityId:null});
+    const language=window.ICSA_I18N?.language||'en';
+    const markup=landingRidesMarkup(selection,{language});
+    if(markup!==landingMarkup){content.innerHTML=markup;landingMarkup=markup;}
+    $('landingLastRidesTitle').textContent=language==='nl'?'Laatste ritten':'Latest rides';
+    status.hidden=!landingCloudState;
+    status.textContent=landingCloudState==='loading'?(language==='nl'?'Accountritten controleren…':'Checking account rides…'):
+      landingCloudState==='partial'?(language==='nl'?'Accountgegevens deels niet beschikbaar. Getoond zijn de beschikbare ritten.':'Some account data is unavailable. Showing available rides.'):'';
+  }
+  async function loadLandingLastRides(){
+    if(landingAuthChanging)return;
+    const uid=window.vrideAccountUid??null;
+    if(!uid||PRIVATE_SOURCE_QA||testTrainerEnabled||window.vrideCloudStatus?.state!=='ready'||
+       sessionStorage.getItem('vride-firebase-ready')!==uid){renderLandingLastRides();return;}
+    const generation=++landingCloudGeneration;landingCloudState='loading';renderLandingLastRides();
+    const result=await landingArchiveSummary.load();
+    if(!result||generation!==landingCloudGeneration||uid!==(window.vrideAccountUid??null))return;
+    landingCloudRides=result.ride?[result.ride]:[];landingCloudOwner=uid;landingCloudState=result.partial?'partial':'';
+    renderLandingLastRides();
+  }
+  function scheduleLandingArchiveRefresh(){
+    landingArchiveSummary.invalidate();landingCloudGeneration++;landingCloudRides=[];landingCloudOwner=null;
+    clearTimeout(landingArchiveTimer);
+    landingArchiveTimer=setTimeout(()=>{landingArchiveTimer=null;void loadLandingLastRides();},1200);
+  }
+  window.addEventListener('vride-auth-state-changing',()=>{
+    landingAuthChanging=true;
+    landingCloudGeneration++;landingArchiveSummary.reset();clearTimeout(landingArchiveTimer);landingArchiveTimer=null;landingCloudOwner=null;landingCloudRides=[];landingCloudState='';
+    $('landingLastRides').querySelector('[data-last-rides-content]').replaceChildren();landingMarkup='';
+  });
+  window.addEventListener('vride-cloud-status',()=>{if(window.vrideCloudStatus?.state==='ready'){landingAuthChanging=false;void loadLandingLastRides();}});
+  window.addEventListener('vride-strava-auto-results',()=>{renderLandingLastRides();});
+  window.addEventListener('vride-archive-changed',event=>{if(!event.detail?.inProgress)scheduleLandingArchiveRefresh();});
+  window.addEventListener('icsa:languagechange',()=>renderLandingLastRides());
+  window.addEventListener('vride-local-storage-changed',event=>{if(event.detail?.key==='icsa-activities-v1')renderLandingLastRides();});
+  $('landingLastRides').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-last-ride]');if(!button||activity||landingAuthChanging)return;
+    const uid=window.vrideAccountUid??null,rows=archiveHistory.merged(landingLocalRows()).concat(uid===landingCloudOwner?landingCloudRides:[]);
+    const selection=selectLandingRides(rows,{confirmedId:id=>uid?rideStravaUploads.get(uid,id).activityId:null});
+    const ride=selection[button.dataset.lastRide];if(!ride)return;
+    button.disabled=true;
+    try{
+      const full=await archiveHistory.readRide(ride,landingLocalRows());
+      if(uid!==(window.vrideAccountUid??null)||activity||landingAuthChanging||!button.isConnected)return;
+      landing.classList.add('hidden');showResult(full,true,false);
+    }catch{
+      const status=$('landingLastRides').querySelector('[data-last-rides-status]');status.hidden=false;
+      status.textContent='Ritdetails konden niet worden geladen. Probeer het opnieuw.';
+    }finally{if(button.isConnected)button.disabled=false;}
+  });
+  renderLandingLastRides();void loadLandingLastRides();
   stravaAutoHooks.listRides=async uid=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);
     if(uid!==window.vrideAccountUid)throw Error('Account changed.');return refreshHistoryRows();};
   loadStravaMapArchive=async()=>{if(PRIVATE_SOURCE_QA||testTrainerEnabled)throw Error('Archive unavailable.');const years=await archiveHistory.discoverYears();await archiveHistory.loadYears(years);return refreshHistoryRows();};
@@ -15923,7 +16059,7 @@ const rideStravaUploads=createRideStravaUploads({
   // Exact counts from the server status (Firebase Admin) are used as soon as they arrive.
   window.addEventListener('vride-archive-counts',event=>{const d=event.detail;if(d?.source!=='server'||d.uid!==(window.vrideAccountUid??null)||!Number.isSafeInteger(d.total))return;archiveCounts={total:d.total,strava:d.strava};if(!$('rideHistoryDialog').open)$('recentRideCount').textContent=landingRideCount();});
   scheduleArchiveCounts();
-  function renderActivityHistory() { if($('rideHistoryDialog').open)historyUI.render(); else $('recentRideCount').textContent=landingRideCount(); }
+  function renderActivityHistory() { renderLandingLastRides();if($('rideHistoryDialog').open)historyUI.render(); else $('recentRideCount').textContent=landingRideCount(); }
   renderActivityHistory();
   function ownImportComparisonRows(){const rides=refreshHistoryRows(),ids=new Set(rides.map(r=>r.id));return [...rides,...archiveHistory.deletedComparisonRows().filter(r=>!ids.has(r.id))];}
   const stravaHistoryImport=mountStravaHistoryImport({dialog:$('stravaHistoryImportDialog'),historyDialog:$('rideHistoryDialog'),getOwner:()=>window.vrideAccountUid??null,getRides:async options=>{const year=new Date().getFullYear();await archiveHistory.loadYears(options.selection==='current'?[year]:options.selection==='previous'?[year-1]:[year,year-1],{force:true});return ownImportComparisonRows();},

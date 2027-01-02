@@ -43,7 +43,7 @@ test('archive counters ignore settings saves, coalesce requests and refresh afte
  for(let n=0;n<5;n++)window.dispatchEvent(new Event('vride-archive-changed'));await fire();assert.equal(calls,2);
  release=null;done();await new Promise(r=>setImmediate(r));await fire();assert.equal(calls,3);assert.equal(recent.textContent,3);
  c.scheduleArchiveCounts(true);await fire();assert.equal(calls,4);
- assert.match(html,/onMutation:\(\)=>scheduleArchiveCounts\(true\)/);
+ assert.match(html,/onMutation:\(\)=>\{scheduleArchiveCounts\(true\);scheduleLandingArchiveRefresh\(\);\}/);
 });
 test('confirmed archive mutation triggers counts only on newly added or confirmed deleted',async()=>{
  let calls=0,added=0,deleted=false;const c=createArchiveHistory({getOwner:()=> 'owner',onMutation:()=>calls++,getArchive:async()=>({saveRides:async()=>({added})}),deleteArchive:async()=>({deleted})});

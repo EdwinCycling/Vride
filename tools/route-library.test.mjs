@@ -341,10 +341,10 @@ test('route catalogue editorial copy is concrete and keeps provenance separate i
  assert.notEqual(routeEditorial(examples[0],'en'),routeEditorial(examples[0],'de'));
 });
 
-test('Papendal keeps its approved appealing title and main copy, with explicit accuracy note only in collapsed provenance',async()=>{
+test('Papendal keeps its approved appealing title and main copy, with accuracy note retained in source data',async()=>{
  const {routeEditorial,routeProvenance}=await import('../assets/route-editorial.mjs');const {readFileSync}=await import('node:fs');const route={id:'track-one',name:'Papendal · atletiekbaan',originKey:'world-circuit'};
  for(const [lang,expected] of [['nl','geen exacte weergave'],['en','not an exact recreation'],['de','keine exakte Nachbildung']]){assert.ok(routeProvenance(route,lang).includes(expected));assert(!routeEditorial(route,lang).includes(expected));}
- assert.equal(route.id,'track-one');assert.equal(route.name,'Papendal · atletiekbaan');assert.match(routeEditorial(route,'en'),/Papendal athletics track/);const data=readFileSync(new URL('../assets/route-library-data.mjs',import.meta.url),'utf8'),library=readFileSync(new URL('../assets/route-library.mjs',import.meta.url),'utf8');assert(data.includes("route.id==='track-one'?'Papendal · atletiekbaan'"));assert(library.includes('<details class="rl-panel rl-provenance">'));assert(library.includes('escape(routeProvenance(r,window.ICSA_I18N?.language))'));
+ assert.equal(route.id,'track-one');assert.equal(route.name,'Papendal · atletiekbaan');assert.match(routeEditorial(route,'en'),/Papendal athletics track/);const data=readFileSync(new URL('../assets/route-library-data.mjs',import.meta.url),'utf8'),library=readFileSync(new URL('../assets/route-library.mjs',import.meta.url),'utf8');assert(data.includes("route.id==='track-one'?'Papendal · atletiekbaan'"));assert(!library.includes('rl-provenance'));assert(!library.includes('routeProvenance'));
 });
 
 

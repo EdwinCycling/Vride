@@ -37,12 +37,30 @@ html[data-indoor-route-loading] #landing { visibility:hidden!important; pointer-
 #indoorRideSetupDialog .indoor-quick-grid { grid-template-columns:minmax(0,1fr); }
 #indoorRideSetupDialog #indoorWindHost { grid-column:auto; min-width:0; }
 #indoorRideSetupDialog .wind-settings { grid-template-columns:repeat(2,minmax(0,1fr)); min-width:0; }
+#indoorRideSetupDialog .quick-pacer-editor { margin:8px 0 0; border-top:1px solid #dce5dc; color:#23483b; }
+#indoorRideSetupDialog .quick-pacer-editor > summary { padding:10px 0; min-height:40px; }
+#indoorRideSetupDialog .quick-pacer-editor fieldset { min-width:0; padding:0; margin:0; border:0; gap:0; }
 #indoorRideSetupDialog .quick-pacer-row {
-  display:grid; grid-template-columns:auto minmax(0,1fr) minmax(55px,.65fr) auto;
-  align-items:end; gap:5px; margin:6px 0; padding:6px; border:1px solid #dce5dc; border-radius:8px;
+  display:grid; grid-template-columns:minmax(0,1fr) 85px 36px;
+  grid-template-areas:"name watts remove" "enabled buddy buddy";
+  align-items:center; gap:4px 9px; margin:0; padding:9px 0 7px;
+  border:0; border-bottom:1px solid #dce5dc; border-radius:0;
 }
-#indoorRideSetupDialog .quick-pacer-row input { min-width:0; max-width:100%; }
-#indoorRideSetupDialog .quick-pacer-editor fieldset { min-width:0; padding:6px; margin:6px 0 0; border:0; }
+#indoorRideSetupDialog .quick-pacer-row label { color:#405d50; font-size:12px; font-weight:650; }
+#indoorRideSetupDialog .quick-pacer-row input:not([type=checkbox]) {
+  min-width:0; max-width:100%; min-height:36px; border:1px solid #748c7b;
+  border-radius:7px; background:#fff; color:#203e31; font:500 14px system-ui,sans-serif;
+}
+#indoorRideSetupDialog .quick-pacer-row input[type=checkbox] { accent-color:#28785b; }
+#indoorRideSetupDialog .quick-pacer-editor [data-quick-pacer-remove] {
+  align-self:end; border:1px solid #cbd9ce; background:#f6f9f5; color:#496357;
+}
+#indoorRideSetupDialog .quick-pacer-editor .quick-pacer-actions { padding:12px 0 2px; }
+#indoorRideSetupDialog .quick-pacer-editor .quick-pacer-actions button {
+  border:1px solid #748c7b; border-radius:7px; padding:6px 10px;
+  background:#f6f9f5; color:#24513e; font:650 12px system-ui,sans-serif;
+}
+#indoorRideSetupDialog .quick-pacer-editor :focus-visible { outline:2px solid #28785b; outline-offset:2px; }
 #indoorRideSetupDialog .indoor-device-panel { min-width:0; padding:15px; }
 #indoorRideSetupDialog .panel-title { flex-wrap:wrap; justify-content:space-between; margin-bottom:12px; }
 #indoorRideSetupDialog .panel-title h3 { margin:0; font-size:18px; }
@@ -97,10 +115,11 @@ html[data-indoor-route-loading] #landing { visibility:hidden!important; pointer-
   #indoorRideSetupDialog .indoor-start-action p { max-width:none; }
 }
 @media(max-width:420px) {
+  #indoorRideSetupDialog .quick-pacer-row { grid-template-columns:minmax(0,1fr) 70px 32px; gap:5px 6px; }
+  #indoorRideSetupDialog .quick-pacer-editor [data-quick-pacer-remove] { width:32px; }
   #indoorRideSetupDialog .indoor-setup-footer { display:grid; grid-template-columns:1fr; }
   #indoorRideSetupDialog .indoor-start-action { display:grid; }
   #indoorRideSetupDialog .indoor-start-action .wide { width:100%; }
-  #indoorRideSetupDialog .quick-pacer-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
 #indoorRideSetupDialog .indoor-route-profile { margin:0;padding:12px 15px;border:1px solid #d5e0d7;border-radius:12px;background:#fff; }

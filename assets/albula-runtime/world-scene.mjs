@@ -47,6 +47,9 @@ export function createAlbulaWorldScene({renderer,offset,base,sharedBase,connecto
     }).catch(error=>{failed=true;console.error('Albulapas 3D:',error);});
   }
   return {
+    // Start the same single load used by frame(), while the host prepares
+    // its route and landscape. Repeated calls share the in-flight load.
+    preload(){load();},
     contains(state){
       return state?.segmentId==='albula-rail'||Boolean(state?.segmentId?.startsWith('albula-road-'))||isRetrace(state)||
         (connectorTail&&albulaConnectorTailProgress(state,connectorLength,ALBULA_CONNECTOR_NATIVE_PREROLL_METERS)!==null);

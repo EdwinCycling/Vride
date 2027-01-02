@@ -133,6 +133,19 @@ export function createDurableRideArchive({db,sdk,owner,getOwner}){
   }
   return {rides:rows,cursor:exhausted?null:next};
  }
+ async function latestRide(){
+  const cache=new Map();let cursor=null;
+  for(let pageNumber=0;pageNumber<2;pageNumber++){
+   assertOwner();const parts=[orderBy('startEpochMs','desc'),orderBy(documentId(),'desc'),limit(10)];
+   if(cursor)parts.push(startAfter(cursor.startEpochMs,cursor.id));
+   const page=await getDocsFromServer(query(collection(db,'users',owner,'rideArchive'),...parts));assertOwner();
+   for(const snap of page.docs){const value=snap.data();cursor={startEpochMs:value.startEpochMs,id:snap.id};
+    if(await visible(value,cache))return {...JSON.parse(value.summaryJson),samples:[],archiveDetailCount:value.attachedSampleCount||value.sampleCount,archiveStored:true};
+   }
+   if(page.docs.length<10)return null;
+  }
+  throw Object.assign(Error('Latest archive ride could not be determined within the read limit.'),{code:'archive-latest-partial'});
+ }
  async function readChunks(refFor,count){
   if(!Number.isInteger(count)||count<0||count>44)fail('Archive chunk count invalid.');
   const chunks=await Promise.all(Array.from({length:count},(_,i)=>getDocFromServer(refFor(i))));assertOwner();const values=[],hashes=[];
@@ -239,5 +252,5 @@ export function createDurableRideArchive({db,sdk,owner,getOwner}){
   assertOwner();const page=await getDocsFromServer(query(collection(db,'users',owner,'rideArchive'),orderBy('calendarYear','asc'),limit(1)));assertOwner();
   const year=page.docs[0]?.data().calendarYear;return Number.isInteger(year)&&year>=1900&&year<=9999?year:null;
  }
- return Object.freeze({saveRide,saveRides,listYear,readRide,migrateLegacy,listDeletedIds,attachOriginalDetails,earliestYear});
+ return Object.freeze({saveRide,saveRides,listYear,latestRide,readRide,migrateLegacy,listDeletedIds,attachOriginalDetails,earliestYear});
 }

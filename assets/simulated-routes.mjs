@@ -158,13 +158,28 @@ function extraEntry(spec,index){
  const geometryRevision=legs.filter(l=>l.entry.geometryRevision).map(({entry,reverse})=>entry.geometryRevision+(reverse?':reverse':'')).join('+')||undefined;
  return {legs,profiles,distanceMeters,ascentMeters,sample,geometryRevision};
 }
-export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
+let launchSource=null;
+async function loadSimulatedSource(id,fetcher){
  if(!ID.test(id))throw Error('Onbekende simulatieroute');
  const index=validateSimulatedIndex(await json('index.json',fetcher)), spec=simulatedExtraRoute(id),part=simulatedClimbPart(id,index);
-
  const entry=spec??index.routes.find(r=>r.id===(part?.parentId??id));
  if(!entry)throw Error('Onbekende simulatieroute');
  const region=await json(entry.region+'.json',fetcher);
+ return {index,spec,part,entry,region};
+}
+// Only retain the selected route's source until the route loader consumes it.
+export function preloadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
+ if(launchSource?.id===id&&launchSource.fetcher===fetcher)return launchSource.promise;
+ const promise=loadSimulatedSource(id,fetcher);
+ const request={id,fetcher,promise};launchSource=request;
+ promise.catch(()=>{if(launchSource===request)launchSource=null;});
+ return promise;
+}
+export async function loadSimulatedRoute(id,{fetcher=globalThis.fetch}={}){
+ const promise=preloadSimulatedRoute(id,{fetcher});
+ let source;
+ try{source=await promise;}finally{if(launchSource?.promise===promise)launchSource=null;}
+ const {index,spec,part,entry,region}=source;
  if(region.schema!=='vride.simulated-terrain.v1'||region.step!==60||region.terrainScale!==1
   ||!Number.isInteger(region.cells)||region.cells<2||region.cells>1000)throw Error('Ongeldig simulatieterrein');
  const heights=unpack(region.terrain,2,1);

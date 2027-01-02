@@ -125,7 +125,7 @@ test('actual native placement adapter prepares one plan before activity and reus
  p.dispose();assert(!p.readyFor(next));p.update(null,camera);assert(!p.readyFor(next));p.update({...input,config:next},camera);at+=701;p.update({...input,config:next},camera);assert(p.readyFor(next));assert.equal(p.audit().builds,4);p.dispose();
 });
 
-test('all 16 Swiss road cards and actual ride have visible OSM/swisstopo credit and reachable source notice, never French IGN provenance',async()=>{
+test('Swiss route sources remain available in settings, on the ride and beside route details',async()=>{
  const {ALBULA_ATTRIBUTION_HTML,isAlbulaGeographicSource}=await import('../../assets/albula-runtime/attribution.mjs');const {routeProvenance}=await import('../../assets/route-editorial.mjs');
  const {WORLD_CIRCUITS,compileWorldCircuit}=await import('../../assets/world-circuits.js');const {ALBULA_WORLD_CIRCUITS,ALBULA_WORLD_TRIALS}=await import('../../assets/world-map-graph.js');const {worldLibraryRoutes}=await import('../../assets/route-library-data.mjs');const {summarizeWorldCircuit}=await import('../../assets/world-route-comparison.js');
  const rows=[...worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:ALBULA_WORLD_CIRCUITS,compile:compileWorldCircuit,summarize:summarizeWorldCircuit}),...worldLibraryRoutes({graph:WORLD_MAP_GRAPH,definitions:ALBULA_WORLD_TRIALS,compile:compileWorldTimeTrial,summarize:summarizeWorldCircuit})];assert.equal(rows.length,16);assert(rows.every(isAlbulaGeographicSource));assert.equal(WORLD_CIRCUITS.filter(r=>r.id.startsWith('albula-')).length,4);
@@ -133,6 +133,20 @@ test('all 16 Swiss road cards and actual ride have visible OSM/swisstopo credit 
  for(const row of rows)for(const lang of ['nl','en','de']){const text=routeProvenance(row,lang);assert.match(text,/swisstopo/);assert.doesNotMatch(text,/IGN/);}
  assert(!isAlbulaGeographicSource({geographicSource:'ign-osm'}));assert.match(routeProvenance({geographicSource:'ign-osm'}),/IGN/);
  const lib=readFileSync(new URL('../../assets/route-library.mjs',import.meta.url),'utf8'),notice=readFileSync(new URL('../../assets/albula-runtime/NOTICE.md',import.meta.url),'utf8'),doc=readFileSync(new URL('../../docs/albula-study.md',import.meta.url),'utf8');
- assert.match(lib,/isAlbulaGeographicSource\(r\)\?'<p class="rl-source-note">'\+ALBULA_ATTRIBUTION_HTML/);assert.match(ride,/id="albulaRideCredit" role="note"/);assert.match(ride,/if\(isAlbulaGeographicSource\(trial\|\|circuit\)\).*credit.hidden=false/);assert.doesNotMatch(ride,/body\.clean[^\n]*#albulaRideCredit/);
+ assert.match(lib,/if\(isAlbulaGeographicSource\(route\)\)return ALBULA_ATTRIBUTION_HTML/);assert.match(lib,/class="rl-source-note"/);assert.doesNotMatch(lib,/class="rl-provenance"/);
+ const sources=ride.split('id="panelSources"')[1].split('id="panelExport"')[0];
+ assert.match(sources,/openstreetmap\.org\/copyright/);assert.match(sources,/swisstopo\.admin\.ch/);assert.match(sources,/\/assets\/albula-runtime\/NOTICE\.md/);
+ assert.match(ride,/id="albulaRideCredit" role="note"/);assert.match(ride,/if\(isAlbulaGeographicSource\(trial\|\|circuit\)\).*credit.hidden=false/);assert.doesNotMatch(ride,/body\.clean[^\n]*#albulaRideCredit/);
  assert.match(notice,/© OpenStreetMap contributors/);assert.match(notice,/ODbL 1.0/);assert.match(notice,/© swisstopo/);assert.match(notice,/compiled\/source-manifest\.json/);assert.match(notice,/compiled\/osm-source\.json\.gz/);assert.match(doc,/Zestien zelfstandige/);assert.match(doc,/geen aansluiting op de overige wereldkaart en geen selecteerbare treinrit/);
+});
+
+test('standalone Albula assets start loading before host geometry, using the existing single loader',()=>{
+ const native=readFileSync(new URL('../../assets/albula-runtime/world-scene.mjs',import.meta.url),'utf8');
+ assert.match(native,/preload\(\)\{load\(\);\}/);
+ assert.match(native,/if\(loading\|\|failed\)return/);
+ const preload=ride.indexOf('if(isAlbulaGeographicSource(albulaLaunchDefinition))albulaWorldScene?.preload()');
+ const geometry=ride.indexOf('worldRouteGraph = worldRouteGeometryModule.buildWorldRouteGeometry');
+ assert(preload>0&&geometry>preload);
+ assert.match(ride,/albulaLaunchTrial\s*\? WORLD_MAP_MODULE\.ALBULA_WORLD_TRIALS\.find/);
+ assert.match(ride,/if\(isAlbulaGeographicSource\(albulaLaunchDefinition\)\)albulaWorldScene\?\.preload\(\)/);
 });
