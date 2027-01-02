@@ -37,3 +37,6 @@ onderdeel van deze kandidaat.
 102 gerichte CPU-tests geslaagd. Twee verouderde cataloguspins zijn bijgewerkt
 naar de werkelijk gebruikte loader 26 en worker 25. Browsercontrole en
 laadtijdmeting wachten op een GPU-slot. Geen push of deploy uitgevoerd.
+
+## Vrijgavecontrole 2 januari
+Herbaseerd op gepubliceerde .01 (2b0f537d), alle routecorrecties behouden. Lokale statusproef met synthetische account: startpagina, laatste ritten, routekeuze, testtrainer, warm-up en actieve rit (klok 0,57 naar 2,78 s) geslaagd. Geen echte Firebase-requests of fysieke trainer getest. Een aparte laadduurvergelijking ontbreekt. Geen volhistorie extra ophalen, archiefprobe begrensd tot 2 pagina's/20 documenten en eigenaar geisoleerd. Private probe behouden bij oorspronkelijke builder, niet gepubliceerd.
