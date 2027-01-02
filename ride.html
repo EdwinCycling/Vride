@@ -5879,7 +5879,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
 }
 const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
 let pienzaCrossingRuntime=null,pienzaCrossingPrepare=null,pienzaCrossingReceipt=null;
-let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanPlantContact=null,snowridgeMarkerHubs=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
+let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanPlantContact=null,snowridgeMarkerHubs=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,snowridgeN0LipMesh=null,snowridgeN0LipProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
 const worldVergeColors=Object.freeze({native:Object.freeze([.42,.43,.33,.31,.43,.22,.28,.45,.20]),standard:Object.freeze([.61,.55,.44,.54,.54,.39,.44,.53,.32])});
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const alpineSupportMaterial=terrainMat.clone();
@@ -5922,14 +5922,18 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   let swiftBackingArea=null;
   const snowridgeCandidate=worldSelectedCircuit?.start==='scenicloop-snowridge-n3'&&worldSelectedCircuit?.legs?.length===4;
   if(!worldSelectedTrial&&!window.vrideWorldRaceConfig?.enabled&&(snowridgeCandidate||worldSelectedCircuit?.legs?.length===3&&['scenicloop-azure-n0','scenicloop-crown-n0'].includes(worldSelectedCircuit.start))){
-    let candidate=null;
+    let candidate=null,lipCandidate=null,combinedContacts=null;
     try{
-      const {planSwiftFanBacking,swiftFanAreaForCircuit,snowridgeFanAreaForCircuit,snowridgeAuditedMarkerHubs}=await import('./assets/swift-fan-backing.mjs?v=7');
+      const {planSwiftFanBacking,swiftFanAreaForCircuit,snowridgeFanAreaForCircuit,snowridgeAuditedMarkerHubs,composeSwiftFanOwnerContacts}=await import('./assets/swift-fan-backing.mjs?v=8');
       swiftBackingArea=(snowridgeCandidate?snowridgeFanAreaForCircuit:swiftFanAreaForCircuit)(worldSelectedCircuit,worldRouteGraph,{race:window.vrideWorldRaceConfig?.enabled===true,trial:!!worldSelectedTrial});
       if(swiftBackingArea==='snowridge-n3')snowridgeMarkerHubs=snowridgeAuditedMarkerHubs(worldRouteGraph,streetFanHubs);
       if(swiftBackingArea)candidate=planSwiftFanBacking({area:swiftBackingArea,graph:worldRouteGraph,hubs:streetFanHubs,supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{if(testTrainerEnabled)document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify(e);}});
+      if(candidate&&swiftBackingArea==='snowridge-n3'&&snowridgeMarkerHubs?.has('scenicloop-snowridge-n0')){
+        const proposedLip=planSwiftFanBacking({area:'snowridge-n0-lip',graph:worldRouteGraph,hubs:streetFanHubs,supports:candidate.supports,index:worldRoadIndex,groundHeight:meshH,onReject:e=>{if(testTrainerEnabled)document.documentElement.dataset.snowridgeN0LipRejected=JSON.stringify(e);}});
+        if(proposedLip){combinedContacts=composeSwiftFanOwnerContacts(candidate,proposedLip);lipCandidate=proposedLip;}
+      }
     }catch(error){if(testTrainerEnabled)document.documentElement.dataset.swiftFanBackingRejected=JSON.stringify({reason:'module-or-source',message:String(error)});}
-    if(candidate){supports=candidate.supports;swiftFanVergeContact=candidate.vergeContact;if(swiftBackingArea==='snowridge-n3')swiftFanPlantContact=candidate.plantContact;swiftFanRoadsideContact=candidate.roadsideContact;swiftFanVergeProfile=candidate.vergeProfile;swiftFanVergeClip=candidate.clipVergeGeometry;if(testTrainerEnabled)document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
+    if(candidate){supports=lipCandidate?.supports??candidate.supports;const contacts=combinedContacts??candidate;swiftFanVergeContact=contacts.vergeContact;if(swiftBackingArea==='snowridge-n3')swiftFanPlantContact=contacts.plantContact;swiftFanRoadsideContact=contacts.roadsideContact;swiftFanVergeProfile=candidate.vergeProfile;swiftFanVergeClip=contacts.clipVergeGeometry;if(lipCandidate){snowridgeN0LipProfile=lipCandidate.vergeProfile;if(testTrainerEnabled)document.documentElement.dataset.snowridgeN0LipBacking=JSON.stringify(lipCandidate.stats);}if(testTrainerEnabled)document.documentElement.dataset.swiftFanBacking=JSON.stringify(candidate.stats);}
     else{swiftBackingArea=null;if(!snowridgeCandidate){worldRuntimeInitOptions.swiftBridgeOptical=false;worldRouteRuntime=worldRouteRuntimeModule.createWorldRouteRuntime(worldRuntimeInitOptions);}}
   }
   if(testTrainerEnabled&&localTestParams?.get('audit')==='physical-contact'){
@@ -5966,6 +5970,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     mesh.name = `Earth and stone road support · ${support.segmentId}`;
     mesh.receiveShadow = true;
     if(support.segmentId===`swift-fan-backing-${swiftBackingArea}`)swiftFanVergeMesh=mesh;
+    if(snowridgeN0LipProfile&&support.segmentId==='swift-fan-backing-snowridge-n0-lip')snowridgeN0LipMesh=mesh;
     return mesh;
   };
   const pienzaSupportMeshes=new Map();
@@ -7163,12 +7168,12 @@ if (WORLD_ROUTE) {
   installSnowCover(worldTrailMaterial,winterDepth,'trail');
   installSnowCover(worldTrackMaterial,winterDepth,'junction');
   installSnowCover(worldVergeMaterial,winterDepth,'verge');
-  if(swiftFanVergeMesh&&swiftFanVergeProfile){
-    const geometry=swiftFanVergeMesh.geometry,uv=[],colors=[];
-    for(let i=0;i<swiftFanVergeProfile.length;i+=4){const [distance,along,gravel,foot]=swiftFanVergeProfile.subarray(i,i+4),v=worldVergeVertexAppearance(distance,gravel,foot,along,false);uv.push(...v.uv);colors.push(...v.color);}
+  for(const [backingMesh,backingProfile] of [[swiftFanVergeMesh,swiftFanVergeProfile],[snowridgeN0LipMesh,snowridgeN0LipProfile]])if(backingMesh&&backingProfile){
+    const geometry=backingMesh.geometry,uv=[],colors=[];
+    for(let i=0;i<backingProfile.length;i+=4){const [distance,along,gravel,foot]=backingProfile.subarray(i,i+4),v=worldVergeVertexAppearance(distance,gravel,foot,along,false);uv.push(...v.uv);colors.push(...v.color);}
     geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(swiftFanVergeMesh.name,geometry.attributes.position.array,uv,XMAS),2));
-    swiftFanVergeMesh.material=worldVergeMaterial;if(testTrainerEnabled)document.documentElement.dataset.swiftFanVergeMaterial='shared-world-verge';
+    geometry.setAttribute('aStelvioSnow',new THREE.BufferAttribute(snowVertexAttribute(backingMesh.name,geometry.attributes.position.array,uv,XMAS),2));
+    backingMesh.material=worldVergeMaterial;if(testTrainerEnabled)document.documentElement.dataset.swiftFanVergeMaterial='shared-world-verge';
   }
   if(pineMeadowMaterial){
     pineMeadowMaterial.onBeforeCompile=function(shader,renderer){worldVergeMaterial.onBeforeCompile.call(this,shader,renderer);pineMeadowModule.patchPineMeadowVerge(shader,pineMeadowNode);};

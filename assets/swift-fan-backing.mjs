@@ -24,7 +24,7 @@ const unit=n=>{const d=Math.hypot(...n);return d>1e-8?n.map(v=>v/d):[0,1,0];};
 const faceCache=new WeakMap();
 function triangles(s){if(faceCache.has(s))return faceCache.get(s);const src=s.positions,idx=s.indices,n=new Float32Array(src.length),out=[];
  for(let i=0;i<idx.length;i+=3){const ids=[idx[i],idx[i+1],idx[i+2]],q=ids.map(k=>[...src.slice(3*k,3*k+3)]),cross=normal(...q);for(const k of ids)for(let j=0;j<3;j++)n[3*k+j]+=cross[j];}
- for(let i=0;i<idx.length;i+=3){const t=[];for(let j=0;j<3;j++){const k=idx[i+j],norm=unit([...n.slice(3*k,3*k+3)]);t.push([src[3*k],src[3*k+1],src[3*k+2],s.uv[2*k],s.uv[2*k+1],s.stoneWeights[k],...norm]);}out.push(t);}faceCache.set(s,out);return out;
+ for(let i=0;i<idx.length;i+=3){const t=[];for(let j=0;j<3;j++){const k=idx[i+j],prior=s.renderNormals?.slice(3*k,3*k+3),norm=prior&&prior.every(Number.isFinite)?unit([...prior]):unit([...n.slice(3*k,3*k+3)]);t.push([src[3*k],src[3*k+1],src[3*k+2],s.uv[2*k],s.uv[2*k+1],s.stoneWeights[k],...norm]);}out.push(t);}faceCache.set(s,out);return out;
 }
 function mesh(id,faces,old={}){const pos=[],uv=[],stone=[],normals=[],indices=[],by=new Map();for(let t of faces){if(Math.abs(area(...t))<EPS)continue;if(area(...t)>0)t=[t[0],t[2],t[1]];for(const p of t){const q=p.map(Math.fround),k=q.join(':');if(!by.has(k)){by.set(k,pos.length/3);pos.push(...q.slice(0,3));uv.push(...q.slice(3,5));stone.push(q[5]);normals.push(...(q.length>=9?unit(q.slice(6,9)):[NaN,NaN,NaN]));}indices.push(by.get(k));}}return {...old,segmentId:id,positions:Float32Array.from(pos),uv:Float32Array.from(uv),stoneWeights:Float32Array.from(stone),renderNormals:Float32Array.from(normals),indices:pos.length/3>65535?Uint32Array.from(indices):Uint16Array.from(indices)};}
 function attributesAt(t,x,z){const [a,b,c]=t,d=area(a,b,c),p=[x,0,z];if(Math.abs(d)<EPS)return null;const u=area(a,p,c)/d,v=area(a,b,p)/d;if(u< -EPS||v< -EPS||u+v>1+EPS)return null;return a.map((k,i)=>k+(b[i]-k)*u+(c[i]-k)*v);}
@@ -45,7 +45,7 @@ export function swiftFanAreaForCircuit(circuit,graph,{race=false,trial=false}={}
  return forward||reverse?area:null;
 }
 // The n3 backing is a separately audited physical owner; n0 is deliberately
-// absent because the observed source terrain exceeds this two-metre guard.
+// independently validated; strong terrain sectors stay on their original owners.
 export function snowridgeFanAreaForCircuit(circuit,graph,{race=false,trial=false}={}){
  const start='scenicloop-snowridge-n3';if(race||trial||circuit?.closed!==true||circuit.start!==start||circuit.finishNodeId!==start||circuit.legs?.length!==4||!Array.isArray(graph?.segments))return null;
  const rows=SNOWRIDGE_EDGES.slice(0,4);if(!rows.every(row=>edgeMatches(graph.segments.find(e=>e.id===row[0]),...row))||Math.abs(circuit.distanceMeters-rows.reduce((sum,r)=>sum+r[1],0))>1e-7||!Number.isFinite(circuit.distanceMeters))return null;
@@ -65,11 +65,18 @@ export function snowridgeAuditedMarkerHubs(graph,hubs){
  }
  return result;
 }
+// Multiple spatially disjoint fan owners still use one scenery/roadside contact
+// function and one ordered shoulder-clip pipeline. Null is an explicit unsafe
+// owned contact, never a request to fall through to a different owner.
+export function composeSwiftFanOwnerContacts(first,second){
+ const contact=key=>(...args)=>{const a=first[key]?.(...args);return a===undefined?second[key]?.(...args):a;};
+ return {vergeContact:contact('vergeContact'),plantContact:contact('plantContact'),roadsideContact:contact('roadsideContact'),clipVergeGeometry(id,p,u,c,inds){const a=first.clipVergeGeometry(id,p,u,c,inds),b=second.clipVergeGeometry(id,p,u,c,a?.indices??inds);return a||b?{indices:b?.indices??a.indices,changed:(a?.changed??0)+(b?.changed??0),removed:(a?.removed??0)+(b?.removed??0)}:null;}};
+}
 export function planSwiftFanBacking({area:which,graph,hubs,supports,index,groundHeight,onReject=()=>{}}){
  const reject=(reason,detail)=>{onReject({reason,...detail});return null;};
- const snow=which==='snowridge-n3',spec=snow?SNOWRIDGE_N3:SPECS[which],id=snow?'scenicloop-snowridge-n3':'scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
+ const sectional=which==='snowridge-n0-lip',snow=which==='snowridge-n3',spec=sectional?SNOWRIDGE_N0:snow?SNOWRIDGE_N3:SPECS[which],id=sectional?'scenicloop-snowridge-n0':snow?'scenicloop-snowridge-n3':'scenicloop-'+which+'-n0',hub=hubs.get(id);if(!spec||!hub||!hub.shaped||hub.radius!==14||hub.flat!==22||hub.patch?.length!==72||patchFingerprint(hub.patch)!==spec.patchFingerprint||Math.hypot(hub.x-spec.x,hub.z-spec.z)>.002||Math.abs(hub.y-spec.y)>.002)return reject('hub');
  let ids;
- if(snow){const rows=SNOWRIDGE_EDGES.filter(r=>r[3]===id||r[4]===id),incident=graph.segments.filter(e=>e.from===id||e.to===id);ids=new Set(rows.map(r=>r[0]));if(incident.length!==rows.length||!rows.every(row=>edgeMatches(incident.find(e=>e.id===row[0]),...row)))return reject('snowridge-incident');}
+ if(snow||sectional){const rows=SNOWRIDGE_EDGES.filter(r=>r[3]===id||r[4]===id),incident=graph.segments.filter(e=>e.from===id||e.to===id);ids=new Set(rows.map(r=>r[0]));if(incident.length!==rows.length||!rows.every(row=>edgeMatches(incident.find(e=>e.id===row[0]),...row)))return reject('snowridge-incident');}
  else { ids=new Set(['scenicloop-'+which+'-0','scenicloop-'+which+'-3','scenicloop-'+which+'-water-bridge',...(which==='crown'?['sceniclink-snowridge-crown-east']:[])]);const incident=graph.segments.filter(e=>e.from===id||e.to===id);if(incident.length!==ids.size||!incident.every(e=>ids.has(e.id))||which==='crown'&&Math.abs(incident.find(e=>e.id==='sceniclink-snowridge-crown-east')?.lengthMeters-7828.159388627261)>1e-7)return reject('incident');const p='scenicloop-'+which+'-',bridge=incident.find(e=>e.id===p+'water-bridge'),shore=incident.find(e=>e.id===p+'3'),arm=incident.find(e=>e.id===p+'0'),extra=incident.find(e=>e.id==='sceniclink-snowridge-crown-east');if(!edgeMatches(bridge,p+'water-bridge',spec.bridge,spec.counts[0],id,p+'n2',which)||!edgeMatches(shore,p+'3',spec.shore,spec.counts[2],p+'n3',id,which)||!edgeMatches(arm,p+'0',spec.arm,spec.counts[3],id,p+'n1',which)||!bridge?.[which+'SupportedBridge']||which==='crown'&&!edgeMatches(extra,'sceniclink-snowridge-crown-east',7828.159388627261,2838,'scenicloop-snowridge-n0',id,undefined))return reject('bridge');
  }
  const original=hub.patch.map(p=>p.slice(0,3)),center=xyz(hub.x,hub.y-LIFT,hub.z),base=subdivide(original),ring=[];let maxRaise=0,maxReach=0;
@@ -78,12 +85,43 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
  const R=19;if(index?.queryRect&&index.points){for(const i of index.queryRect(hub.x-R,hub.z-R,hub.x+R,hub.z+R)){const a=index.points[i],b=index.points[i+1];if(a&&b&&!ids.has(a.segmentId)){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((hub.x-a.x)*dx+(hub.z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(a.x+dx*t-hub.x,a.z+dz*t-hub.z)<R+4)return reject('foreign-road',{id:a.segmentId});}}}
  const localBox=[hub.x-R,hub.z-R,hub.x+R,hub.z+R],near=[],localSupports=new Set();for(const s of supports){const b=[Infinity,Infinity,-Infinity,-Infinity];for(let i=0;i<s.positions.length;i+=3){const x=s.positions[i],z=s.positions[i+2];b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z);}if(!overlap(b,localBox))continue;localSupports.add(s);if(!ids.has(s.segmentId))continue;for(const t of triangles(s))if(overlap(box(t),localBox))near.push(t);}
  const oldAt=(x,z)=>{let best;for(const t of near){const p=attributesAt(t,x,z);if(p&&(!best||p[1]>best[1]))best=p;}return best;}; const oldHeight=(x,z)=>oldAt(x,z)?.[1];
+ let footprint,footFaces,faces=[];
+ if(sectional){
+  // Repair only genuinely deficient fan-lip arcs on the audited closed circuit.
+  // The strong existing approaches above the raw 2m guard remain untouched.
+  const active=base.map(a=>{const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z),old=oldHeight(x,z);return {a,top,g,old,need:Number.isFinite(old)&&top-old>.15};});
+  for(const p of active)if(!Number.isFinite(p.g)||!Number.isFinite(p.old)||p.need&&p.top-p.g>2)return reject('section-ground-or-owner',{x:p.a[0],z:p.a[2],ground:p.g,old:p.old,top:p.top});
+  if(!active.some(p=>p.need))return reject('section-no-deficit');
+  const seam=(x,z)=>{const a=oldAt(x,z);if(!a)return null;const p=xyz(x,a[1],z);p[5]=a[5];p.push(...unit(a.slice(6,9)));return p;};
+  // Inward contact is the actual old arm face, never an invented shelf. The
+  // replacement is a thin support strip, not a second pavement or complete cap.
+  for(let i=0;i<active.length;i++){
+   const p=active[i],prev=active[(i+active.length-1)%active.length],next=active[(i+1)%active.length];
+   if(!p.need&&!prev.need&&!next.need){ring.push(null);continue;}
+   const x=p.a[0],z=p.a[2],dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),nx=dx/d,nz=dz/d;
+   if(!p.need){const q=seam(x,z);if(!q)return reject('section-fade-contact',{x,z});ring.push({in:q,rim:q,out:q});continue;}
+   let inside=null;
+   for(let back=.10;back<=Math.min(d-.1,2.0)+EPS;back+=.10){const ix=x-nx*back,iz=z-nz*back,baseY=oldHeight(ix,iz),g=groundHeight(ix,iz);if(Number.isFinite(baseY)&&Number.isFinite(g)&&baseY>=p.top-.045&&baseY<=p.top+.08&&baseY-g<=2){inside=seam(ix,iz);break;}}
+   if(!inside)return reject('section-inner-contact',{x,z,top:p.top});
+   const reach=Math.min(MAX_TOE,Math.max(2.8,(p.top-p.g)*1.8)),ox=x+nx*reach,oz=z+nz*reach,og=groundHeight(ox,oz),old=oldAt(ox,oz);if(!Number.isFinite(og)||old&&old[1]>hub.y-.04)return reject('section-outer-support',{ox,oz,og,old:old?.[1]});
+   const y=Math.max(og-.045,old?.[1]??-Infinity);if(y>hub.y-.04||y-og>2)return reject('section-outer-ground',{ox,oz,y,og});
+   const out=xyz(ox,y,oz);if(old&&Math.abs(y-old[1])<.001){out[5]=old[5];out.push(...unit(old.slice(6,9)));}
+   ring.push({in:inside,rim:xyz(x,p.top,z),out});maxRaise=Math.max(maxRaise,p.top-p.g,inside[1]-groundHeight(inside[0],inside[2]),y-og);maxReach=Math.max(maxReach,reach);
+  }
+  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];if(!a||!b)continue;faces.push([a.in,a.rim,b.rim],[a.in,b.rim,b.in],[a.rim,a.out,b.out],[a.rim,b.out,b.rim]);}
+  faces=faces.filter(t=>Math.abs(area(...t))>=EPS);if(!faces.length)return reject('section-empty');
+  // These triangles are the actual disjoint projected repair strips, never a
+  // full fan polygon. Use the same exact legacy owner subtraction below.
+  footprint=faces.flat();footFaces=faces;
+ }else{
  // The top is literally the existing fan cap minus the exact .105m layer
  // used by ordinary arm support. At the outer toe, match existing arm support
  // where present; otherwise enter real ground below its visible surface.
  for(const a of base){const x=a[0],z=a[2],top=a[1]-LIFT,g=groundHeight(x,z);if(!Number.isFinite(g)||top-g>(spec.maxGap??MAX_GAP)||g>top+.15)return reject('fan-ground',{x,z,g,top});maxRaise=Math.max(maxRaise,top-g);const dx=x-hub.x,dz=z-hub.z,d=Math.hypot(dx,dz),reach=Math.min(MAX_TOE,Math.max(2.8,(top-g)*1.8));const ox=x+dx/d*reach,oz=z+dz/d*reach,og=groundHeight(ox,oz),old=oldHeight(ox,oz);if(!Number.isFinite(og)||Number.isFinite(old)&&old>hub.y-.04)return reject('outer-support',{ox,oz,og,old,cap:hub.y});let y=Math.max(og-.045,old??-Infinity);if(y>hub.y-.04)return reject('outer-ground',{ox,oz,y,cap:hub.y});maxReach=Math.max(maxReach,reach);const originalAppearance=oldAt(ox,oz),outer=xyz(ox,y,oz);if(originalAppearance&&Math.abs(y-originalAppearance[1])<.001){outer[5]=originalAppearance[5];outer.push(...unit(originalAppearance.slice(6,9)));}ring.push({inner:xyz(x,top,z),outer});}
- const footprint=ring.map(p=>p.outer),footFaces=footprint.map((p,i)=>[center,p,footprint[(i+1)%footprint.length]]),footBoxes=footFaces.map(box),faces=[];
+ footprint=ring.map(p=>p.outer);footFaces=footprint.map((p,i)=>[center,p,footprint[(i+1)%footprint.length]]);
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];faces.push([center,a.inner,b.inner],[a.inner,a.outer,b.outer],[a.inner,b.outer,b.inner]);}
+ }
+ const footBoxes=footFaces.map(box);
  // The old supports and new patch must have disjoint projected ownership.
  const out=[];let changed=0,clipped=0;for(const s of supports){if(!localSupports.has(s)){out.push(s);continue;}let hit=false,newFaces=[];if(!ids.has(s.segmentId)){
   for(const t of triangles(s)){const bb=box(t);if(!overlap(bb,localBox))continue;for(let j=0;j<footFaces.length;j++){if(!overlap(bb,footBoxes[j]))continue;const original=Math.abs(area(...t));const rest=subtractPavementTriangle(t,footFaces[j],false).reduce((sum,p)=>sum+p.slice(1,-1).reduce((a,v,k)=>a+Math.abs(area(p[0],v,p[k+2])),0),0);if(original-rest>1e-5)return reject('foreign-support',{id:s.segmentId});}}
@@ -148,5 +186,5 @@ export function planSwiftFanBacking({area:which,graph,hubs,supports,index,ground
   for(let shift=.25;shift<=2;shift+=.25){const px=x+dx*shift,pz=z+dz*shift,c=vergeContact(px,pz);if(c)return {...c,x:px,z:pz,shift};}
   return null;
  }
- return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,plantContact,roadsideContact,vergeProfile,clipVergeTriangle,clipVergeGeometry,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),roadChanged:false,terrainChanged:false}};
+ return {supports:[...out,patch],patch,faces,footprint,heightAt,vergeContact,plantContact,roadsideContact,vergeProfile,clipVergeTriangle,clipVergeGeometry,stats:{area:which,triangles:patch.indices.length/3,clipped,changed,maxRaise,maxReach,maxSlope,seamShadeVertices:Array.from(patch.renderNormals).filter(Number.isFinite).length/3,scopeRadius:Math.max(...footprint.map(p=>Math.hypot(p[0]-hub.x,p[2]-hub.z))),...(sectional?{sectional:true}:{}),roadChanged:false,terrainChanged:false}};
 }
