@@ -1,4 +1,4 @@
-# Albula valley road-support candidate — HOLD (2027-01-02)
+# Albula valley road-support: native verification (2027-01-02)
 
 Private base `8efe750a` / `1.20270101.20`. This is CPU proof, not a released change or a new native browser ride. The real source DEM, rail data, route graph, geometry/elevation profiles, road and paint vertices, summit seam and other route regions are unchanged.
 
