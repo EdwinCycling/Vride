@@ -680,7 +680,10 @@ const SHELL = [
 
 
 
-  '/assets/tuscan-connector-viaduct.mjs?v=3',
+  '/assets/tuscan-connector-viaduct.mjs?v=4',
+  '/assets/pienza-ventoux-crossing-runtime.mjs?v=1',
+  '/assets/pienza-ventoux-bridge-candidate.mjs?v=1',
+  '/assets/pienza-ventoux-shadow-candidate.mjs?v=1',
   '/assets/viaduct-surface.mjs?v=1',
   '/assets/ride-load-transition.js?v=2',
   '/assets/world-road-streaming.js?v=1',

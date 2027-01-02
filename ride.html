@@ -2492,7 +2492,7 @@ import { placePinePond } from './assets/pine-pond-placement.mjs?v=2';
 import { shapeStelvioValleyBedding } from './assets/stelvio-valley-bedding.mjs?v=3';
 import { softenStelvioReturnCliffs } from './assets/stelvio-return-cliffs.js?v=3';
 import { shapePienzaHills, createPienzaRegion, shapeTuscanConnectorValley, shapePienzaValleyShoulders } from './assets/pienza-hills-bedding.mjs?v=5';
-import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT, COAST_LEUVEN_VIADUCTS, BAY_EAST_COAST_VIADUCT, BORDERLANDS_CLOSURE_CROSSING } from './assets/tuscan-connector-viaduct.mjs?v=3';
+import { buildTuscanViaducts, PIENZA_CLOSE_CROSSINGS, BORDERLANDS_SOURCE_CROSSING, BAY_COAST_VIADUCT, COAST_LEUVEN_VIADUCTS, BAY_EAST_COAST_VIADUCT, BORDERLANDS_CLOSURE_CROSSING } from './assets/tuscan-connector-viaduct.mjs?v=4';
 import { createViaductMaterials, decorateViaductGeometry } from './assets/viaduct-surface.mjs?v=1';
 import { planStelvioGuardrailRun } from './assets/stelvio-guardrail.mjs?v=1';
 import { buildBorderlandsBridge } from './assets/world-crossing-bridge.js?v=2';
@@ -5809,6 +5809,7 @@ if (QA_NOORDWIJK && testTrainerEnabled && localTestParams?.get('audit') === 'hoe
  });
 }
 const worldDirectionalHazeActive=worldDirectionalHazeEnabled({world:WORLD_ROUTE,xmas:XMAS,testTrainer:testTrainerEnabled,qaMode:localTestParams?.get('qaWorldDirectionalHaze')}),worldDirectionalHazeUniform={value:0};
+let pienzaCrossingRuntime=null,pienzaCrossingPrepare=null,pienzaCrossingReceipt=null;
 let worldDirectionalHazeSupportState=null, swiftFanVergeContact=null,swiftFanPlantContact=null,snowridgeMarkerHubs=null,swiftFanRoadsideContact=null,swiftFanVergeMesh=null,swiftFanVergeProfile=null,swiftFanVergeClip=null,swiftFanVergeClipStats={changed:0,removed:0};
 const worldVergeColors=Object.freeze({native:Object.freeze([.42,.43,.33,.31,.43,.22,.28,.45,.20]),standard:Object.freeze([.61,.55,.44,.54,.54,.39,.44,.53,.32])});
 if (WORLD_ROUTE && !FJORD_CIRCUIT) {
@@ -5822,18 +5823,19 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
   const supportSegments = new Map(worldRouteGraph.segments.filter(segment=>segment.sharedRoad).map(segment=>[segment.id,segment]));
   const tuscanViaducts=buildTuscanViaducts({samples:worldRouteSamples,index:worldRoadIndex,groundHeight:meshH,portalFootAllowed:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4),additionalCrossings:[...PIENZA_CLOSE_CROSSINGS,BORDERLANDS_SOURCE_CROSSING,BAY_COAST_VIADUCT,...COAST_LEUVEN_VIADUCTS,BAY_EAST_COAST_VIADUCT,BORDERLANDS_CLOSURE_CROSSING]});
   const viaductMaterials=createViaductMaterials(THREE);
-  for(const bridge of tuscanViaducts)for(const part of ['deck','piers','parapets']){
+  const makeTuscanBridgeMesh=(bridge,part)=>{
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(bridge[part]),3));geo.computeVertexNormals();
     decorateViaductGeometry(THREE,geo,part);
-    const structure=new THREE.Mesh(geo,viaductMaterials[part]);structure.name=`Tuscan gateway viaduct ${part}`;structure.castShadow=true;structure.receiveShadow=true;scene.add(structure);
-  }
+    const structure=new THREE.Mesh(geo,viaductMaterials[part]);structure.name=`Tuscan gateway viaduct ${part}`;structure.castShadow=true;structure.receiveShadow=true;return structure;
+  };
+  for(const bridge of tuscanViaducts)for(const part of ['deck','piers','parapets'])scene.add(makeTuscanBridgeMesh(bridge,part));
   if(testTrainerEnabled)document.documentElement.dataset.tuscanViaducts=JSON.stringify(tuscanViaducts.map(({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})=>({segmentId,certificationId,from,to,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth})));
   const deathConnectorIds=['track-to-death-fork','death-fork-to-a','death-c-to-fork'];
   const borderlandsSupportIds=['tuesday-border-route','tuesday-border-close'];
-  let supports = buildStelvioRoadSupports({samples:herriotRoadSupportSamples(worldRouteSamples,selectedWorldItinerary()),index:worldRoadIndex,groundHeight:meshH,
+  const buildSharedWorldSupports=(sourceSamples,accepted)=>buildStelvioRoadSupports({samples:sourceSamples,index:worldRoadIndex,groundHeight:meshH,
     dryLandAt:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4)&&pineWaterHabitatProtection(x,z)<=.03,
-    acceptedCrossings:tuscanViaducts,bayPienzaReview:worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'),subMeterContactIds:[...deathConnectorIds,'valley-north-leck-link','leck-south-valley-link','alpine-fork-to-track','track-loop','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-to-border','bay-to-pienza-high','east-bay-to-pine-trailhead','pine-trailhead-to-hill','pine-hollow-mtb','coast-west'],additionalIds:['track-loop','alpine-fork-to-track',...deathConnectorIds,...borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,...BORDERLANDS_CONNECTOR_IDS,...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS],minGapOverrides:{...Object.fromEntries(borderlandsSupportIds.map(id=>[id,.4])),...Object.fromEntries(deathConnectorIds.map(id=>[id,.15])),...Object.fromEntries(BORDERLANDS_CONNECTOR_IDS.map(id=>[id,1.65])),...Object.fromEntries([...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS].map(id=>[id,.80])),'valley-north-leck-link':.15,'leck-south-valley-link':.15,'alpine-fork-to-track':.15,'track-loop':.15,'leuven-to-tuesday-flanders':.15,'tuesday-flanders-access':.15,'tuesday-flanders-to-border':.15,'bay-to-pienza-high':.15,'east-bay-to-pine-trailhead':.15,'pine-trailhead-to-hill':.15,'pine-hollow-mtb':.15,'coast-west':.15},pavementVisible:(a,b)=>{
-    if(tuscanViaducts.some(v=>a.segmentId===v.segmentId&&a.segmentProgressMeters>=v.from&&b.segmentProgressMeters<=v.to))return false;
+    acceptedCrossings:accepted,bayPienzaReview:worldRouteGraph.segments.some(segment=>segment.bayPienzaReview?.id==='bay-to-pienza-high'),subMeterContactIds:[...deathConnectorIds,'valley-north-leck-link','leck-south-valley-link','alpine-fork-to-track','track-loop','leuven-to-tuesday-flanders','tuesday-flanders-access','tuesday-flanders-to-border','bay-to-pienza-high','east-bay-to-pine-trailhead','pine-trailhead-to-hill','pine-hollow-mtb','coast-west'],additionalIds:['track-loop','alpine-fork-to-track',...deathConnectorIds,...borderlandsSupportIds,'windy-canyon',WIND_RETURN_CONNECTOR,...BORDERLANDS_CONNECTOR_IDS,...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS],minGapOverrides:{...Object.fromEntries(borderlandsSupportIds.map(id=>[id,.4])),...Object.fromEntries(deathConnectorIds.map(id=>[id,.15])),...Object.fromEntries(BORDERLANDS_CONNECTOR_IDS.map(id=>[id,1.65])),...Object.fromEntries([...VALLEY_CONNECTOR_IDS,...VALLEY_EDGE_IDS,...LECK_CONNECTOR_IDS,...LECK_EDGE_IDS].map(id=>[id,.80])),'valley-north-leck-link':.15,'leck-south-valley-link':.15,'alpine-fork-to-track':.15,'track-loop':.15,'leuven-to-tuesday-flanders':.15,'tuesday-flanders-access':.15,'tuesday-flanders-to-border':.15,'bay-to-pienza-high':.15,'east-bay-to-pine-trailhead':.15,'pine-trailhead-to-hill':.15,'pine-hollow-mtb':.15,'coast-west':.15},pavementVisible:(a,b)=>{
+    if(accepted.some(v=>a.segmentId===v.segmentId&&a.segmentProgressMeters>=v.from&&b.segmentProgressMeters<=v.to))return false;
     if(!dryConnectorSupportAllowed(a,b,{groundHeight:meshH,isForbidden:(x,z)=>z>worldShorelineZ(x)+14||pinePondContains(x,z,3)||pineNearBridge(x,z,4)}))return false;
     const segment=supportSegments.get(a.segmentId), shared=segment?.sharedRoad;
     if(!shared)return true;
@@ -5844,6 +5846,8 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     if([a.segmentProgressMeters,b.segmentProgressMeters].every(distance=>leuvenPartialPavementOwnsSupport(segment,distance)))return true;
     return [a.segmentProgressMeters,b.segmentProgressMeters].every(distance=>shared.ribbonScale(distance/segment.lengthMeters)>.98);
   }});
+  const worldSupportSamples=herriotRoadSupportSamples(worldRouteSamples,selectedWorldItinerary());
+  let supports=buildSharedWorldSupports(worldSupportSamples,tuscanViaducts);
   // Native-proven, exact closed Azure/Crown physical itinerary only. The fan
   // keeps the existing support owner; no broad world or race terrain changes.
   let swiftBackingArea=null;
@@ -5868,7 +5872,7 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     };
     worldContactAudit.ids=worldRouteGraph.segments.filter(s=>!s.logicalOnly&&s.kind!=='sand').map(s=>s.id);
   }
-  for (const support of supports) {
+  const makeSharedWorldSupportMesh=support=>{
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.BufferAttribute(support.positions,3));
     geometry.setAttribute('uv',new THREE.BufferAttribute(support.uv,2));
@@ -5893,8 +5897,34 @@ if (WORLD_ROUTE && !FJORD_CIRCUIT) {
     mesh.name = `Earth and stone road support · ${support.segmentId}`;
     mesh.receiveShadow = true;
     if(support.segmentId===`swift-fan-backing-${swiftBackingArea}`)swiftFanVergeMesh=mesh;
-    scene.add(mesh);
-  }
+    return mesh;
+  };
+  const pienzaSupportMeshes=new Map();
+  for(const support of supports){const mesh=makeSharedWorldSupportMesh(support);scene.add(mesh);if(support.segmentId==='pienza-route')pienzaSupportMeshes.set(support,mesh);}
+  // Only the three native-observed named non-winter WORLD contexts. Wait for
+  // actual streamed source road owners and live surface/terrain preflight.
+  if(!XMAS&&!worldSelectedTrial&&['pienza','pienza-reverse','ventoux-world-connection'].includes(selectedWorldItinerary()?.id))try{
+    const runtime=await import('./assets/pienza-ventoux-crossing-runtime.mjs?v=1');
+    const {buildPienzaVentouxBridgeCandidate}=await import('./assets/pienza-ventoux-bridge-candidate.mjs?v=1');
+    if(runtime.pienzaCrossingContext(selectedWorldItinerary(),{trial:!!worldSelectedTrial,xmas:XMAS})){
+      pienzaCrossingRuntime=runtime;
+      pienzaCrossingPrepare=(surface,receivers)=>{
+        const edge=id=>worldRouteRuntimeGraph.segments.find(e=>e.id===id);
+        const candidate=buildPienzaVentouxBridgeCandidate({samples:worldRouteSamples,index:worldRoadIndex,
+          surfaceAt:(id,m,lane)=>{const segment=edge(id);return segment?surface.sample({id,ratio:m/segment.lengthMeters,direction:1},lane,{}):null;},
+          groundHeight:meshH,dryLandAt:(x,z)=>z<=worldShorelineZ(x)+14&&!pinePondContains(x,z,3)&&!pineNearBridge(x,z,4)&&pineWaterHabitatProtection(x,z)<=.03&&!coralWetLand(x,z)});
+        if(candidate.status!=='READY_PRIVATE_GEOMETRY')return {status:'HOLD',reason:candidate.reason};
+        const prior=supports,rows=worldRouteSamples.filter(p=>p.segmentId==='pienza-route'&&p.segmentProgressMeters>=4530&&p.segmentProgressMeters<=4590);
+        const next=buildSharedWorldSupports(worldSupportSamples.filter(p=>p.segmentId==='pienza-route'),[...tuscanViaducts,candidate.geometry]);
+        const mounted=runtime.mountPienzaCrossing({THREE,scene,candidate,rows,supports,nextSupports:next,supportMeshes:pienzaSupportMeshes,makeSupport:makeSharedWorldSupportMesh,makeBridge:makeTuscanBridgeMesh,receivers,weatherMaterials:worldWeatherAsphaltMaterials});
+        if(mounted.status!=='MOUNTED')return mounted;
+        supports=mounted.supports;tuscanViaducts.push(mounted.geometry);
+        const rollback=mounted.rollback;mounted.rollback=()=>{rollback();supports=prior;const i=tuscanViaducts.indexOf(mounted.geometry);if(i>=0)tuscanViaducts.splice(i,1);};
+        return mounted;
+      };
+      addEventListener('pagehide',e=>{if(!e.persisted)pienzaCrossingReceipt?.rollback();});
+    }
+  }catch(error){console.warn('Pienza bridge held:',String(error.message??error));}
   if (localTestParams?.get('audit')==='roadbed') document.documentElement.dataset.stelvioSupports = JSON.stringify(supports.map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
   if(testTrainerEnabled)document.documentElement.dataset.deathConnectorSupports=JSON.stringify(supports.filter(s=>deathConnectorIds.includes(s.segmentId)).map(s=>({id:s.segmentId,from:s.from,to:s.to,supported:s.supported,omitted:s.omitted})));
 }
@@ -7174,6 +7204,13 @@ if (WORLD_ROUTE) {
     if(verge){const skirt=new THREE.Mesh(verge,pineMeadowModule?.pineMeadowVergeSegment(segment.id)?pineMeadowMaterial:worldVergeMaterial);skirt.name='World road gravel verge';skirt.userData.herriotGround=true;skirt.receiveShadow=true;mesh.add(skirt);}
     const foundation=joinedGeometry(parts.map(part=>part.foundation).filter(Boolean));
     if(foundation){const bank=new THREE.Mesh(foundation,worldVergeMaterial);bank.name=segment.id==='scenicloop-crown-0'?'Crown shore compact earth support':'Snowridge compact earth support';bank.receiveShadow=true;mesh.add(bank);}
+    if(pienzaCrossingReceipt&&pienzaCrossingRuntime.pienzaCrossingChunk(chunk)){
+      let receiverReady=false;try{receiverReady=pienzaCrossingReceipt.attachReceiver(mesh,segment.id);}catch(error){console.warn('Pienza receiver held:',String(error.message??error));}
+      if(!receiverReady){
+      pienzaCrossingReceipt.rollback();pienzaCrossingReceipt=null;
+      if(testTrainerEnabled)document.documentElement.dataset.pienzaVentouxCrossing=JSON.stringify({status:'HOLD',reason:'streamed receiver rejected'});
+      }
+    }
     scene.add(mesh);return mesh;
   };
   // Roads are prepared in short spatial chunks. A bounded area is resident around
@@ -7202,7 +7239,17 @@ if (WORLD_ROUTE) {
     return sampleMountedVerge(chunks,x,z);
   };
   const windyBayPinnedChunks=new Set();
-  let roadStreamNextScan=0, roadStreamQueue=[];
+  let roadStreamNextScan=0, roadStreamQueue=[],pienzaCrossingAttempted=false,pienzaCrossingTargets=null;
+  const updatePienzaCrossing=()=>{
+    if(pienzaCrossingAttempted||!pienzaCrossingPrepare||!worldRideSurface)return;
+    pienzaCrossingTargets??={upper:worldRoadChunks.filter(c=>pienzaCrossingRuntime.pienzaCrossingChunk(c)),lower:worldRoadChunks.filter(c=>pienzaCrossingRuntime.pienzaCrossingChunk(c,'ventoux-world-approach'))};
+    const {upper,lower}=pienzaCrossingTargets;
+    if(!upper.length||!lower.length||[...upper,...lower].some(c=>!c.mesh?.visible))return;
+    pienzaCrossingAttempted=true;
+    let mounted;try{mounted=pienzaCrossingPrepare(worldRideSurface,upper.map(c=>({mesh:c.mesh,owner:c.layout.segment.id})));}catch(error){mounted={status:'HOLD',reason:String(error.message??error)};}
+    if(mounted.status==='MOUNTED')pienzaCrossingReceipt=mounted;
+    if(testTrainerEnabled)document.documentElement.dataset.pienzaVentouxCrossing=JSON.stringify({status:mounted.status,reason:mounted.reason??null,span:mounted.geometry?.maxUnsupportedSpan??null,changes:mounted.changes?.map(c=>({from:c.from,to:c.to,oldTriangles:c.oldTriangles,newTriangles:c.newTriangles}))??[]});
+  };
   let updatePienzaFanSupport=()=>{},updateAzureBridgeSupport=()=>{},updateCrownBridgeSupport=()=>{};
   const setVergeLOD=(mesh,distance)=>{
     const verge=mesh?.children.find(o=>o.name==='World road gravel verge');
@@ -7223,11 +7270,12 @@ if (WORLD_ROUTE) {
       }
       roadStreamQueue.sort((a,b)=>a.distance-b.distance);
     }
-    const budget=initial?roadStreamQueue.length:1;
+    const budget=initial?roadStreamQueue.length:1,hasQueuedRoads=roadStreamQueue.length>0;
     for (let i=0;i<budget && roadStreamQueue.length;i++) {
       const {chunk,distance}=roadStreamQueue.shift();
       if (!chunk.mesh){chunk.mesh=buildGraphRoad(chunk);setVergeLOD(chunk.mesh,distance);}
     }
+    if(scan||hasQueuedRoads)updatePienzaCrossing();
     if (testTrainerEnabled && scan) { document.documentElement.dataset.roadChunksLoaded=String(worldRoadChunks.filter(chunk=>chunk.mesh).length);document.documentElement.dataset.roadChunksTotal=String(worldRoadChunks.length); }
   };
   const gpxMeetingNodes = new Set(worldRouteGraph.segments.filter(segment=>segment.kind==='gpx-route')
@@ -7487,6 +7535,7 @@ if (WORLD_ROUTE) {
   }
   worldPlacementAprons=[...worldAprons.values()];
   worldRideSurface=createWorldRideSurface(worldLayouts,{clippers:worldSeamClippers,aprons:worldAprons,groundHeight:meshH,sandApproaches});
+  updatePienzaCrossing();
   if(windyBayPlan){const circuit=WORLD_CIRCUITS.find(c=>c.id===windyBayPlan.compiled.id);windyBayMounted=windyBayRuntimeModule.mountPublicWindyBay({THREE,scene,graph:worldRouteGraph,circuit,initialPlan:windyBayPlan,baseSurface:worldRideSurface,manifest:windyBayWitness,chunks:worldRoadChunks,buildChunk:buildGraphRoad,pinned:windyBayPinnedChunks});windyBayPlan=windyBayMounted.provider;worldRideSurface=windyBayMounted.surface;worldSelectedCircuit=windyBayPlan.compiled;worldRouteRuntimeGraph=windyBayPlan.graph;worldRouteRuntime=windyBayPlan.createRuntime(worldRuntimeInitOptions);windyBayWitness=null;document.documentElement.dataset.windyBayGraph=windyBayPlan.compiled.courseRevision;}
   if(!XMAS&&!FJORD_CIRCUIT){
     const entries=planVillageEntrySigns({segments:worldRouteGraph.segments,samples:worldRouteSamples,settlements:settlementSites,

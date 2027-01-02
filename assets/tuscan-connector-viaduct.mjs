@@ -39,7 +39,10 @@ function solid(vertices,rows,left,right,top,bottom){
 function nearRoad(index,p,radius,callback){for(const i of index.queryRect(p.x-radius,p.z-radius,p.x+radius,p.z+radius)){const a=index.points[i],b=index.points[i+1];const hit=distanceTo(a,b,p.x,p.z);if(hit.distance<radius&&callback(a,b,hit))return true;}return false;}
 export function buildTuscanViaducts({samples,index,groundHeight,report=()=>{},additionalCrossings=[],portalFootAllowed=()=>false}){
  const result=[];
- for(const {upper:UPPER,lower:LOWER,range:[lo,hi],lowerRange=null,portalStations=[],deckDepth=.85,certificationId=null} of [...ORIGINAL_CROSSINGS,...additionalCrossings]){
+ for(const {upper:UPPER,lower:LOWER,range:[lo,hi],lowerRange=null,portalStations=[],deckDepth=.85,certificationId=null,strictFootGuard=null,throughGirder=false} of [...ORIGINAL_CROSSINGS,...additionalCrossings]){
+  // This unpublished variant may be built only by the specific measurement-
+  // gated diagnostic. No production certificate currently opts in.
+  if(throughGirder&&(certificationId!=='pienza-ventoux-candidate' || UPPER!=='pienza-route'||LOWER!=='ventoux-world-approach'||lo!==4530||hi!==4590||deckDepth!==.35||lowerRange?.[0]!==10||lowerRange?.[1]!==110||portalStations.length||typeof strictFootGuard!=='function')){report({lo,hi,rejected:'unscoped through girder'});continue;}
   const upper=samples.filter(p=>p.segmentId===UPPER);
   const rows=upper.filter(p=>p.segmentProgressMeters>=lo&&p.segmentProgressMeters<=hi);if(rows.length<3)continue;
   let crossing=false,unsafe=false,headroom=Infinity;
@@ -64,7 +67,7 @@ export function buildTuscanViaducts({samples,index,groundHeight,report=()=>{},ad
    for(let d=left-2.25;d<=right+2.251;d+=.5)for(const a of [-1.05,0,1.05]){const q=o(p,d,a);nearRoad(index,q,4.2,(r,b,hit)=>{if(r.segmentId===UPPER&&Math.abs(r.segmentProgressMeters-p.segmentProgressMeters)<=16)return false;const room=p.y-deckDepth-1.1-hit.y;capHeadroom=Math.min(capHeadroom,room);if(room<4.2)capUnsafe=true;return capUnsafe;});}
    if(!capUnsafe&&Number.isFinite(capHeadroom))portalPlans.set(p,{left,right,capHeadroom});
   }
-  const candidates=rows.slice(1,-1).filter(p=>portalPlans.has(p)||p.y-groundHeight(p.x,p.z)>=1.6&&pierSafe(p));
+  const candidates=rows.slice(1,-1).filter(p=>portalPlans.has(p)||p.y-groundHeight(p.x,p.z)>=1.6&&pierSafe(p)&&(!throughGirder||strictFootGuard(p)));
   // Place supports at BOTH sides of every unavoidable clearance interval, then
   // space the ordinary approach piers. Greedy spacing from one end alone can
   // waste half a span at an oblique crossing although safe sites are available.
@@ -77,10 +80,16 @@ export function buildTuscanViaducts({samples,index,groundHeight,report=()=>{},ad
    if(portal){solid(piers,rr,portal.left-2.25,portal.right+2.25,q=>q.y-deckDepth+.06,q=>q.y-deckDepth-1.1);column(portal.left,1.04);column(portal.right,1.04);portalBents.push({station:p.segmentProgressMeters,...portal});}else column(0,0);
   }
   const endpoints=[rows[0].segmentProgressMeters,...pierCenters.map(p=>p.station),rows.at(-1).segmentProgressMeters];const maxUnsupportedSpan=Math.max(...endpoints.slice(1).map((s,i)=>s-endpoints[i]));
-  if(!pierCenters.length||maxUnsupportedSpan>60){report({lo,hi,rejected:"pier span",maxUnsupportedSpan,piers:pierCenters.length});continue;}
+  if(!pierCenters.length||maxUnsupportedSpan>(throughGirder?28:60)){report({lo,hi,rejected:"pier span",maxUnsupportedSpan,piers:pierCenters.length});continue;}
   solid(deck,rows,-3.85,3.85,p=>p.y+.04,p=>p.y-deckDepth);
-  for(const side of [-1,1])solid(parapets,rows,side*3.72-.10,side*3.72+.10,p=>p.y+.90,p=>p.y-.03);
-  report({lo,hi,accepted:true,headroom,maxUnsupportedSpan,piers:pierCenters.length});result.push({segmentId:UPPER,certificationId,from:endpoints[0],to:endpoints.at(-1),deck,piers,parapets,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth});
+  if(throughGirder){
+   // The entire .30m wide edge beam is ABOVE the shallow deck; no lower cap
+   // or girder reducing the 4.2m opening. Inner face at 3.55m remains outside
+   // the exact 7m road ribbon. Reuse shared parapet material and solid builder.
+   solid(parapets,rows,-3.85,-3.55,p=>p.y+1.45,p=>p.y-.03);
+   solid(parapets,rows,3.55,3.85,p=>p.y+1.45,p=>p.y-.03);
+  }else for(const side of [-1,1])solid(parapets,rows,side*3.72-.10,side*3.72+.10,p=>p.y+.90,p=>p.y-.03);
+  report({lo,hi,accepted:true,headroom,maxUnsupportedSpan,piers:pierCenters.length});result.push({segmentId:UPPER,certificationId,from:endpoints[0],to:endpoints.at(-1),deck,piers,parapets,pierCenters,maxUnsupportedSpan,headroom,portalBents,deckDepth,...(throughGirder?{throughGirder:true}: {})});
  }
  return result;
 }
