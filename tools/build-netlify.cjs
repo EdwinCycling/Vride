@@ -27,6 +27,7 @@ const files = ['index.html', 'ride.html', 'account.html', 'remote.html',
   'controls.css', 'world-atlas.css', 'manifest.webmanifest', 'sw.js', 'version.js'];
 for (const file of files) fs.copyFileSync(path.join(root, file), path.join(destination, file));
 // Survey QA data is confined to the loopback test app, never the public build.
+const limburgPublic=require('./limburg-matrix/public-assets.cjs');
 const privateRoutes = new Set([
   ...['pordoi','hoek-f1','bourg','telegraphe','croix'].map(id=>path.join(root,'assets',id)),
   path.join(root,'assets','france-native-qa'),
@@ -74,7 +75,11 @@ if(wallManifest.schema!=='vride.shared.cc0.material.v1'||wallManifest.id!=='cc0.
 let wallBytes=0;const wallNames=new Set();for(const f of wallManifest.runtimeFiles){if(!['albedo.jpg','normal.jpg'].includes(f.file)||wallNames.has(f.file)||JSON.stringify(f.size)!=='[1024,1024]')throw Error('Unsafe wall material file');const p=path.join(wallDir,f.file),bytes=fs.readFileSync(p);if(bytes.length!==f.bytes||crypto.createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Shared wall material integrity '+f.file);wallBytes+=bytes.length;wallAllowed.add(p);wallNames.add(f.file);}
 if(wallBytes>1.5*1024*1024)throw Error('Shared wall material exceeds 1.5 MiB');
 fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
-  recursive: true, filter: source => !privateRoutes.has(source) && source!==simulatedTest
+  recursive: true, filter: source => !privateRoutes.has(source)
+    && (!['limburg-matrix','limburg-ride'].some(name=>{
+      const dir=path.join(root,'assets',name);return source===dir||source.startsWith(dir+path.sep);
+    })||limburgPublic.permits(root,source))
+    && source!==simulatedTest
     && source!==path.join(root,'assets','landscape-objects','race-logos-2026.jpg') // rights pending, neutral runtime only
     && (!path.basename(source).startsWith('d1091-')||d1091Public.has(source))
     && (!source.startsWith(betaRoot+path.sep)||betaAllowed.has(source))
@@ -82,6 +87,7 @@ fs.cpSync(path.join(root, 'assets'), path.join(destination, 'assets'), {
     && (!source.startsWith(windyBayRoot+path.sep)||path.basename(source)===windyBayAsset)
     && (!source.startsWith(cc0MaterialRoot+path.sep)||wallAllowed.has(source))
 });
+limburgPublic.writePublicData(root,destination);
 const clientDir = path.join(root, 'firebase');
 if (fs.existsSync(clientDir)) {
   fs.mkdirSync(path.join(destination, 'firebase'), {recursive:true});

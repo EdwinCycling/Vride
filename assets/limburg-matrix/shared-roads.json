@@ -1,0 +1,26 @@
+{
+  "schema": "vride.limburg-shared-roads.v1",
+  "basis": "Matched source road within 2 m, virtual centre lines within 8 m",
+  "windows": [
+    {
+      "primary": [
+        72956.4,
+        73196.4
+      ],
+      "secondary": [
+        81581.2,
+        81801.2
+      ]
+    },
+    {
+      "primary": [
+        69356.4,
+        69926.5
+      ],
+      "secondary": [
+        86621.2,
+        87181.2
+      ]
+    }
+  ]
+}

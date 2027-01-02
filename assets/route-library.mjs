@@ -1,7 +1,7 @@
 import {etaBasisLabel} from './route-eta.mjs?v=4';
 import {resolveSimulatedContinuation,PRECOMPOSED_LABEL} from './simulated-continuations.mjs?v=1';
 import {betaRouteGroups,mountBetaPreview} from './beta-route-preview.mjs?v=3';
-import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=26';
+import {filterLibraryRoutes,isRideSelectionOption,isTimeTrialRoute,routeCollectionRows,ROUTE_COLLECTIONS,SPECIAL_HIGHLIGHTS} from './route-library-data.mjs?v=27';
 import {catalogueKindOf,landscapeAssessment,landscapeStars} from './route-landscape-rating.mjs';
 import {ROUTE_COUNTRIES,routeFlagMarkup} from './route-countries.mjs?v=6';
 import {quickPacerMarkup,readQuickPacers,changeQuickPacers,quickPacerPreset,focusQuickPacerAction} from './quick-pacers.mjs?v=3';
@@ -13,11 +13,13 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const number=(n,d=0)=>Number.isFinite(n)?new Intl.NumberFormat('nl-NL',{maximumFractionDigits:d}).format(n):'—';
 import {routeEditorial} from './route-editorial.mjs?v=4';
 import {ALBULA_ATTRIBUTION_HTML,isAlbulaGeographicSource} from './albula-runtime/attribution.mjs';
+export function mergeStandaloneRouteRows(items,standaloneRows){return [...new Map([...(Array.isArray(items)?items:[]),...(Array.isArray(standaloneRows)?standaloneRows:[])].map(route=>[route.id,route])).values()];}
 export function routeSourceCredits(route){
  if(isAlbulaGeographicSource(route))return ALBULA_ATTRIBUTION_HTML;
  const link=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
  const osm=link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors · ODbL');
  const ign=link('https://geoservices.ign.fr/','© IGN · Licence Ouverte');
+ if(route?.originKey==='limburg-matrix')return [osm,link('/assets/limburg-matrix/NOTICE.html','Bronnen en licenties')].join(' · ');
  if(route?.originKey==='simulated-route'){
   const map=route.betaPackage==='france'?ign:['coast','sellaronda'].includes(route.betaPackage)?osm:'';
   return [map,link('https://www.copernicus.eu/en/access-data/copernicus-services','Copernicus WorldDEM-30'),link('/assets/simulated-routes/NOTICE.md','Bronnen en licenties')].filter(Boolean).join(' · ');
@@ -226,6 +228,7 @@ function cardArt(route){
 }
 const VERIFIED_VRIDE_PREVIEWS=Object.freeze(Object.create(null));
 const collectionIcons={
+ 'amstel-gold-race':'M2 23l7-9 5 5 7-11 9 15 M3 26h26',
  albulapas:'M2 23l8-14 6 8 6-13 8 19 M3 26h26',
  'mont-ventoux':'M2 23l8-13 4 5 7-12 10 20 M17 10l4 4 4-4 M3 25h27',
  'dutch-coast':'M2 12c3-4 5-4 8 0s5 4 8 0 5-4 8 0 M2 18c3-4 5-4 8 0s5 4 8 0 5-4 8 0',
@@ -236,9 +239,9 @@ const collectionIcons={
  world:'M16 3a12 12 0 1 0 0 24 12 12 0 0 0 0-24z M4 15h24 M16 3c-7 6-7 18 0 24 7-6 7-18 0-24z',
  sellaronda:'M3 19l7-10 5 7 6-12 8 15 M7 23c4 4 14 5 19-1 M22 22l4 0 0 4'
 };
-function collectionArtwork(group){
+export function collectionArtwork(group){
  if(group.representative)return '<span class="rl-collection-map" aria-hidden="true">'+cardArt(group.representative)+'</span>';
- return '<svg class="rl-collection-icon" viewBox="0 0 32 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+collectionIcons[group.id]+'"/></svg>';
+ return '<svg class="rl-collection-icon" viewBox="0 0 32 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+(collectionIcons[group.id]??'M3 23l8-10 6 6 6-10 6 14')+'"/></svg>';
 }
 function tone(g){return g<-.5?'#71bdd8':g<2?'#b8e383':g<5?'#e4cb64':g<8?'#f39755':'#f46b61';}
 function routeSummary(r){
@@ -286,6 +289,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
  el('.rl-top').after(loadNotice);
  const loadLabel=loadNotice.querySelector('.rl-load-label'),loadTrack=loadNotice.querySelector('.rl-load-track'),loadCount=loadNotice.querySelector('.rl-load-count'),loadAction=loadNotice.querySelector('.rl-load-action');
  const PAGE_SIZE=12;
+ let standaloneRows=[],localLimburgCatalogue=null;
  let routes=[],selectable=[],visible=PAGE_SIZE,searchTimer=null,loadSequence=0,loadingCatalogue=false,current=null,chosen=null,climb=null,prevTop=0,previousCard=null,rideSetup={},quickSetup={},quickOpen=false,previewAbort=null,previewDispose=null;
 
  function closePreview(){previewAbort?.abort();previewAbort=null;try{previewDispose?.();}finally{previewDispose=null;}const host=detail.querySelector('[data-rl-preview-host]');if(host){host.replaceChildren();host.hidden=true;host.setAttribute('aria-busy','false');}}
@@ -357,7 +361,7 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
  function showResults(){closePreview();current=null;climb=null;deck.hidden=false;detail.hidden=true;el('.rl-top p').textContent='INDOOR RIDE · STAP 1 VAN 3';render({keepPage:true});browse.scrollTop=prevTop;[...results.querySelectorAll('button')].find(x=>x.dataset.rlRoute===previousCard)?.focus({preventScroll:true});}
  function setRoutes(items){routes=Array.isArray(items)?items:[];selectable=routes.filter(isRideSelectionOption);if(current&&routes.some(r=>r.id===current.id))showDetail(current.id,{focus:false});else render();}
  function updateCatalogue(items,{partial=false}={}){
-  const incoming=Array.isArray(items)?items:[];
+  const incoming=mergeStandaloneRouteRows(items,standaloneRows);
   if(partial){
    const byId=new Map(incoming.map(route=>[route.id,route]));
    routes=[...routes.map(route=>{const next=byId.get(route.id)??route;byId.delete(route.id);return next;}),...byId.values()];
@@ -401,7 +405,11 @@ export function mountRouteLibrary({dialog,getRoutes,getInitialRoutes,isCatalogue
   try {
    // Yield once so the loading state can paint even when animation frames are suspended.
    await new Promise(resolve=>setTimeout(resolve,0));
-   const items=await (getInitialRoutes??getRoutes)();if(sequence!==loadSequence||!dialog.open)return;
+   localLimburgCatalogue??=import('./limburg-matrix/catalogue.mjs').then(m=>m.loadMatrixCatalogue())
+    .catch(error=>{localLimburgCatalogue=null;console.warn('Limburg-routes tijdelijk niet beschikbaar',error);return [];});
+   const [items,extraRows]=await Promise.all([(getInitialRoutes??getRoutes)(),localLimburgCatalogue]);
+   if(sequence!==loadSequence||!dialog.open)return;
+   standaloneRows=extraRows;
    updateCatalogue(items);
    if(restore&&routes.some(r=>r.id===preferred&&r.startable!==false))showDetail(preferred,{restore});
    if(getInitialRoutes){

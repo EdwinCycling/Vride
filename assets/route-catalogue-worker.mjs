@@ -14,7 +14,7 @@ export async function buildWorldCatalogue(send,{hillGateQA=!!HILL_GATE_PUBLIC_RE
   {worldLibraryRoutes}]=await Promise.all([
    import('./world-map-graph.js?v=66'),import('./world-circuits.js?v=71'),
    import('./world-time-trials.js?v=47'),import('./world-route-comparison.js?v=3'),
-   import('./route-library-data.mjs?v=26')
+   import('./route-library-data.mjs?v=27')
   ]);
  const [geometry,windy]=await Promise.all([import('./world-route-geometry.js?v=37'),import('./windy-bay-graph-provider.mjs?v=3')]);
  const physical=geometry.buildWorldRouteGeometry(raw);harmonizeWorldRouteElevations(physical);

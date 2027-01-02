@@ -27,6 +27,7 @@ export const isSpecialRoute=r=>specialId.test(r.id??'')||/windkloof|onderwater|u
 const isWorldRound=r=>r.originKey==='world-circuit'&&['circuit','collection'].includes(r.type)&&
  !isCoast(r)&&!isSella(r)&&!isFrance(r);
 export const ROUTE_COLLECTIONS=Object.freeze([
+ {id:'amstel-gold-race',name:'Amstel Gold Race',matches:r=>r.collectionId==='amstel-gold-race'},
  {id:'flanders',name:'Vlaanderen / Flanders',matches:r=>r.region==='Vlaanderen'||/^(?:flanders-network-|tuesday-group-ride-flanders|tt-mountain-(?:flanders-net-|tuesday-flanders-route-)|tt-flanders-classic)/.test(r.id??'')},
  {id:'albulapas',name:'Albulapas',matches:r=>/^(?:tt-)?albula-/.test(r.id??'')},
  {id:'mont-ventoux',name:'Mont Ventoux',matches:r=>/^(?:tt-)?ventoux-/.test(r.id??'')},

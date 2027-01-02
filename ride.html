@@ -1897,6 +1897,13 @@ if(window.__vrideIndoorReload) {
   <a id="rideGpxMapAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap</a>
 </aside>
 <div id="metrics"></div>
+<div id="limburgAttribution" hidden style="position:absolute;bottom:8px;left:8px;z-index:410;background:#17221e;color:white;padding:3px 6px;border-radius:4px;font-size:10px">
+  © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit">OpenStreetMap contributors · ODbL</a>
+  · <a href="https://api.pdok.nl/kadaster/bgt/ogc/v1/" target="_blank" rel="noopener noreferrer" style="color:inherit">BGT</a>
+  · <a href="https://www.ahn.nl/dataroom" target="_blank" rel="noopener noreferrer" style="color:inherit">AHN</a>
+  · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:inherit">AHN5 · Het Waterschapshuis · CC BY 4.0</a>
+  · <a href="./assets/limburg-matrix/NOTICE.html" target="_blank" rel="noopener noreferrer" style="color:inherit">Bronnen en licenties</a>
+</div>
 <div id="autoDetailCleanMetric" hidden><span>FPS <b id="autoDetailCleanFps">—</b></span><span><span data-i18n="Graphics detail">Graphics detail</span> <b id="autoDetailCleanPercent">—</b></span></div>
 <aside id="zoneHud" aria-label="Heart-rate and power training zones" hidden><div class="zone-hud-row" id="hrZoneHud"></div><div class="zone-hud-row" id="powerZoneHud"></div></aside>
 <div id="riderGreeting" class="rider-greeting" hidden></div>
@@ -3387,6 +3394,9 @@ const courseParam = new URLSearchParams(location.search).get('course');
 const CUSTOM_COURSE = courseParam === 'custom';
 const SIM_ROUTE_ID = CUSTOM_COURSE ? courseParams.get('simRoute') : null;
 const SIM_ROUTE = Boolean(SIM_ROUTE_ID);
+const LIMBURG_MATRIX = /^(?:limburgs-mooiste|agr-(?:etappe|helft|finishrit|wegvak|klim|afdaling)-\d+)(?:-reverse)?$/.test(SIM_ROUTE_ID??'');
+const LIMBURG_RIDE = LIMBURG_MATRIX;
+let limburgWorld=null;
 const simulatedRouteModulePromise=SIM_ROUTE?import('./assets/simulated-routes.mjs?v=19'):null;
 if(simulatedRouteModulePromise)void simulatedRouteModulePromise.then(m=>m.preloadSimulatedRoute(SIM_ROUTE_ID)).catch(()=>{});
 const d1091LaunchSources=SIM_ROUTE&&(/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')
@@ -3438,7 +3448,8 @@ if (WORLD_TUESDAY) {
   if (SIM_ROUTE) {
     const simulation = await simulatedRouteModulePromise;
 
-    real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
+    if (LIMBURG_RIDE) real = await (await import('./assets/limburg-matrix/ride-route.mjs')).loadLimburgRide(SIM_ROUTE_ID);
+    else real = await simulation.loadSimulatedRoute(SIM_ROUTE_ID);
     if((/^sim-(reverse-)?marmotte-(glandon|croix)$/.test(SIM_ROUTE_ID)||d1091ComboId(SIM_ROUTE_ID))&&(!testTrainerEnabled||localTestParams?.get('qaD1091Corridor')!=='off')){
       try{const metadataModule=await import('./assets/d1091-route-metadata.mjs?v=1'),metadata=await metadataModule.loadD1091Metadata(),modelModule=await import('./assets/d1091-corridor-stage2.mjs?v=3');
        const [sourceData,terrainData,forestData]=await d1091LaunchSources;
@@ -3447,7 +3458,7 @@ if (WORLD_TUESDAY) {
     }
     customRouteIsLoop=real.loop===true;
     $('credit').textContent = real.credit+(d1091Fallback?' | '+({nl:'Bijgewerkt hoogteprofiel tijdelijk niet beschikbaar; origineel profiel geladen.',de:'Aktualisiertes Höhenprofil vorübergehend nicht verfügbar; ursprüngliches Profil geladen.',en:'Updated elevation profile temporarily unavailable; original profile loaded.'}[window.ICSA_I18N?.language]??'Updated elevation profile temporarily unavailable; original profile loaded.'):'');
-    const notice=document.createElement('a');notice.href='./assets/simulated-routes/NOTICE.md';
+    const notice=document.createElement('a');notice.href=LIMBURG_MATRIX?'./assets/limburg-matrix/NOTICE.html':'./assets/simulated-routes/NOTICE.md';
     notice.textContent=' · Bronvermelding en licenties';notice.target='_blank';notice.rel='noopener noreferrer';$('credit').append(notice);
   } else {
   try {
@@ -3874,7 +3885,7 @@ function makePacerCyclist(id, kitId='visma-2026', options={}) {
     group.position.set(0,1.68,.12);beam.position.y=.29;halo.position.y=.56;halo.rotation.x=Math.PI/2;crystal.position.y=.56;badge.position.y=.86;
     group.add(beam,halo,crystal,badge);root.add(group);model.pacerBeacon={group,beam,halo,crystal,badge};
   }
-  scene.add(root);return model;
+  (limburgWorld?.scene??scene).add(root);return model;
 }
 function releaseRiderActor(model){
   riderShadows.delete(model.contactShadow);model.contactShadow.material.dispose();
@@ -6725,6 +6736,10 @@ if(WORLD_TUESDAY||WORLD_ROUTE){
 }
 const roadRatio=s=>RIBBON_LOOP?renderRowAtStation(s)/N:Math.max(0,Math.min(1,renderRowAtStation(s)/(N-1)));
 function sampleRoadContact(progress,lane,out,ref){
+  if(LIMBURG_RIDE&&limburgWorld){
+    const contact=limburgWorld.sampleContact(progress,lane,false,out);
+    if(contact)contact.ratio=Math.max(0,Math.min(1,progress/LEN));return contact;
+  }
   if(WORLD_ROUTE){const routeRef=ref??worldRouteRuntime.sampleSurfaceAt(progress),physicalLane=worldRideSurface?.constrainRideLane?.(routeRef,lane)??lane;return worldRideSurface?.sample(routeRef,physicalLane,out);}
   const old=GARDENA && progress<=joined.baseLen;
   const ratio=old?Math.max(0,Math.min(1,progress/joined.baseLen)):roadRatio(progress);
@@ -6785,6 +6800,10 @@ function placeRiderOnRoad(model, progress, lane, ref){
     const center=LOOP_ROUTE?progress:Math.max((.025-BICYCLE_REAR_AXLE_Z)*scale,Math.min(LEN-(BICYCLE_FRONT_AXLE_Z+.025)*scale,progress));
     for(const candidate of [lane,lane*.5,0]){
       const contact=sampleRoadContact(center,candidate,riderRoadContact);
+      if(LIMBURG_RIDE&&limburgWorld&&contact){
+        if(placeBicycleOnRoad(contact,(x,z)=>limburgWorld.roadHeightAt(center,x,z),scale,bike).grounded){fitted=true;break;}
+        continue;
+      }
       if(contact && placeBicycleOnRoad(contact,(x,z,y)=>nativeStandaloneTyreHeight(GARDENA && center<=joined.baseLen?preservedRideSurface:standaloneRideSurface,contact.ratio,center,x,z,y),scale,bike).grounded){fitted=true;break;}
     }
   }
@@ -13428,7 +13447,8 @@ async function showRouteDetails(routeKey) {
   if(routeKey==='custom'&&selectedSimulation){
     const id=selectedSimulation.id;
     await Promise.resolve();
-    const row=(await getLibraryRoutes()).find(r=>r.id===id&&r.originKey==='simulated-route');
+    const row=['limburg-ride','limburg-matrix'].includes(selectedSimulation.originKey)?selectedSimulation:
+      (await getLibraryRoutes()).find(r=>r.id===id&&r.originKey==='simulated-route');
     if(!row||selectedRoute!=='custom'||selectedSimulation?.id!==id)return;
     const points=row.mapParts.flat(),xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
     const x0=Math.min(...xs),z0=Math.min(...zs),scale=Math.min(570/Math.max(1,Math.max(...xs)-x0),125/Math.max(1,Math.max(...zs)-z0));
@@ -13774,12 +13794,12 @@ function getLibraryStaticRows(data){
  libraryStaticRows={valley,liveRows};return libraryStaticRows;
 }
 async function runLibraryWorker(task,onBatch){
- if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=27');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
+ if((pineTerrainLedQA||!hillGateMode.preparedCompatible||!pineTrailheadMode.preparedCompatible)&&(task==='world'||task==='world-seed')){const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=28');return loadCatalogueInWorker(task,{hillGateQA:hillGateCatalogueActive,pineTrailheadQA:pineTrailheadMode.active,pineTerrainLedQA,onBatch});}
  const {loadPreparedCatalogue,loadPreparedCatalogueSeed}=await import('./assets/prepared-route-catalogue.mjs?v=7');
  try{return task==='world-seed'?{base:await loadPreparedCatalogueSeed(20)}:await loadPreparedCatalogue(task,onBatch);}catch(error){
   console.warn('Voorbereide routelijst niet beschikbaar, achtergrondtaak wordt geprobeerd',error);
   onBatch?.({reset:true});
-  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=27');
+  const {loadCatalogueInWorker}=await import('./assets/route-catalogue-loader.mjs?v=28');
   return loadCatalogueInWorker(task,{onBatch});
  }
 }
@@ -13798,7 +13818,7 @@ function decorateWorldLibraryRow(route,graph,trial=false){
 function getLibraryCore(){
  if(libraryCorePromise)return libraryCorePromise;
  libraryCorePromise=withLibraryDeadline(Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=26'),importLibraryAsset('./assets/world-time-trials.js?v=47')
+  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=27'),importLibraryAsset('./assets/world-time-trials.js?v=47')
  ]),25000).then(async ([map,data,trials])=>{
   worldTimeTrialModule ||= trials;
   const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
@@ -13829,10 +13849,10 @@ async function getInitialLibraryRoutes(){
  if(libraryRows)return estimatedLibraryRows(libraryRows);
  // A released Hill Gate seed already carries authoritative geometry and
  // navigation metadata. No raw graph or transformed geometry on first paint.
- if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=26'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
+ if(hillGateCatalogueActive){const [data,sections]=await Promise.all([importLibraryAsset('./assets/route-library-data.mjs?v=27'),runLibraryWorker('world-seed')]);const {valley,liveRows}=getLibraryStaticRows(data);return estimatedLibraryRows([valley,...liveRows,...sections.base.map(route=>decorateWorldLibraryRow(route,null))]);}
  // First paint needs only a small, real subset. The rest is built in a worker.
  const [map,data]=await Promise.all([
-  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=26')
+  importLibraryAsset('./assets/world-map-graph.js?v=66'),importLibraryAsset('./assets/route-library-data.mjs?v=27')
  ]);
  const graph=map.WORLD_MAP_GRAPH,{valley,liveRows}=getLibraryStaticRows(data);
  const sourceRows=data.worldLibraryRoutes({graph,definitions:WORLD_CIRCUITS.slice(0,20),compile:compileWorldCircuit,summarize:summarizeWorldCircuit});
@@ -13938,7 +13958,7 @@ function appendPersonalLibraryTrial(trial,graph,data){
 async function createPersonalLibraryTrial(distanceKm,ascentMeters){
   if(!Number.isFinite(distanceKm)||distanceKm<5||distanceKm>120||!Number.isFinite(ascentMeters)||ascentMeters<0||ascentMeters>4000)throw Error('Kies 5–120 km en 0–4.000 klimmeters.');
   const [map,geometry,catalog,data]=await Promise.all([import('./assets/world-map-graph.js?v=66'),
-    import('./assets/world-route-geometry.js?v=37'),import('./assets/world-time-trials.js?v=47'),import('./assets/route-library-data.mjs?v=26')]);
+    import('./assets/world-route-geometry.js?v=37'),import('./assets/world-time-trials.js?v=47'),import('./assets/route-library-data.mjs?v=27')]);
   if(!worldTimeTrialGraph){worldTimeTrialGraph=geometry.buildWorldRouteGeometry(map.WORLD_MAP_GRAPH);harmonizeWorldRouteElevations(worldTimeTrialGraph);worldTimeTrialGraph=hillGateProvider.hillGateRenderedGraph(worldTimeTrialGraph,hillGateCatalogueActive);if(pineTrailheadMode.active)worldTimeTrialGraph=applyPineTerrainLedGraph(pineTrailheadModule.createPineTrailheadRoundabout(worldTimeTrialGraph));}
   await new Promise(resolve=>setTimeout(resolve,0));
   const trial=catalog.generatePersonalWorldTimeTrial(worldTimeTrialGraph,Math.round(distanceKm*1000),Math.round(ascentMeters/25)*25);
@@ -13977,6 +13997,7 @@ async function applyRouteLibrarySelection(route,purpose,options={}){
   if(!isCurrent())return;
   if(!route || route.startable===false || route.originKey==='climb')return;
   let effectiveSim=null;
+  if(route.originKey==='limburg-matrix')effectiveSim=route;
   if(route.originKey==='simulated-route'){
     const {resolveSimulatedContinuation}=await import('./assets/simulated-continuations.mjs?v=1');
     const rows=await getLibraryRoutes();if(!isCurrent())return;
@@ -14059,7 +14080,7 @@ async function openRouteLibrary(preferred=currentLibrarySelection(),restore=null
   }
  }
  try {
- const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=48');
+ const {mountRouteLibrary}=await import('./assets/route-library.mjs?v=49');
  if(openingPicker&&!picker.open)return;
 
  routeLibrary ||= mountRouteLibrary({dialog:$('routeLibraryDialog'),getRoutes:getLibraryRoutes,getInitialRoutes:getInitialLibraryRoutes,isCatalogueIncomplete:()=>libraryIncomplete,getQuickRideDefaults:libraryQuickRideDefaults,
@@ -14461,7 +14482,7 @@ function selectedRideSearch() {
     return keepLocalTestTrainer(`?${params}`);
   }
   if (selectedRoute === 'custom') {
-    if(selectedSimulation)return keepLocalTestTrainer('?'+new URLSearchParams({course:'custom',simRoute:selectedSimulation.id}));
+    if(selectedSimulation)return keepLocalTestTrainer('?'+new URLSearchParams({course:'custom',simRoute:selectedSimulation.id,}));
     if(SIM_ROUTE)return keepLocalTestTrainer('?course=custom&gpxReload='+Date.now());
     let changed = true;
     try { changed = JSON.stringify(JSON.parse(localStorage.getItem('vride-custom-route') || 'null')) !== JSON.stringify(customSaved); } catch {}
@@ -16571,10 +16592,11 @@ function updateSimulatedClimbDisplay(force=false){
   const elapsed=window.icsaElapsed?.()??Number(activity.durationSeconds)??0;
   const result=simulatedClimbTracker.tick({progressMeters:st.s,elapsedSeconds:elapsed,sampleElapsedSeconds:elapsed,direction:real.climbs[0].direction,lap:SIM_LOOP?simulatedCompletedLaps+1:1,segmentId:SIM_ROUTE_ID});
   const now=performance.now(),label=window.ICSA_I18N?.language==='nl'?'VIRTUELE KLIM':'VIRTUAL CLIMB';
-  const category=c=>c.sourceKind==='terrain-profile'?(window.ICSA_I18N?.language==='nl'?'Routeprofiel':'Route profile'):`Cat. ${c.category}`;
+  const unclassified=c=>c.sourceKind==='terrain-profile'||(LIMBURG_RIDE&&c.category==null);
+  const category=c=>unclassified(c)?(window.ICSA_I18N?.language==='nl'?'Routeprofiel':'Route profile'):`Cat. ${c.category}`;
   if(result.finished){
     const c=result.finished,prior=window.vrideRankClimbs?.(c.profileKey,activity)?.[0];
-    const recorded={...c,...summarizeClimbTelemetry(telemetry.samples,c.sampleStartedElapsed,c.sampleEndedElapsed),sampleClock:'moving',category:category(c)+(c.sourceKind==='terrain-profile'?'':' (virtual)'),categoryLabel:label,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,personalBest:!prior||c.elapsedSeconds<prior.elapsedSeconds};
+    const recorded={...c,...summarizeClimbTelemetry(telemetry.samples,c.sampleStartedElapsed,c.sampleEndedElapsed),sampleClock:'moving',category:category(c)+(unclassified(c)?'':' (virtual)'),categoryLabel:label,totalDistanceMeters:c.lengthMeters,distanceMeters:c.lengthMeters,expectedAscentMeters:c.ascentMeters,gainMeters:c.ascentMeters,progress:1,personalBest:!prior||c.elapsedSeconds<prior.elapsedSeconds};
     (activity.climbResults ||= []).push(recorded);
     simulatedLastClimb={data:recorded,until:now+8500};
   }
@@ -17167,6 +17189,7 @@ function placementRouteConfig(api){
   return placementConfig;
 }
 function updatePlacements(){
+  if(LIMBURG_RIDE)return;
   if(isAlbulaCabinRide()){placementRuntime?.suspend();return;}
   if(!window.icsaActivity&&!placementQa&&!albulaPlacementPreviewEnabled()){placementRuntime?.update(null,0,0,0,0,null);if(albulaInitialPlacementRequired())invalidateAlbulaPlacementStartup();return;}
   if(!placementRuntime){
@@ -17868,7 +17891,7 @@ function tick() {
   const summitHumanCount=mountainPassSeries?.update(pose.p,camera,uTime.value,humanPipeline)??0;
   franceSceneryLayer?.animate(uTime.value,st.s);
   const ride = window.icsaActivity;
-  roadsideLife.update({rideId:insideReef||albulaWorldScene?.contains(worldRouteRuntime?.getState())?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,
+  if(!LIMBURG_RIDE)roadsideLife.update({rideId:insideReef||albulaWorldScene?.contains(worldRouteRuntime?.getState())?null:ride?.id,position:WORLD_ROUTE||FRANCE_QA?st.s:st.dist,
     sceneKey:(worldSelectedCircuit?.id||worldSelectedTrial?.id||SIM_ROUTE_ID||COURSE).replace(/reverse-|-reverse/g,''),
     placementReady:placementRuntime?.ready()??false,loopLength:WORLD_ROUTE?(worldSelectedCircuit?.distanceMeters??0):LOOP_ROUTE?LEN:0,detail:settings.graphicsDetail,time:uTime.value,
     suppressWildlife:worldRouteRuntime?.getState()?.segmentId==='emerald-canopy',
@@ -17943,8 +17966,13 @@ function tick() {
     if(albulaPending)renderer.clear();
   }else if(albulaLoadNotice){albulaLoadNotice.remove();albulaLoadNotice=null;}
   if(testTrainerEnabled&&albulaOwnsFrame)document.documentElement.dataset.albulaNativeStatus=albulaWorldScene.status();
+  if(limburgWorld){
+    limburgWorld.update(st.s,1,frameNow,camera);
+    renderer.setRenderTarget(null);renderer.render(limburgWorld.scene,camera);
+  }else{
   if(!ventouxRendered&&!albulaRendered)sharedWeatherPresentation.restore();
   if(!ventouxRendered&&!albulaOwnsFrame)rideRenderGuard.render(riding&&activeGraphicsProfile.composerEnabled,composer,frameNow);
+  }
   const gpuAudit=gpuBefore?{drawMs:performance.now()-gpuBefore.at,lodMs:gpuBefore.at-frameRenderAt,geometryDelta:renderer.info.memory.geometries-gpuBefore.geometries,textureDelta:renderer.info.memory.textures-gpuBefore.textures,programDelta:(renderer.info.programs?.length??0)-gpuBefore.programs,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined;
   if (CROIX && first && testTrainerEnabled) {
     const gl=renderer.getContext();
@@ -17977,6 +18005,11 @@ const weatherFx=createRideWeatherEffects(THREE,scene,uPx,weatherSceneOrigin);
 sharedWeatherPresentation=createSharedSceneWeather({hostScene:scene,group:new THREE.Group(),objects:[sky,dome,...(openSky?[openSky.layer]:[]),rideCloudLayers.owner,rainMesh,snowMesh,...weatherFx.presentationObjects,...rideTimeFx.presentationObjects],worldOffset:weatherSceneOrigin.value});
 const lensPrecipitation=createLensPrecipitation(document);
 const roadPuddles=createRoadPuddles(THREE,scene);
+if(LIMBURG_RIDE){
+  $('limburgAttribution').hidden=false;
+  limburgWorld=await (await import('./assets/limburg-matrix/world.mjs')).createMatrixWorld(SIM_ROUTE_ID);
+  limburgWorld.scene.add(camera);for(const actor of pacerActors.values())limburgWorld.scene.add(actor.model.root);
+}
 const rideRenderGuard=createRideRenderGuard(THREE,renderer,scene,camera,{renderDirect:()=>{if(SIM_ROUTE && real?.terrainOriginEPSG2154) renderDirectWithDisplayFog(THREE,renderer,scene,camera);else renderer.render(scene,camera);}});
 
 const stelvioWeatherStation=WORLD_ROUTE?mountWeatherStation(THREE,scene,worldRouteSamples,meshH,nearRoad):null;

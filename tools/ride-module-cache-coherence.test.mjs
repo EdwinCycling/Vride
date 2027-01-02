@@ -18,7 +18,7 @@ test('ride and catalogue load the same versioned graph and its Ventoux exports',
   }
   assert.ok(circuits.includes('world-map-graph.js?v=66'));
   assert.ok(trials.includes('world-map-graph.js?v=66') && trials.includes('world-circuits.js?v=71'));
-  assert.ok(ride.includes('route-catalogue-loader.mjs?v=27') && loader.includes('route-catalogue-worker.mjs?v=26'));
+  assert.ok(ride.includes('route-catalogue-loader.mjs?v=28') && loader.includes('route-catalogue-worker.mjs?v=27'));
 });
 
 test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned geometry and scenery', async () => {
@@ -33,8 +33,8 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'ride-surface.js?v=35':['ride.html','assets/world-cut-banks.js','assets/pienza-fan-support.mjs'],
     'pienza-fan-support.mjs?v=13':['ride.html'],
     'world-cut-banks.js?v=21':['ride.html'],
-    'route-catalogue-worker.mjs?v=26':['assets/route-catalogue-loader.mjs'],
-    'route-catalogue-loader.mjs?v=27':['ride.html'],
+    'route-catalogue-worker.mjs?v=27':['assets/route-catalogue-loader.mjs'],
+    'route-catalogue-loader.mjs?v=28':['ride.html'],
     'expedition-scene.mjs?v=12':['ride.html'],
     'reef-scene.mjs?v=4':['assets/expedition-scene.mjs'],
     'coral-bathymetry.mjs?v=4':['ride.html'],
@@ -48,7 +48,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'swift-bridge-trajectory.mjs?v=1':['assets/world-route-runtime.js'],
     'world-route-runtime.js?v=45':['ride.html','assets/world-circuits.js','assets/ride-climb-records.js','assets/leck-snowridge-fork.mjs'],
     'ride-climb-records.js?v=19':['ride.html'],
-    'route-library-data.mjs?v=26':['ride.html','assets/route-catalogue-worker.mjs','assets/route-library.mjs'],
+    'route-library-data.mjs?v=27':['ride.html','assets/route-catalogue-worker.mjs','assets/route-library.mjs'],
     'world-mountain-catalogue.mjs?v=8':['assets/world-time-trials.js'],
     'pine-trailhead-roundabout.mjs?v=2':['ride.html','assets/world-circuits.js','assets/route-catalogue-worker.mjs','assets/world-course-revisions.mjs'],
     'world-course-revisions.mjs?v=5':['assets/prepared-route-catalogue.mjs'],
@@ -91,7 +91,7 @@ test('Leck/Snowridge, Emerald, Azure and Crown consumers load coherent pinned ge
     'world-circuit-lap-hud.js?v=3':['ride.html','assets/world-lap-plan.mjs'],
     'ride-weather.mjs?v=4':['ride.html'],
     'ride-weather-selection.mjs?v=2':['ride.html'],
-    'route-library.mjs?v=48':['ride.html'],
+    'route-library.mjs?v=49':['ride.html'],
     'route-eta.mjs?v=4':['ride.html','assets/catalogue-eta.mjs','assets/route-catalogue-worker.mjs'],
     'catalogue-eta.mjs?v=3':['ride.html','assets/route-eta-worker.mjs'],
     'route-eta-worker.mjs?v=3':['assets/catalogue-eta.mjs'],
