@@ -27,3 +27,20 @@ Every row uses the actual packed Swiss source DEM and road geometry compiled in 
 - Mount a current-main aligned private browser ride in both directions at actual km 10.7, 11.0, 11.24 (rail-free shared source boundary), 11.27, near end fades; compare same-camera old/new actual scenes and moving frames, verify road shoulder, paint, vegetation ground contacts, and no new terrain seam or shading flicker on LOD change or absent neighbour. Inspect rail in the vicinity unchanged. The road test covers the measured affected segment (10700–11270), not every road on Albula.
 - Measure duration for native cold start, terrain load/settle, draw calls, triangle count, moving p95 both directions at same settings, 100% detail and at least one lower detail setting. Compare to current production; HOLD if regressions outweigh improvement.
 - No version bump or deployment during CPU-only candidate. Root must recheck main before integration and bump once only for a verified release.
+
+## Native browser gate, 2 January (tested runtime `520805a3`)
+
+Full allowlisted build passed with exactly one new Albula pin (`road-support.mjs`) and one changed Ventoux pin (`ride-scene.mjs`); 48 Albula files and 169 Ventoux terrain/image tiles checked. The native Chrome runs used exact `.20` source and candidate build hashes, isolated local loopback/no external requests, hardware WebGL (NVIDIA Quadro T1000), actual local test-trainer power/cadence and no forced speed. They were not real trainer hardware tests. Forward A/B used the identical candidate build with only original `.20` ride-scene source substituted in baseline; native camera positions matched exactly, forward directions matched within 1e-15.
+
+| Native stop | Baseline p95 → candidate p95 (ms) | Survey-first rays before → after | Candidate scene triangles / calls | Candidate powered motion (m) |
+| --- | ---: | ---: | ---: | ---: |
+| F 100%, 11000 | 17.2 → 17.8 | 8 → 0 of 19 | 5,580,979 / 1,498 | 7.95 |
+| F 100%, 11240 | 17.5 → 17.1 | 17 → 0 of 19 | 4,212,696 / 1,240 | 4.33 |
+| R 100%, 11240 | candidate 21.2 | candidate 0 of 19 | 10,577,968 / 2,214 | 9.43 |
+| R 100%, 11000 | candidate 21.4 | candidate 0 of 19 | 9,873,917 / 1,999 | 9.85 |
+| F 55%, 11240 | candidate 17.5 | candidate 0 of 19 | 4,089,948 / 1,233 | 4.33 |
+| F 55%, 11000 | candidate 19.3 | candidate 0 of 19 | 9,264,056 / 1,962 | 8.85 |
+
+- Forward 100% whole-scene tris grew +0.25% and +0.36%, identical draw calls; cold readiness was 64.89 s baseline / 60.80 s candidate. Candidate reverse/lower cold readiness 59.88/61.31 s. Reverse and low detail were not baseline performance comparisons. Native low detail stop order differs and can leave both nearby tiles in stride 1 rather than stride 1/2.
+- Six candidate stops: 13 seam stations per stop, exact west/east ground height equality, exact ray/heightAt parity, no absent triangle hits; actual mixed stride 1/2 and same stride 1/1 tested. Three lane ground contacts per stop match actual rendered surface, road clearance positive throughout. No WebGL loss/error or captured page error. Actual screenshots checked forward and reverse for corrected carriageway/markings; no remaining wedge at sampled positions. Existing coarse slopes are still visibly modelled, not a visual-quality-9 declaration.
+- Four isolated GPU sessions explicitly closed. No continuous native recording across the entire corridor, actual source-boundary absence, or native end-fade screenshots; their geometry was tested on CPU. 20 m render geometry was CPU-tested, not directly resident at this camera. The service worker was blocked in local harness; built version and both runtime `.mjs` paths are already network-first. Release must retain latest main changes, bump the visible version and current SW cache once, regenerate manifests if integration touches their bytes, and verify an ordinary live client refresh against the deployed hashes.
