@@ -3556,8 +3556,12 @@ if (COURSE !== 'valley' && !CUSTOM_COURSE && !LIVE_ROUTE && !TRACK_ROUTE && !WOR
   }
   $('credit').textContent = real.credit + ' ' + real.osm.credit;
 }
+// Resolve the scene owner once before source loading, mesh holes and placement.
+const snowridgeSceneOwnerModule=WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT&&worldSelectedCircuit?await import('./assets/snowridge-scene-owner.mjs?v=1').catch(()=>null):null;
+const snowridgeSyntheticScene=snowridgeSceneOwnerModule?.snowridgeSceneTerrainOwner({world:WORLD_ROUTE,winter:XMAS,fjord:FJORD_CIRCUIT,circuit:worldSelectedCircuit,graph:worldRouteGraph,race:!!window.vrideWorldRaceConfig?.enabled,trial:!!worldSelectedTrial})==='synthetic-snowridge';
 let leckWorldData=null,leckWorldSurvey=null;
-if(WORLD_ROUTE&&!XMAS){
+if(snowridgeSyntheticScene){$('credit').textContent=snowridgeSceneOwnerModule.snowridgeSceneCredit(window.ICSA_I18N?.language||'en');if(testTrainerEnabled)document.documentElement.dataset.sceneTerrainOwner='synthetic-snowridge';}
+if(WORLD_ROUTE&&!XMAS&&!snowridgeSyntheticScene){
  const addScript=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('missing '+src));document.head.append(s);});
  if(!window.RIDE_COURSES?.leckhampton)await addScript('assets/leckhampton.js?v=3');
  if(!window.RIDE_COURSES?.leckhampton?.osm)await addScript('assets/leckhampton_osm.js?v=3');
@@ -4940,8 +4944,10 @@ if (WORLD_ROUTE && FJORD_CIRCUIT) {
 if(WORLD_ROUTE&&!XMAS&&!FJORD_CIRCUIT){
  nativeValleyTerrain=buildNativeValleyTerrain({THREE,noise:{fbm,ridged,sunFlat},sunDir,coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
  if(testTrainerEnabled)document.documentElement.dataset.nativeValleyTerrain=JSON.stringify(nativeValleyTerrain.audit);
- nativeLeckTerrain=buildNativeLeckTerrain({THREE,data:leckWorldData,survey:leckWorldSurvey,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
- if(testTrainerEnabled)document.documentElement.dataset.nativeLeckTerrain=JSON.stringify(nativeLeckTerrain.audit);
+ if(!snowridgeSyntheticScene){
+  nativeLeckTerrain=buildNativeLeckTerrain({THREE,data:leckWorldData,survey:leckWorldSurvey,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples});
+  if(testTrainerEnabled)document.documentElement.dataset.nativeLeckTerrain=JSON.stringify(nativeLeckTerrain.audit);
+ }
  flandersCorridorTerrain=buildFlandersCorridorTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples,roadIndex:worldRoadIndex,northRimTransition:true,protectedAt:(x,z,margin)=>z>worldShorelineZ(x)-margin||pineWaterHabitatProtection(x,z)>.03||(nativeValleyTerrain&&nativeValleyContains(x,z,margin))||(nativeLeckTerrain&&nativeLeckContains(x,z,margin))});
   flandersNetworkTerrain=buildFlandersNetworkTerrain({THREE,noise:{fbm},coarseHeightAt:baseMeshH,coarseGrid:{x0:X0,z0:Z0,step:TC,nx:TG,nz:TZ},worldSamples:worldRouteSamples,excludeHoles:[flandersCorridorTerrain?.hole].filter(Boolean),
   protectedAt:(x,z,m)=>!!(nativeValleyTerrain&&nativeValleyContains(x,z,m))||!!(nativeLeckTerrain&&nativeLeckContains(x,z,m))});
